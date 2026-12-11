@@ -529,20 +529,21 @@ export const burnedKcal = (entry, weight) => {
 
 // 목표별 권장치 — 단백질·지방은 체중 1kg당 g, 칼로리는 유지 칼로리 대비 잉여/적자(kcal),
 // 체중 변화는 주당 체중 대비 %. 탄수화물은 남는 칼로리로 채운다.
-// (단백질 1.6~2.2g/kg·감량기 2.2g/kg 이상, 지방은 총열량 20% 이상 — 근력운동 영양 가이드라인의 일반적인 범위)
+// (단백질은 체중 1kg당 1.6g 근처에서 근성장 효과가 대부분 나오고 2.2g 위로는 거의 차이가 없다는 메타분석 기준.
+//  감량기엔 근손실을 막으려고 범위 위쪽을 쓴다. 지방은 총열량 20% 이상)
 // carb/protein/fat(%)는 체중·유지 칼로리를 아직 모를 때만 쓰는 예비 비율이다.
 export const MACRO_GOALS = {
   lean:   { key:"lean",   label:"린매스업", desc:"근육 위주로 천천히", color:"#B6E34B",
-            proteinKg:[1.8, 2.2], fatKg:0.9, surplus:[150, 300],  surplusDefault:200,  rate:{ lo:0.10, hi:0.30 },
+            proteinKg:[1.6, 2.0], fatKg:0.9, surplus:[150, 300],  surplusDefault:200,  rate:{ lo:0.10, hi:0.30 },
             carb:45, protein:30, fat:25 },
   bulk:   { key:"bulk",   label:"벌크업",   desc:"체중 증량 우선",     color:"#FF8C42",
             proteinKg:[1.6, 2.0], fatKg:1.0, surplus:[300, 500],  surplusDefault:400,  rate:{ lo:0.30, hi:0.70 },
             carb:50, protein:25, fat:25 },
   recomp: { key:"recomp", label:"리컴프",   desc:"체중 유지·근육↑지방↓", color:"#B58CFF",
-            proteinKg:[2.0, 2.4], fatKg:0.9, surplus:[-100, 100], surplusDefault:0,    rate:{ lo:-0.15, hi:0.15 },
+            proteinKg:[1.8, 2.2], fatKg:0.9, surplus:[-100, 100], surplusDefault:0,    rate:{ lo:-0.15, hi:0.15 },
             carb:40, protein:35, fat:25 },
   cut:    { key:"cut",    label:"다이어트", desc:"체지방 감량",        color:"#35C4D8",
-            proteinKg:[2.2, 2.6], fatKg:0.7, surplus:[-600, -300], surplusDefault:-400, rate:{ lo:-1.00, hi:-0.40 },
+            proteinKg:[1.8, 2.2], fatKg:0.7, surplus:[-600, -300], surplusDefault:-400, rate:{ lo:-1.00, hi:-0.40 },
             carb:35, protein:40, fat:25 },
 };
 export const goalOf = (key) => MACRO_GOALS[key] || MACRO_GOALS.lean;
