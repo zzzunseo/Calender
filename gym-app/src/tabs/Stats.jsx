@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { TYPES, PARTS, CARDIO, isMastered, isOftenWrong, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, tint, num, fmtMin, lastNDays, didWorkout, burnedKcal, rd1, macroTargets, LineChart, Card, GlassCard, useCountUp, Row, lbl, chip, cardioInfo, inp, ghost, primary, ConfirmX } from "../shared.jsx";
+import { TYPES, PARTS, CARDIO, isMastered, isOftenWrong, isStudying, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, tint, num, fmtMin, lastNDays, didWorkout, burnedKcal, rd1, macroTargets, LineChart, Card, GlassCard, useCountUp, Row, lbl, chip, cardioInfo, inp, ghost, primary, ConfirmX } from "../shared.jsx";
 import { coachReport } from "../coach.js";
 import { findPatterns } from "../patterns.js";
 
@@ -498,6 +498,7 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
   const days = rangeDays(range);
   const nDays = days.length;
   const surplus = num(data.profile.surplus);
+  const studying = isStudying(data);
   const mt = macroTargets(tdee, surplus, weight, target?target.high:null, data.profile.macroGoal || "lean");
 
   // 하루별 지표 뽑기
@@ -716,11 +717,12 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
       series: perDay.map(d=>d.cardioMin), goal:null, unit:"분", color:C.amber },
     { key:"sleep", icon:"😴", label:"수면", value: avgSleep!=null?`${avgSleep}h`:"—", sub:"하루 평균", stat:sleepStat(),
       series: perDay.map(d=>d.sleep), goal:7, goalType:"min", unit:"시간", color:SLEEP_ACCENT },
-    { key:"study", icon:"📚", label:"공부", value: fmtMin(avgStudy), sub:"하루 평균", stat:studyStat(),
-      series: perDay.map(d=>d.studyMin), goal:null, unit:"분", color:STUDY_ACCENT },
+    // 공부를 쉬는 중이면 공부 줄은 빼서 종합 점수에도 넣지 않는다
+    studying ? { key:"study", icon:"📚", label:"공부", value: fmtMin(avgStudy), sub:"하루 평균", stat:studyStat(),
+      series: perDay.map(d=>d.studyMin), goal:null, unit:"분", color:STUDY_ACCENT } : null,
     { key:"water", icon:"💧", label:"물", value:`${avgWater}잔`, sub:"하루 평균", stat:waterStat(),
       series: perDay.map(d=>d.water), goal:6, goalType:"min", unit:"잔", color:"#6BC5F0" },
-  ];
+  ].filter(Boolean);
 
   // 기분 평균 (기록된 날만)
   const moodDays = perDay.filter(d=>d.mood>0);
@@ -791,7 +793,7 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
       <PatternCard data={data} />
 
       {/* 단어장 진도 — 공부 탭에만 있으면 성과가 안 보여서 (13번) */}
-      {(data.vocab||[]).length>0 && (()=>{
+      {(data.vocab||[]).length>0 && studying && (()=>{
         const v = data.vocab;
         const mastered = v.filter(isMastered).length;
         const pct = Math.round(mastered/v.length*100);
