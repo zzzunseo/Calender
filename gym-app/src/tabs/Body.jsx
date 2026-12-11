@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { TYPES, STUDY_ACCENT, C, keyOf, todayKey, uid, tint, num, normalize, MACRO_GOALS, rd1, LineChart, Card, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip } from "../shared.jsx";
+import { TYPES, STUDY_ACCENT, C, keyOf, todayKey, uid, tint, num, normalize, MACRO_GOALS, goalOf, goalPlan, fmtSurplusRange, rd1, LineChart, Card, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip } from "../shared.jsx";
 
 const ACTIVITY = [
   { k: 1.2,   label: "거의 없음" },
@@ -50,10 +50,13 @@ const bfZone = (bf, sex) => {
 };
 // 린매스업 권장 증량 속도: 주당 체중의 0.25~0.5%
 
-const leanGainRange = (weight) => {
+// 증량 목표(린매스업·벌크업)면 그 목표의 주간 속도, 아니면 린매스업 기준 — 주간 코칭과 같은 값
+const leanGainRange = (weight, goalKey) => {
   const w = num(weight);
   if (!w) return null;
-  return { low: rd1(w*0.0025), high: rd1(w*0.005) };
+  const g = goalOf(goalKey);
+  const r = g.rate.lo > 0 ? g.rate : goalOf("lean").rate;
+  return { low: rd1(w*r.lo/100), high: rd1(w*r.hi/100) };
 };
 // 두 측정 사이의 변화를 나눠 본다 — 늘어난 게 근육인지 지방인지
 
@@ -74,9 +77,9 @@ const compTrend = (first, last) => {
 };
 // 추세를 보고 한 줄 방향 제시
 
-const bulkVerdict = (trend, weight) => {
+const bulkVerdict = (trend, weight, goalKey) => {
   if (!trend || trend.tooShort || trend.partial) return null;
-  const range = leanGainRange(weight);
+  const range = leanGainRange(weight, goalKey);
   const hi = range ? range.high : 0.4, lo = range ? range.low : 0.2;
   const { dLbm, dFat, perWeek } = trend;
 
@@ -147,6 +150,19 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
 
   const setProfile = (patch) => mutate((prev)=>({ ...prev, profile:{ ...prev.profile, ...patch } }));
 
+  // ----- 목표 -----
+  const goalKey = profile.macroGoal || "lean";
+  const goal = goalOf(goalKey);
+  const plan = goalPlan(goalKey, tdee, profile.surplus, latestWeight);
+  const sNow = num(profile.surplus);
+  const surplusOut = sNow < goal.surplus[0] || sNow > goal.surplus[1];
+  // 목표를 바꾸면 잉여 칼로리도 그 목표 권장 범위로 맞춘다 (이미 범위 안이면 그대로 둔다)
+  const chooseGoal = (g) => {
+    const s0 = num(profile.surplus);
+    const inRange = s0 >= g.surplus[0] && s0 <= g.surplus[1];
+    setProfile(inRange ? { macroGoal:g.key } : { macroGoal:g.key, surplus:g.surplusDefault });
+  };
+
   const addMeasure = () => { if(!m.weight) return;
     const entry={ id:uid(), date:m.date, weight:num(m.weight), fat:m.fat?num(m.fat):null, muscle:m.muscle?num(m.muscle):null, note:m.note };
     persist({ ...data, measurements:[...data.measurements.filter(x=>x.date!==m.date), entry] });
@@ -159,6 +175,17 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
   const h = num(profile.height);
   const bmi = (h>0&&latestWeight)?(latestWeight/((h/100)**2)).toFixed(1):null;
   const latestFat = sortedDesc.find(x=>x.fat!=null)?.fat ?? null;
+  const goalWarn = (()=>{
+    const z = bfZone(latestFat, profile.sex);
+    if (!z) return null;
+    if ((goalKey==="bulk" || goalKey==="lean") && (z.key==="높음" || z.key==="매우 높음"))
+      return `체지방 ${latestFat}%(${z.key}) — 증량보다 다이어트나 리컴프를 먼저 하면 이후 증량이 더 깔끔해요.`;
+    if (goalKey==="bulk" && z.key==="보통")
+      return `체지방 ${latestFat}%(보통) — 벌크업보다 린매스업이 체지방을 덜 붙여요.`;
+    if (goalKey==="cut" && z.key==="매우 낮음")
+      return `체지방 ${latestFat}%(매우 낮음) — 더 빼기보다 린매스업·리컴프가 컨디션에 나아요.`;
+    return null;
+  })();
 
   const metricPts = sorted.filter(x=> metric==="weight"?true: metric==="fat"?x.fat!=null: x.muscle!=null)
     .map(x=>({ label:x.date.slice(5).replace("-","."), value: metric==="weight"?x.weight: metric==="fat"?x.fat: x.muscle }));
@@ -281,27 +308,81 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
         <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
           {ACTIVITY.map((a)=>(<button key={a.k} onClick={()=>setProfile({activity:a.k})} style={{...chip(profile.activity===a.k,STUDY_ACCENT), flex:1, textAlign:"center", minWidth:0}}>{a.label}</button>))}
         </div>
-        <div style={{ fontSize:11, color:C.muted, margin:"12px 0 6px" }}>목표 <span style={{ opacity:0.7 }}>(탄단지 권장 비율이 이에 맞춰 바뀌어요)</span></div>
-        <div style={{ display:"flex", gap:6 }}>
+        <div style={{ fontSize:11, color:C.muted, margin:"12px 0 6px" }}>목표 <span style={{ opacity:0.7 }}>(고르면 단백질·지방 목표와 권장 잉여 칼로리가 같이 바뀌어요)</span></div>
+        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:6 }}>
           {Object.values(MACRO_GOALS).map((g)=>{
-            const on = (profile.macroGoal||"lean")===g.key;
+            const on = goalKey===g.key;
             return (
-              <button key={g.key} onClick={()=>setProfile({macroGoal:g.key})} style={{ flex:1, minWidth:0, padding:"9px 4px", borderRadius:10, cursor:"pointer",
+              <button key={g.key} onClick={()=>chooseGoal(g)} style={{ minWidth:0, padding:"9px 6px", borderRadius:10, cursor:"pointer",
                 border:`1.5px solid ${on?g.color:C.line}`, background:on?tint(g.color,0.14):C.surface2, textAlign:"center" }}>
-                <div style={{ fontSize:12, fontWeight:800, color:on?g.color:C.text }}>{g.label}</div>
-                <div style={{ fontSize:9, color:C.muted, marginTop:2 }}>탄{g.carb}·단{g.protein}·지{g.fat}</div>
+                <div style={{ fontSize:12.5, fontWeight:800, color:on?g.color:C.text }}>{g.label}</div>
+                <div style={{ fontSize:9.5, color:C.muted, marginTop:2 }}>{g.desc}</div>
+                <div style={{ fontSize:9.5, color:on?g.color:C.muted, marginTop:3, fontWeight:700 }}>
+                  단백질 {g.proteinKg[0]}~{g.proteinKg[1]}g/kg · {fmtSurplusRange(g)}kcal
+                </div>
               </button>
             );
           })}
         </div>
-        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:14, padding:"10px 12px", background:C.surface2, borderRadius:10 }}>
-          <div><div style={{ fontSize:13, fontWeight:700 }}>목표 잉여/적자</div><div style={{ fontSize:11, color:C.muted }}>recomp 0 · 벌크 +250 · 컷 −300</div></div>
+
+        {/* 체지방 구간과 목표가 엇갈릴 때 한 줄 안내 */}
+        {goalWarn && (
+          <div style={{ marginTop:8, padding:"8px 10px", borderRadius:9, fontSize:11.5, lineHeight:1.55,
+            background:tint(C.amber,0.10), border:`1px solid ${tint(C.amber,0.35)}`, color:C.text }}>
+            ⚠️ {goalWarn}
+          </div>
+        )}
+
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:12, padding:"10px 12px", background:C.surface2, borderRadius:10,
+          border: surplusOut ? `1px solid ${tint(C.amber,0.45)}` : "1px solid transparent" }}>
+          <div style={{ minWidth:0 }}>
+            <div style={{ fontSize:13, fontWeight:700 }}>목표 잉여/적자</div>
+            <div style={{ fontSize:11, color: surplusOut ? C.amber : C.muted }}>
+              {goal.label} 권장 {fmtSurplusRange(goal)}kcal
+              {surplusOut && (
+                <button onClick={()=>setProfile({ surplus: goal.surplusDefault })}
+                  style={{ marginLeft:6, fontSize:10.5, fontWeight:800, color:goal.color, background:"none", border:"none", padding:0, cursor:"pointer", textDecoration:"underline" }}>
+                  권장값({goal.surplusDefault>0?"+":""}{goal.surplusDefault})으로
+                </button>
+              )}
+            </div>
+          </div>
           <div style={{ display:"flex", alignItems:"center", gap:8 }}>
             <button onClick={()=>setProfile({surplus:num(profile.surplus)-50})} style={stepBtn}>–</button>
             <span style={{ fontSize:14, fontWeight:800, minWidth:56, textAlign:"center", color: num(profile.surplus)>=0?TYPES.legs.color:C.danger }}>{num(profile.surplus)>=0?"+":""}{num(profile.surplus)}</span>
             <button onClick={()=>setProfile({surplus:num(profile.surplus)+50})} style={stepBtn}>+</button>
           </div>
         </div>
+
+        {/* 하루 목표 — 오늘 탭의 단백질·탄수·지방·당류 목표가 이 값이에요 */}
+        {plan ? (
+          <div style={{ marginTop:10, padding:"11px 12px", borderRadius:10, background:tint(goal.color,0.07), border:`1px solid ${tint(goal.color,0.3)}` }}>
+            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline" }}>
+              <span style={{ fontSize:12, fontWeight:800, color:goal.color }}>하루 목표</span>
+              <span style={{ fontSize:15, fontWeight:800 }}>{plan.kcal}<span style={{ fontSize:11, color:C.muted }}>kcal</span></span>
+            </div>
+            <div style={{ display:"grid", gridTemplateColumns:"repeat(4, 1fr)", gap:6, marginTop:8 }}>
+              {[
+                { l:"단백질", v:`${plan.proteinLow}~${plan.proteinHigh}`, sub:`${plan.pct.protein}%`, c:TYPES.legs.color },
+                { l:"지방",   v:plan.fat,   sub:`${plan.pct.fat}%`,  c:"#FFB74B" },
+                { l:"탄수",   v:plan.carb,  sub:`${plan.pct.carb}%`, c:"#5AA9FF" },
+                { l:"당류",   v:`≤${plan.sugar}`, sub:"상한", c:"#FF8FB0" },
+              ].map((x)=>(
+                <div key={x.l} style={{ textAlign:"center", padding:"6px 2px", borderRadius:8, background:C.surface2 }}>
+                  <div style={{ fontSize:10, color:C.muted }}>{x.l}</div>
+                  <div style={{ fontSize:13, fontWeight:800, color:x.c, marginTop:1 }}>{x.v}<span style={{ fontSize:9.5, color:C.muted }}>g</span></div>
+                  <div style={{ fontSize:9.5, color:C.muted }}>{x.sub}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ fontSize:10.5, color:C.muted, marginTop:8, lineHeight:1.55 }}>
+              체중 변화 목표 주 {plan.weekLo>0?"+":""}{plan.weekLo}~{plan.weekHi>0?"+":""}{plan.weekHi}kg
+              · 지방 {goal.fatKg}g/kg(총열량 20% 이상) · 탄수는 남은 칼로리
+            </div>
+          </div>
+        ) : (
+          <div style={{ fontSize:11, color:C.muted, marginTop:10 }}>키·나이·성별과 체중을 넣으면 하루 목표(g)가 계산돼요.</div>
+        )}
       </Card>
 
       {/* 체성분 분석 + 방향 제시 */}
@@ -613,14 +694,14 @@ function BodyCompCard({ sorted, profile }) {
   const goalBF = num(profile.goalFat);
   const targetW = (cur.lbm!=null && goalBF>0) ? weightAtBF(cur.lbm, goalBF) : null;
   const toLose = targetW!=null ? rd1(cur.weight - targetW) : null;
-  const gainRange = leanGainRange(cur.weight);
+  const gainRange = leanGainRange(cur.weight, profile.macroGoal);
 
   // 선택한 기간 안에서 가장 오래된 체지방 측정과 최신을 비교
   const cutoff = (()=>{ const d=new Date(); d.setDate(d.getDate()-range*7); return keyOf(d.getFullYear(),d.getMonth(),d.getDate()); })();
   const inRange = withBf.filter(m => m.date >= cutoff);
   const base = inRange.length>=2 ? inRange[0] : (withBf.length>=2 ? withBf[withBf.length-2] : null);
   const trend = (base && withBf.length>=2) ? compTrend(base, withBf[withBf.length-1]) : null;
-  const verdict = bulkVerdict(trend, cur.weight);
+  const verdict = bulkVerdict(trend, cur.weight, profile.macroGoal);
   const toneColor = { good:TYPES.legs.color, warn:C.amber, bad:C.danger };
 
   return (
