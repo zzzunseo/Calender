@@ -498,7 +498,7 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
   const days = rangeDays(range);
   const nDays = days.length;
   const surplus = num(data.profile.surplus);
-  const mt = macroTargets(tdee, surplus, weight, target?target.high:null);
+  const mt = macroTargets(tdee, surplus, weight, target?target.high:null, data.profile.macroGoal || "lean");
 
   // 하루별 지표 뽑기
   const perDay = days.map((dk) => {
