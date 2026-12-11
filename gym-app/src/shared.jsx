@@ -472,11 +472,17 @@ export const NUTRI_PROMPT = `아래는 사용자가 먹은 음식/보충제(프�
 설명:
 `;
 
-export const computeTDEE = (profile, weight) => {
+// 공식 유지 칼로리 (Mifflin-St Jeor × 활동량)
+export const formulaTDEE = (profile, weight) => {
   const h = num(profile.height), a = num(profile.age);
   if (!weight || !h || !a || !profile.sex) return null;
   const bmr = 10*weight + 6.25*h - 5*a + (profile.sex === "m" ? 5 : -161);
   return Math.round(bmr * (profile.activity || 1.375));
+};
+// 앱 전체가 쓰는 유지 칼로리 = 공식 + 실측 보정값(몸 탭에서 '실측값 반영'을 누르면 생긴다)
+export const computeTDEE = (profile, weight) => {
+  const f = formulaTDEE(profile, weight);
+  return f == null ? null : Math.round(f + num(profile.tdeeAdjust));
 };
 
 // 독립 배포 버전: Claude.ai 아티팩트 안에서만 되던 "키 없이 호출"이 아니라,
@@ -569,6 +575,43 @@ export const goalPlan = (goalKey, tdee, surplus, weight) => {
   return { goal: g, kcal, protein, proteinLow, proteinHigh, fat, carb, sugar, pct,
            weekLo: Math.round(w * g.rate.lo) / 100, weekHi: Math.round(w * g.rate.hi) / 100 };
 };
+// 인바디(체성분) 측정 권장 주기 — 2주. 2~3주 간격이어도 계산은 다 되게 만든다.
+export const MEASURE_INTERVAL = 14;
+const _dayDiff = (a, b) => Math.round((new Date(b+"T00:00:00") - new Date(a+"T00:00:00")) / 86400000);
+
+// 실측 유지 칼로리 — 두 번의 측정 사이에 먹은 양과 체중 변화로 거꾸로 계산한다.
+//   실제 소모 = 하루 평균 섭취 − (체중 변화 × 7700 ÷ 일수)
+// 공식(키·나이·활동량)은 사람마다 ±10~15% 틀릴 수 있어서, 기록이 쌓이면 이 값이 더 정확하다.
+// 조건: 측정 간격 14~56일, 그 사이 식단 기록이 7일 이상이면서 전체의 60% 이상.
+export function adaptiveTDEE(data, formula) {
+  const ms = [...(data.measurements || [])].filter((m) => num(m.weight) > 0).sort((a, b) => a.date.localeCompare(b.date));
+  if (ms.length < 2) return { need: "measure", count: ms.length };
+  const end = ms[ms.length - 1];
+  const cands = ms.slice(0, -1).filter((m) => { const d = _dayDiff(m.date, end.date); return d >= 14 && d <= 56; });
+  if (!cands.length) return { need: "span", days: _dayDiff(ms[ms.length - 2].date, end.date) };
+  const start = cands[0];
+  const span = _dayDiff(start.date, end.date);
+  const w = num(end.weight);
+  let logged = 0, inSum = 0, outSum = 0;
+  for (let i = 0; i < span; i++) {
+    const d = new Date(start.date + "T00:00:00"); d.setDate(d.getDate() + i);
+    const e = (data.schedule || {})[keyOf(d.getFullYear(), d.getMonth(), d.getDate())];
+    if (!e || !(e.foods && e.foods.length)) continue;
+    logged++;
+    inSum += e.foods.reduce((s, f) => s + num(f.kcal), 0);
+    outSum += (e.cardio ? num(e.cardio.kcal) : 0) + stepsToKcal(e.steps, w);
+  }
+  const needLogged = Math.max(7, Math.ceil(span * 0.6));
+  if (logged < needLogged) return { need: "food", logged, needLogged, span, start, end };
+  const avgIn = inSum / logged, avgOut = outSum / logged;
+  const dW = num(end.weight) - num(start.weight);
+  const real = Math.round(avgIn - dW * 7700 / span);
+  const formulaTotal = formula != null ? Math.round(formula + avgOut) : null;
+  const diff = formulaTotal != null ? real - formulaTotal : null;
+  return { ok: true, real, formulaTotal, diff, span, logged, start, end, dW: Math.round(dW * 10) / 10,
+           avgIn: Math.round(avgIn), avgOut: Math.round(avgOut) };
+}
+
 export const fmtSurplusRange = (g) => g.surplus.map((v)=> (v>0?"+":v<0?"−":"") + Math.abs(v)).join(" ~ ");
 
 // ===== 체성분 분석 (전부 로컬 공식 — API 불필요) =====
