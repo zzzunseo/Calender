@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { TYPES, C, todayKey, uid, tint, num, extractJSON, Card, Row, SheetLayer, ConfirmX, lbl, inp, primary, ghost, xBtn, chip, sheet, grip, callClaudeAPI } from "../shared.jsx";
 import { BarcodeSheet } from "../BarcodeSheet.jsx";
-import { CHICKEN_PARTS, isChicken, applyChickenPart } from "../foodDB.js";
+import { CHICKEN_PARTS, isChicken, applyChickenPart, DRAIN_OPTIONS, canDrain, applyDrain, drainFraction } from "../foodDB.js";
 import { localBrandSearch, makeCustomEntry, searchAllFoods, servingLabel, displayCat, CATEGORIES, gramsPerServing, portionHint, HAND_GUIDE, CONTAINER_GUIDE, CAT_PORTION_HINT, CATEGORY_GROUPS, catIcon, categoryCounts, NUTRI_FILTERS, proteinPer100kcal, categoryUsage } from "../foodDB.js";
 
 const MENU_PROMPT = `사용자는 린메스업(근육 늘리기) 중이라 단백질은 높고 칼로리는 과하지 않으며 비교적 건강한 메뉴를 선호해.
@@ -255,6 +255,7 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
   const [qty, setQty] = useState({}); // 항목별 선택 수량 (기본 1인분)
   const [gramMode, setGramMode] = useState({}); // 항목별 g 직접입력값 (있으면 g 기준)
   const [partOf, setPartOf] = useState({});     // 치킨 항목별 부위 선택 (기본 전체)
+  const [drainOf, setDrainOf] = useState({});   // 고기 항목별 기름 제거 여부 (기본 그대로)
   const multOf = (e) => {
     const g = gramMode[e.key];
     if (g!=null && g!=="") { const gv=num(g); return gv>0 ? gv/gramsPerServing(e) : 1; }
@@ -263,9 +264,11 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
   const addToToday = (e0) => {
     // 치킨은 고른 부위로 값을 보정한 뒤 수량을 곱한다
     const pk = partOf[e0.key] || "all";
-    const e = applyChickenPart(e0, pk);
-    const partLabel = (isChicken(e0) && pk!=="all")
-      ? ` ${(CHICKEN_PARTS.find(x=>x.k===pk)||{}).label}` : "";
+    const dk = drainOf[e0.key] || "raw";
+    const e = applyDrain(applyChickenPart(e0, pk), dk);
+    const partLabel = ((isChicken(e0) && pk!=="all")
+      ? ` ${(CHICKEN_PARTS.find(x=>x.k===pk)||{}).label}` : "")
+      + ((canDrain(e0) && dk==="drained") ? " (기름 뺌)" : "");
     const mult = multOf(e0);
     const g = gramMode[e0.key];
     const usingGram = g!=null && g!=="" && num(g)>0;
@@ -622,6 +625,33 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
             );
           })()}
 
+          {/* 기름 제거 — 굽기 전 생고기 g로 적고, 구우며 나온 기름을 따라 버린 경우.
+              부위마다 항목을 따로 두지 않고 여기서 지방만 빼서 어림잡는다. */}
+          {canDrain(e) && (()=>{
+            const dk = drainOf[e.key] || "raw";
+            const adj = applyDrain(e, "drained");
+            return (
+              <div style={{ marginTop:10 }}>
+                <div style={{ display:"flex", gap:5 }}>
+                  {DRAIN_OPTIONS.map((o)=>(
+                    <button key={o.k} onClick={()=>setDrainOf((s2)=>({ ...s2, [e.key]:o.k }))}
+                      style={{ ...chip(dk===o.k, TYPES.legs.color), flex:1, textAlign:"center",
+                        padding:"7px 0", fontSize:11.5 }}>
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+                {dk==="drained" && (
+                  <div style={{ fontSize:10, color:C.muted, marginTop:5, lineHeight:1.5 }}>
+                    굽기 전 무게 기준 · 지방 약 {Math.round(drainFraction(e)*100)}% 빠짐 ·
+                    지방 {e.fat}→<b style={{color:TYPES.legs.color}}>{adj.fat}</b>g ·
+                    {e.kcal}→<b style={{color:TYPES.legs.color}}>{adj.kcal}</b>kcal
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
           {/* 수량 선택 (인분 칩) */}
           <div style={{ display:"flex", gap:5, marginTop:10, alignItems:"center" }}>
             {[0.5,1,1.5,2].map((m)=>{
@@ -637,7 +667,8 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
           {/* 이거 먹으면 오늘 목표가 어떻게 되는지 (3번) */}
           {(target || kcalGoal) && (()=>{
             const mult = multOf(e);
-            const addP = e.protein * mult, addK = e.kcal * mult;
+            const ea = applyDrain(applyChickenPart(e, partOf[e.key]||"all"), drainOf[e.key]||"raw");
+            const addP = ea.protein * mult, addK = ea.kcal * mult;
             const pAfter = target ? Math.round((eaten.protein + addP) / target.low * 100) : null;
             const kAfter = kcalGoal ? Math.round((eaten.kcal + addK) / kcalGoal * 100) : null;
             const over = (pAfter!=null && pAfter>=100) || (kAfter!=null && kAfter>100);
