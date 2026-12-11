@@ -575,6 +575,15 @@ export const goalPlan = (goalKey, tdee, surplus, weight) => {
   return { goal: g, kcal, protein, proteinLow, proteinHigh, fat, carb, sugar, pct,
            weekLo: Math.round(w * g.rate.lo) / 100, weekHi: Math.round(w * g.rate.hi) / 100 };
 };
+// 공부를 쉬는 중인지 — 최근 14일 동안 공부 기록도, 단어 복습도 없으면 쉬는 중으로 본다.
+// 쉬는 동안엔 오늘·통계 탭에서 공부 칸을 숨겨 화면을 가볍게 한다(공부 탭은 그대로).
+export const isStudying = (data, days = 14) => {
+  const since = new Date(); since.setDate(since.getDate() - days);
+  const sk = keyOf(since.getFullYear(), since.getMonth(), since.getDate());
+  if ((data.study || []).some((x) => x.date >= sk && num(x.minutes) > 0)) return true;
+  return (data.vocab || []).some((v) => v.lastReview && v.lastReview >= sk);
+};
+
 // 인바디(체성분) 측정 권장 주기 — 2주. 2~3주 간격이어도 계산은 다 되게 만든다.
 export const MEASURE_INTERVAL = 14;
 const _dayDiff = (a, b) => Math.round((new Date(b+"T00:00:00") - new Date(a+"T00:00:00")) / 86400000);
@@ -688,6 +697,23 @@ export function QuickAdd({ day, updateToday, weight, onGoToday, onAddVocab }) {
     setW({ term:"", meaning:"" }); setWordOpen(false);
   };
 
+  // 아래로 스크롤하는 동안엔 + 버튼을 숨긴다. 떠 있는 버튼이 카드 오른쪽 글자·숫자를 가리던 문제.
+  // 위로 조금만 올리거나 맨 아래에 닿으면 다시 나온다.
+  const [fabHidden, setFabHidden] = useState(false);
+  useEffect(()=>{
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const atBottom = window.innerHeight + y >= document.documentElement.scrollHeight - 40;
+      if (atBottom || y < 80) setFabHidden(false);
+      else if (y > lastY + 6) setFabHidden(true);
+      else if (y < lastY - 6) setFabHidden(false);
+      lastY = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive:true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   return (
     <>
       {/* 방금 기록한 내용 알림 */}
@@ -747,8 +773,10 @@ export function QuickAdd({ day, updateToday, weight, onGoToday, onAddVocab }) {
           background: open ? C.surface : TYPES.legs.color,
           border: open ? `1px solid ${C.line}` : "none",
           color: open ? C.muted : "#141519", fontSize:open?20:26, fontWeight:800,
-          boxShadow:"0 6px 20px rgba(0,0,0,0.45)", transition:"transform .18s",
-          transform: open?"rotate(45deg)":"none", display:"flex", alignItems:"center", justifyContent:"center" }}>
+          boxShadow:"0 6px 20px rgba(0,0,0,0.45)", transition:"transform .22s, opacity .22s",
+          transform: open ? "rotate(45deg)" : (fabHidden ? "translateY(140px)" : "none"),
+          opacity: (!open && fabHidden) ? 0 : 1, pointerEvents: (!open && fabHidden) ? "none" : "auto",
+          display:"flex", alignItems:"center", justifyContent:"center" }}>
         +
       </button>
     </>
