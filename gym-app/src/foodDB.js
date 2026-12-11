@@ -807,6 +807,9 @@ export const FOOD_DB = [
 
   // ---- 고기 부위별 (100g 생고기/구이 전 기준) ----
   // 돼지고기
+  { cat:"고기·구이", key:"대패삼겹살(생고기 기준)", aliases:["대패삼겹살","대패삼겹","대패"], unit:"gram", baseQty:100, gramsPerServing:150, protein:17, carbs:0, sugar:0, fat:30, kcal:330 },
+  { cat:"고기·구이", key:"가브리살(생고기 기준)", aliases:["가브리살","가브리"], unit:"gram", baseQty:100, gramsPerServing:150, protein:19, carbs:0, sugar:0, fat:20, kcal:260 },
+  { cat:"고기·구이", key:"등갈비(생, 뼈 제외)", aliases:["등갈비","돼지등갈비"], unit:"gram", baseQty:100, protein:17, carbs:0, sugar:0, fat:24, kcal:290 },
   { cat:"고기·구이", key:"항정살(생고기 기준)", aliases:["항정","항정살"], unit:"gram", baseQty:100, gramsPerServing:150, protein:19, carbs:0, sugar:0, fat:25, kcal:300 },
   { cat:"고기·구이", key:"갈매기살(생고기 기준)", aliases:["갈매기"], unit:"gram", baseQty:100, protein:21, carbs:0, sugar:0, fat:14, kcal:210 },
   { cat:"고기·구이", key:"돼지앞다리살", aliases:["앞다리살","전지"], unit:"gram", baseQty:100, protein:20, carbs:0, sugar:0, fat:12, kcal:190 },
@@ -817,6 +820,7 @@ export const FOOD_DB = [
   { cat:"고기·구이", key:"돼지갈비(생)", aliases:["돼지갈비살","포크립"], unit:"gram", baseQty:100, protein:18, carbs:0, sugar:0, fat:25, kcal:300 },
   // 소고기
   { cat:"고기·구이", key:"소안심(생)", aliases:["소안심","안심"], unit:"gram", baseQty:100, protein:22, carbs:0, sugar:0, fat:10, kcal:180 },
+  { cat:"고기·구이", key:"꽃등심(생)", aliases:["꽃등심","한우 꽃등심","소 꽃등심"], unit:"gram", baseQty:100, gramsPerServing:150, protein:18, carbs:0, sugar:0, fat:28, kcal:320 },
   { cat:"고기·구이", key:"채끝(생)", aliases:["채끝","채끝등심"], unit:"gram", baseQty:100, protein:21, carbs:0, sugar:0, fat:14, kcal:215 },
   { cat:"고기·구이", key:"차돌박이(생고기 기준)", aliases:["차돌","차돌박이"], unit:"gram", baseQty:100, gramsPerServing:150, protein:18, carbs:0, sugar:0, fat:30, kcal:340 },
   { cat:"고기·구이", key:"부챗살", aliases:["부챗살","부채살"], unit:"gram", baseQty:100, protein:21, carbs:0, sugar:0, fat:12, kcal:195 },
@@ -1432,18 +1436,27 @@ export const DRAIN_OPTIONS = [
   { k:"drained", label:"기름 뺌" },
 ];
 export const DRAIN_RE = /기름\s*(?:제거|뺀|뺌|빼고|빼서|빼기|빼)/;
-const DRAIN_MEAT_RE = /삼겹|목살|항정|갈매기|앞다리|뒷다리|오겹|갈비|등심|안심|채끝|차돌|부챗|살치|토시|우삼겹|양지|사태|우둔|오리|양고기|양갈비/;
-const fatPer100 = (e) => Number(e.fat || 0) * 100 / Number(e.baseQty || 100);
+const DRAIN_MEAT_RE = /삼겹|목살|항정|갈매기|가브리|앞다리|뒷다리|오겹|갈비|등심|안심|채끝|차돌|부챗|살치|토시|우삼겹|양지|사태|우둔|오리|양고기|양갈비|대창|막창|곱창|스테이크|베이컨|스팸|닭다리|닭날개/;
+// 양념·국물·밥이 섞인 메뉴는 녹아 나온 기름만 따로 버릴 수 없어서 뺀다 (양념갈비, 곱창볶음, 제육덮밥 …)
+const DRAIN_EXCLUDE_RE = /양념|볶음|김치|주꾸미|쭈꾸미|낙지|탕|찌개|덮밥|정식|비빔|버거|피자|샌드|김밥|꼬치|수육|보쌈|족발/;
+// 100g당 지방 — 1인분(개수) 음식은 1인분 무게로 환산한다
+const fatPer100 = (e) => {
+  const g = e.unit === "gram" ? Number(e.baseQty || 100) : gramsPerServing(e);
+  return Number(e.fat || 0) * 100 / (g || 100);
+};
 export function drainFraction(e) {
   const f = fatPer100(e);
   return f >= 25 ? 0.35 : f >= 15 ? 0.25 : f >= 10 ? 0.15 : 0;
 }
-// 옵션을 보여줄 항목: 생고기 g 기준, 양념 없음(탄수 1g 이하), 지방 10g/100g 이상
+// 옵션을 보여줄 항목: 굽는 고기(생고기 g 또는 구이 1인분), 양념 없음, 지방 10g/100g 이상
 export function canDrain(e) {
-  if (!e || e.unit !== "gram") return false;
-  if (e.cat !== "기본재료" && e.cat !== "고기·구이") return false;
-  if (Number(e.carbs || 0) > 1) return false;
-  if (!DRAIN_MEAT_RE.test(e.key)) return false;
+  if (!e) return false;
+  if (!["기본재료", "고기·구이", "한식", "반찬·야채"].includes(e.cat)) return false;
+  const key = String(e.key || "");
+  if (!DRAIN_MEAT_RE.test(key) && !(e.cat === "한식" && key === "곱창")) return false;
+  if (DRAIN_EXCLUDE_RE.test(key)) return false;
+  // 양념이 없으면 탄수화물이 거의 없다 (g 단위 100g당 1g, 1인분은 5g 이하)
+  if (Number(e.carbs || 0) > (e.unit === "gram" ? 1 : 5)) return false;
   return drainFraction(e) > 0;
 }
 export function applyDrain(e, k) {
