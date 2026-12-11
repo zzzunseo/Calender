@@ -1,97 +1,16 @@
 import { useState, useEffect, useRef, Fragment } from "react";
 import { searchAll, searchFmtDate } from "../search.js";
-import { TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, stepsToKcal, burnedKcal, MACRO_GOALS, MEASURE_INTERVAL, rd1, macroTargets, planDate, QuickWorkoutBlock, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, GlassCard, useCountUp, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList } from "../shared.jsx";
-
-
-// ================= 오늘의 복습 =================
-// 복습할 단어가 몇 개인지 알려면 공부 탭까지 들어가야 했다.
-// 앱을 열면 바로 보이는 오늘 탭에 한 줄만 있어도 빠뜨리는 일이 크게 준다.
-function ReviewCard({ vocab, goToTab }) {
-  const [listenOn, setListenOn] = useState(false);
-  const due = dueList(vocab || []);
-  if (!due.length) return null;
-
-  const byType = {};
-  due.forEach((v)=>{ const k = v.type || "word"; byType[k] = (byType[k]||0)+1; });
-
-  return (
-    <Card>
-      <Row>
-        <span style={lbl}>📖 오늘의 복습</span>
-        <span style={{ fontSize:11.5, color:C.muted }}>
-          {Object.keys(byType).map(k=>`${vocabTypeInfo(k).label} ${byType[k]}`).join(" · ")}
-        </span>
-      </Row>
-
-      <div style={{ display:"flex", alignItems:"baseline", gap:8, marginTop:10 }}>
-        <span style={{ fontSize:28, fontWeight:800, color:STUDY_ACCENT, letterSpacing:-1 }}>{due.length}</span>
-        <span style={{ fontSize:12.5, color:C.muted }}>개가 복습할 때가 됐어요</span>
-      </div>
-
-      {listenOn ? (
-        <ListenPlayer rows={due} accent="#8FD3FF" onClose={()=>setListenOn(false)}
-          getSteps={reviewSteps} renderItem={reviewView} />
-      ) : (
-        <div style={{ display:"flex", gap:7, marginTop:12 }}>
-          <button onClick={()=>goToTab("study")} style={{...primary(STUDY_ACCENT), flex:1, fontSize:13}}>
-            복습하러 가기
-          </button>
-          {speechReady() && (
-            <button onClick={()=>{ primeSpeech(); setListenOn(true); }}
-              style={{ flex:1, padding:"12px 0", borderRadius:11, cursor:"pointer",
-                background:tint("#8FD3FF",0.12), border:`1px solid ${tint("#8FD3FF",0.4)}`,
-                color:"#8FD3FF", fontSize:13, fontWeight:800 }}>
-              🎧 듣기
-            </button>
-          )}
-        </div>
-      )}
-    </Card>
-  );
-}
-
-// 듣기 재생 순서 — 영어는 영어 음성, 뜻은 한국어 음성으로 나눠 읽는다.
-// 한 목소리로 다 읽으면 한글 뜻이 알아들을 수 없게 나온다.
-const reviewSteps = (v, withMeaning) => {
-  const isG = v.type === "grammar";
-  const head = stripMarkup(isG ? splitTermList(v.term).head : v.term);
-  const steps = [{ text: head, lang: isG ? "ko-KR" : "en-US" }];
-  if (!isG) steps.push({ text: head, lang: "en-US" });
-  if (withMeaning && v.meaning) {
-    steps.push({ text: stripMarkup(v.meaning).replace(/\s*\n+\s*/g, ", "), lang: "ko-KR" });
-  }
-  return steps;
-};
-
-const reviewView = (v) => {
-  const ti = vocabTypeInfo(v.type);
-  const isG = v.type === "grammar";
-  return (
-    <>
-      <div style={{ fontSize:10.5, fontWeight:800, color:ti.color }}>
-        {ti.icon} {ti.label}{v.tag ? ` · ${v.tag}` : ""}
-      </div>
-      <div style={{ fontSize:19, fontWeight:800, lineHeight:1.4, wordBreak:"break-word" }}>
-        {stripMarkup(isG ? splitTermList(v.term).head : v.term)}
-      </div>
-      {v.meaning && (
-        <div style={{ fontSize:13.5, color:STUDY_ACCENT, fontWeight:700, lineHeight:1.6,
-          whiteSpace:"pre-wrap", wordBreak:"break-word" }}>{stripMarkup(v.meaning)}</div>
-      )}
-    </>
-  );
-};
+import { TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, stepsToKcal, burnedKcal, MACRO_GOALS, MEASURE_INTERVAL, isStudying, rd1, macroTargets, planDate, QuickWorkoutBlock, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, GlassCard, useCountUp, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList } from "../shared.jsx";
 
 
 // ================= 오늘 탭 화면 구성 =================
+// (단어 복습 카드 두 개는 공부를 쉬는 동안 오늘 탭을 가볍게 하려고 공부 탭으로 옮겼다 — 공부 탭에 같은 복습·듣기 기능이 있다)
 // 기능을 더할 때마다 카드가 아래로만 쌓여서 18개가 됐다.
 // 사람마다 자주 보는 카드가 달라서 순서를 고정해두는 게 맞지 않는다.
 // 그래서 순서와 표시 여부를 직접 정하게 하고, 정한 값은 기기에 저장한다.
 // 숨기는 건 사용자가 직접 고른 것이라 "있는 줄도 모르는" 문제와는 다르다.
 export const TODAY_SECTIONS = [
-  { k:"review",   label:"오늘의 복습",      desc:"복습할 단어 수" },
   { k:"plan",     label:"오늘 계획",        desc:"계획 모드에서 배정한 것" },
-  { k:"vocab",    label:"단어 복습",        desc:"여기서 바로 복습" },
   { k:"kcal",     label:"칼로리",           desc:"섭취·소모·밸런스" },
   { k:"macro",    label:"영양",             desc:"탄단지 비율" },
   { k:"food",     label:"식단",             desc:"오늘 먹은 것" },
@@ -356,6 +275,7 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
 
   const pct = target ? Math.min(100, Math.round(proteinSum/target.high*100)) : 0;
   const studyToday = (data.study||[]).filter((s)=>s.date===k).reduce((a,s)=>a+s.minutes,0);
+  const studying = isStudying(data) || studyToday > 0;
 
   // 이번 주 리포트
   const workoutDays = days.filter((dk)=> didWorkout(data.schedule[dk])).length;
@@ -423,9 +343,6 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
   }, [celebrate]);
 
   const sectionNodes = {
-    review: (
-        <ReviewCard vocab={data.vocab} goToTab={goToTab} />
-    ),
     plan: (
         // 오늘 계획 
         todayPlans.length>0 && (
@@ -464,10 +381,6 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
           </Card>
         )
     ),
-    vocab: (
-        // 오늘 단어 복습 — 공부 탭까지 안 들어가도 여기서 바로 (번거로움 제거) 
-        <VocabTodayCard vocab={data.vocab||[]} goal={num(data.vocabGoal)||20} mutate={mutate} />
-    ),
     kcal: (
         // 칼로리 판정 
         <Card>
@@ -504,7 +417,7 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
               <div style={{ marginTop:12, padding:"10px 12px", borderRadius:10,
                 background:tint(col,0.09), border:`1px solid ${tint(col,0.3)}` }}>
                 <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline" }}>
-                  <span style={{ fontSize:11, color:C.muted, fontWeight:700 }}>이번 주 누적</span>
+                  <span style={{ fontSize:11, color:C.muted, fontWeight:700 }}>이번 주 누적 <span style={{ fontWeight:500 }}>(어제까지)</span></span>
                   <span style={{ fontSize:12.5, fontWeight:800, color:col }}>
                     {over?"+":""}{bank.diff}kcal
                   </span>
@@ -512,8 +425,10 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
                 <div style={{ fontSize:11, color:C.muted, marginTop:5, lineHeight:1.6 }}>
                   {bank.onTrack
                     ? "주간 평균이 목표에 잘 맞고 있어요 👍"
+                    : bank.remain > 0 && bank.unrealistic
+                      ? `남은 ${bank.remain}일에 몰아서 맞추긴 무리예요. 남은 날은 평소 목표(${bank.goalPerDay}kcal)대로 드세요.`
                     : bank.remain > 0
-                      ? `남은 ${bank.remain}일 동안 하루 ${bank.perRemain}kcal씩 먹으면 주간 목표에 맞아요.`
+                      ? `오늘 포함 남은 ${bank.remain}일 동안 하루 ${bank.perRemain}kcal씩 먹으면 주간 목표에 맞아요.`
                       : over ? "이번 주는 목표보다 많이 먹었어요. 다음 주에 조절해봐요."
                              : "이번 주는 목표보다 적게 먹었어요. 벌크 중이면 조금 더 채워보세요."}
                 </div>
@@ -625,9 +540,11 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
                     : day.mainLift?.name ? day.mainLift.name : "미설정" }
               unit="" color={ t ? t.color : didWorkout(day) ? TYPES.push.color : C.muted } />
           </div>
+          {studying && (
           <div style={{ flex:1, minWidth:0 }}>
             <MiniCard label="오늘 공부" value={studyToday?fmtMin(studyToday):"0분"} unit="" color={STUDY_ACCENT} />
           </div>
+          )}
         </div>
         {(day.cardio || day.lifts.length>0 || Object.keys(day.partSets||{}).length>0) && (
           <Card>
@@ -747,7 +664,7 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
               <ReportItem label="유산소" value={`${cardioSessions}회`} color={C.amber} />
               <ReportItem label="평균 단백질" value={`${avgProtein}g`} color={TYPES.legs.color} />
               <ReportItem label="평균 칼로리" value={avgNet!=null?`${avgNet>=0?"+":""}${avgNet}`:"—"} color={avgNet!=null&&avgNet>=0?TYPES.legs.color:C.danger} />
-              <ReportItem label="공부시간" value={fmtMin(weekStudyMin)} color={STUDY_ACCENT} />
+              {studying && <ReportItem label="공부시간" value={fmtMin(weekStudyMin)} color={STUDY_ACCENT} />}
               <ReportItem label="체중 변화" value={weightDiff!=null?`${weightDiff>=0?"+":""}${weightDiff.toFixed(1)}kg`:"—"} color={weightDiff!=null&&weightDiff>=0?TYPES.push.color:TYPES.pull.color} />
             </div>
           )}
@@ -932,8 +849,9 @@ const calorieBank = (schedule, weight, tdee, surplus) => {
   const goalPerDay = tdee + num(surplus);
   const t = new Date(); t.setHours(0,0,0,0);
   const dow = t.getDay();                 // 0=일
-  const elapsed = dow + 1;                // 오늘 포함 지난 일수
-  const remain = 7 - elapsed;             // 이번 주 남은 날
+  // 오늘은 아직 다 안 먹었으니 계산에서 뺀다. 넣으면 아침마다 '수천 kcal 부족'으로 나온다.
+  const elapsed = dow;                    // 어제까지 지난 일수
+  const remain = 7 - elapsed;             // 오늘 포함 남은 날
   let net = 0, logged = 0;
   for (let i = 0; i < elapsed; i++) {
     const d = new Date(t); d.setDate(t.getDate() - (elapsed-1-i));
@@ -948,8 +866,10 @@ const calorieBank = (schedule, weight, tdee, surplus) => {
   }
   if (logged === 0) return null;
   const perRemain = remain > 0 ? Math.round(goalPerDay - net/remain) : null;
+  // 남은 날로 몰아서 맞추기엔 무리인 값(목표의 ±35% 밖)이면 숫자 대신 안내만 한다
+  const unrealistic = perRemain != null && (perRemain < goalPerDay * 0.65 || perRemain > goalPerDay * 1.35);
   return {
-    diff: Math.round(net), logged, remain, goalPerDay,
+    diff: Math.round(net), logged, remain, goalPerDay, unrealistic,
     perRemain,                            // 남은 날 하루 권장 섭취
     onTrack: Math.abs(net) <= goalPerDay * 0.15,
   };
@@ -1254,145 +1174,6 @@ function NutriRow({ label, value, target, color, overType, capLabel }) {
   );
 }
 
-// 음식 필터 시트 — 검색 화면을 짧게 유지하려고 필터를 여기로 모았다
-
-function VocabTodayCard({ vocab, goal, mutate }) {
-  const [open, setOpen] = useState(false);
-  const [idx, setIdx] = useState(0);
-  const [revealed, setRevealed] = useState(false);
-  const [session, setSession] = useState([]);   // 이번에 넘길 목록 (시작할 때 고정)
-
-  const doneToday = vocab.filter(v=>v.lastReview===todayKey()).length;
-  const due = dueList(vocab, 0);
-  const left = Math.max(0, Math.min(goal, doneToday + due.length) - doneToday);
-  const goalHit = doneToday >= goal || due.length === 0;
-
-  if (vocab.length === 0) return null;
-
-  const start = () => {
-    setSession(dueList(vocab, Math.max(1, goal - doneToday)));
-    setIdx(0); setRevealed(false); setOpen(true);
-  };
-  const answer = (d) => {
-    const v = session[idx];
-    if (v) mutate((prev)=>({ ...prev, vocab:(prev.vocab||[]).map(x=> x.id===v.id
-      ? { ...x, level:Math.max(0,Math.min(5,num(x.level)+d)), reviewCount:num(x.reviewCount)+1,
-          wrong: d<0 ? num(x.wrong)+1 : num(x.wrong), lastReview:todayKey() }
-      : x) }));
-    setRevealed(false);
-    setIdx(i=>i+1);
-  };
-  const cur = session[idx] || null;
-  const finished = open && idx >= session.length;
-
-  // 접힌 상태 — 오늘 할 게 있으면 권하고, 끝냈으면 축하만
-  if (!open) {
-    return (
-      <Card>
-        <Row><span style={lbl}>오늘 단어</span>
-          <span style={{ fontSize:11.5, fontWeight:700, color: goalHit?TYPES.legs.color:C.muted }}>
-            {doneToday}/{goal}{goalHit?" 완료 🎉":""}
-          </span>
-        </Row>
-        <div style={{ height:7, background:C.surface2, borderRadius:99, overflow:"hidden", marginTop:10 }}>
-          <div style={{ width:`${Math.min(100, Math.round(doneToday/goal*100))}%`, height:"100%", borderRadius:99,
-            background: goalHit?TYPES.legs.color:`linear-gradient(90deg, ${tint(STUDY_ACCENT,0.5)}, ${STUDY_ACCENT})`,
-            transition:"width .4s" }} />
-        </div>
-        {due.length > 0 ? (
-          <>
-            <div style={{ fontSize:11.5, color:C.muted, marginTop:9, lineHeight:1.55 }}>
-              오늘 볼 단어 <b style={{ color:STUDY_ACCENT }}>{Math.min(due.length, Math.max(1, goal-doneToday))}개</b>
-              {due.length > goal-doneToday ? ` (대기 ${due.length}개 중)` : ""}
-            </div>
-            <button onClick={start} style={{...primary(STUDY_ACCENT), width:"100%", marginTop:10}}>
-              바로 복습하기
-            </button>
-          </>
-        ) : (
-          <div style={{ fontSize:11.5, color:TYPES.legs.color, fontWeight:600, marginTop:9, lineHeight:1.6 }}>
-            ✓ 오늘 볼 단어를 다 봤어요. 다음 복습은 간격에 맞춰 자동으로 올라와요.
-          </div>
-        )}
-      </Card>
-    );
-  }
-
-  // 복습 진행
-  return (
-    <Card>
-      <Row><span style={lbl}>오늘 단어</span>
-        <span style={{ fontSize:11.5, color:C.muted }}>
-          {finished ? `${session.length}개 완료` : `${idx+1} / ${session.length}`}
-        </span>
-      </Row>
-
-      {finished ? (
-        <>
-          <div style={{ textAlign:"center", padding:"20px 0 14px" }}>
-            <div style={{ fontSize:30, fontWeight:800, color:TYPES.legs.color, letterSpacing:-1 }}>
-              {session.length}개 완료
-            </div>
-            <div style={{ fontSize:12.5, color:C.muted, marginTop:6 }}>
-              오늘 누적 {doneToday}개 · 목표 {goal}개
-            </div>
-          </div>
-          <div style={{ display:"flex", gap:7 }}>
-            {dueList(vocab, 0).length > 0 && (
-              <button onClick={start} style={{...ghost, flex:1}}>더 하기</button>
-            )}
-            <button onClick={()=>setOpen(false)} style={{...primary(TYPES.legs.color), flex:1}}>마치기</button>
-          </div>
-        </>
-      ) : cur ? (
-        <>
-          <div style={{ height:5, background:C.surface2, borderRadius:99, overflow:"hidden", margin:"10px 0 12px" }}>
-            <div style={{ width:`${Math.round(idx/session.length*100)}%`, height:"100%",
-              background:STUDY_ACCENT, borderRadius:99, transition:"width .3s" }} />
-          </div>
-
-          <div onClick={()=>setRevealed(true)}
-            style={{ padding:"24px 14px", borderRadius:13, background:C.surface2, cursor:"pointer",
-              border:`1px solid ${C.line}`, textAlign:"center", minHeight:92, display:"flex",
-              flexDirection:"column", alignItems:"center", justifyContent:"center", gap:8 }}>
-            <div style={{ fontSize:10, fontWeight:800, color:vocabTypeInfo(cur.type).color }}>
-              {vocabTypeInfo(cur.type).icon} {vocabTypeInfo(cur.type).label}
-              {posList(cur.pos).length?` · ${posList(cur.pos).map(p=>p.short).join(" ")}`:""}
-            </div>
-            <div style={{ display:"flex", alignItems:"center", gap:8 }}>
-              <span style={{ fontSize:21, fontWeight:800, lineHeight:1.3, wordBreak:"break-word" }}>{cur.term}</span>
-              {cur.type!=="grammar" && (
-                <button onClick={(e)=>{ e.stopPropagation(); speakWord(cur.term); }} title="발음 듣기"
-                  style={{ background:"none", border:"none", cursor:"pointer", fontSize:16, padding:2, opacity:0.7 }}>🔊</button>
-              )}
-            </div>
-            {revealed ? (
-              <>
-                <div style={{ height:1, width:40, background:C.line }} />
-                <div style={{ fontSize:14.5, color:STUDY_ACCENT, fontWeight:700, lineHeight:1.5 }}>{cur.meaning||"(뜻 없음)"}</div>
-                {cur.note && <div style={{ fontSize:11, color:C.muted, lineHeight:1.55 }}>{cur.note}</div>}
-              </>
-            ) : (
-              <div style={{ fontSize:11, color:C.muted }}>탭해서 뜻 보기</div>
-            )}
-          </div>
-
-          <div style={{ display:"flex", gap:7, marginTop:11 }}>
-            <button onClick={()=>answer(-1)} style={{...ghost, flex:1, color:C.amber, borderColor:tint(C.amber,0.45)}}>헷갈려요</button>
-            <button onClick={()=>answer(1)} style={{...primary(TYPES.legs.color), flex:1}}>알아요</button>
-          </div>
-          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginTop:8 }}>
-            <span style={{ fontSize:10, color:C.muted }}>
-              숙련도 {num(cur.level)}/5 · 맞히면 {REVIEW_GAP[Math.min(5,num(cur.level)+1)]}일 뒤 다시
-            </span>
-            <button onClick={()=>setOpen(false)} style={{ background:"none", border:"none", color:C.muted,
-              fontSize:10.5, fontWeight:700, cursor:"pointer", padding:0 }}>나중에</button>
-          </div>
-        </>
-      ) : null}
-    </Card>
-  );
-}
 
 // ================= 계량 기준 가이드 =================
 // "얼마나 먹었지?"가 가장 막히는 지점이라, 손·그릇 기준을 한 곳에 모아둔다.
