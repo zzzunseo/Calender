@@ -313,7 +313,7 @@ export default function App() {
   const removeFavorite = useCallback((id)=> mutate((prev)=>({ ...prev, favorites: prev.favorites.filter((f)=>f.id!==id) })), [mutate]);
 
   const latestWeight = () => data.measurements.length ? [...data.measurements].sort((a,b)=>b.date.localeCompare(a.date))[0].weight : null;
-  // 단백질 목표 — 몸 탭에서 고른 목표의 g/kg 범위 (린매스업 1.8~2.2, 다이어트 2.2~2.6 …)
+  // 단백질 목표 — 몸 탭에서 고른 목표의 g/kg 범위 (린매스업 1.6~2.0, 다이어트 1.8~2.2 …)
   const proteinTarget = () => { const w=latestWeight(); if(!w) return null;
     const [lo,hi] = goalOf(data.profile.macroGoal).proteinKg;
     return { low:Math.round(w*lo), high:Math.round(w*hi) }; };
