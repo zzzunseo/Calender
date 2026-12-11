@@ -665,7 +665,7 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
                 </div>
                 {dk==="drained" && (
                   <div style={{ fontSize:10, color:C.muted, marginTop:5, lineHeight:1.5 }}>
-                    굽기 전 무게 기준 · 지방 약 {Math.round(drainFraction(e)*100)}% 빠짐 ·
+                    {e.unit==="gram" ? "굽기 전 무게 기준 · " : ""}지방 약 {Math.round(drainFraction(e)*100)}% 빠짐 ·
                     지방 {e.fat}→<b style={{color:TYPES.legs.color}}>{adj.fat}</b>g ·
                     {e.kcal}→<b style={{color:TYPES.legs.color}}>{adj.kcal}</b>kcal
                   </div>
