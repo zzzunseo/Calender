@@ -347,7 +347,7 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
 
   const net = tdee!=null ? kcalIn - tdee - kcalOut : null; // + 잉여 / - 적자
   const surplus = num(data.profile.surplus);
-  const mt = macroTargets(tdee, surplus, weight, target?target.high:null);
+  const mt = macroTargets(tdee, surplus, weight, target?target.high:null, data.profile.macroGoal || "lean");
 
   // 최근 7일 단백질
   const days = last7();
@@ -564,7 +564,9 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
   
           {/* 탄단지 비율 */}
           <MacroRatio carbs={carbsSum} protein={proteinSum} fat={fatSum}
-            goal={MACRO_GOALS[data.profile.macroGoal] || MACRO_GOALS.lean} />
+            goal={(()=>{ const g = MACRO_GOALS[data.profile.macroGoal] || MACRO_GOALS.lean;
+              // 체중·유지 칼로리를 알면 g/kg 목표에서 나온 실제 비율로 비교한다
+              return mt && mt.pct ? { ...g, ...mt.pct } : g; })()} />
   
           <div style={{ fontSize:11, color:C.muted, margin:"16px 0 4px" }}>최근 7일 단백질</div>
           <Bars7 values={proteinByDay} color={TYPES.legs.color} target={target?target.low:null} suffix="g" />
