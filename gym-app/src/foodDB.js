@@ -9,10 +9,8 @@ export const FOOD_DB = [
   { cat:"기본재료", key:"닭가슴살", aliases:["닭가슴살","닭가슴"], unit:"gram", baseQty:100, protein:23, carbs:0, sugar:0, fat:1, kcal:110 },
   { cat:"기본재료", key:"닭다리살", aliases:["닭다리살","닭다리"], unit:"gram", baseQty:100, protein:19, carbs:0, sugar:0, fat:11, kcal:180 },
   { cat:"기본재료", key:"소고기 등심", aliases:["소고기 등심","소고기등심","등심"], unit:"gram", baseQty:100, protein:26, carbs:0, sugar:0, fat:18, kcal:260 },
-  { cat:"기본재료", key:"돼지고기 삼겹살", aliases:["삼겹살"], unit:"gram", baseQty:100, protein:17, carbs:0, sugar:0, fat:30, kcal:330 },
-  // 굽기 전 무게로 재고, 구우면서 나온 기름은 따라 버리는 경우. 생 삼겹살(100g당 지방 약 30g) 중 약 35%가 녹아 빠진다고 보고 어림잡은 값.
-  { cat:"기본재료", key:"삼겹살 구이 (굽기 전 g·기름 제거)", aliases:["삼겹살 기름제거","삼겹살 기름뺀","삼겹살 기름 뺀","삼겹살 기름빼고"], unit:"gram", baseQty:100, protein:16.5, carbs:0, sugar:0, fat:19, kcal:237 },
-  { cat:"기본재료", key:"돼지고기 목살", aliases:["목살"], unit:"gram", baseQty:100, protein:19, carbs:0, sugar:0, fat:22, kcal:270 },
+  { cat:"기본재료", key:"돼지고기 삼겹살", aliases:["삼겹살","삼겹살 구이","삼겹살구이"], unit:"gram", baseQty:100, gramsPerServing:200, protein:17, carbs:0, sugar:0, fat:30, kcal:330 },
+  { cat:"기본재료", key:"돼지고기 목살", aliases:["목살","목살구이"], unit:"gram", baseQty:100, gramsPerServing:200, protein:19, carbs:0, sugar:0, fat:22, kcal:270 },
   { cat:"기본재료", key:"연어", aliases:["연어"], unit:"gram", baseQty:100, protein:20, carbs:0, sugar:0, fat:13, kcal:200 },
   { cat:"기본재료", key:"흰살생선", aliases:["흰살생선","대구","동태"], unit:"gram", baseQty:100, protein:18, carbs:0, sugar:0, fat:1, kcal:85 },
   { cat:"기본재료", key:"새우", aliases:["새우"], unit:"gram", baseQty:100, protein:20, carbs:1, sugar:0, fat:1, kcal:95 },
@@ -27,8 +25,6 @@ export const FOOD_DB = [
   { cat:"기본재료", key:"사과", aliases:["사과"], unit:"count", baseQty:1, protein:0.5, carbs:25, sugar:19, fat:0.3, kcal:95 },
   { cat:"기본재료", key:"아몬드", aliases:["아몬드"], unit:"gram", baseQty:100, protein:21, carbs:22, sugar:4, fat:50, kcal:580 },
   { cat:"기본재료", key:"닭안심", aliases:["닭안심"], unit:"gram", baseQty:100, protein:23, carbs:0, sugar:0, fat:1, kcal:105 },
-  { cat:"기본재료", key:"소고기 우둔살", aliases:["우둔살","소고기 우둔"], unit:"gram", baseQty:100, protein:22, carbs:0, sugar:0, fat:4, kcal:130 },
-  { cat:"기본재료", key:"돼지고기 안심", aliases:["돼지 안심","돼지안심"], unit:"gram", baseQty:100, protein:22, carbs:0, sugar:0, fat:4, kcal:125 },
   { cat:"기본재료", key:"고등어", aliases:["고등어"], unit:"gram", baseQty:100, protein:20, carbs:0, sugar:0, fat:12, kcal:190 },
   { cat:"기본재료", key:"참치캔", aliases:["참치캔","참치 캔"], unit:"count", baseQty:1, protein:20, carbs:0, sugar:0, fat:8, kcal:150 },
   { cat:"기본재료", key:"오징어", aliases:["오징어"], unit:"gram", baseQty:100, protein:18, carbs:1, sugar:0, fat:1, kcal:90 },
@@ -126,7 +122,6 @@ export const FOOD_DB = [
   { cat:"한식", key:"족발", aliases:["족발"], unit:"count", baseQty:1, protein:40, carbs:5, sugar:3, fat:30, kcal:460 },
   { cat:"한식", key:"보쌈", aliases:["보쌈"], unit:"count", baseQty:1, protein:35, carbs:3, sugar:1, fat:32, kcal:440 },
   { cat:"한식", key:"곱창", aliases:["곱창"], unit:"count", baseQty:1, protein:20, carbs:5, sugar:2, fat:35, kcal:420 },
-  { cat:"한식", key:"삼겹살 구이", aliases:["삼겹살 구이","삼겹살구이"], unit:"count", baseQty:1, protein:30, carbs:2, sugar:0, fat:55, kcal:640 },
   { cat:"한식", key:"마라탕", aliases:["마라탕"], unit:"count", baseQty:1, protein:25, carbs:40, sugar:5, fat:25, kcal:500 },
   { cat:"한식", key:"쌀국수", aliases:["쌀국수"], unit:"count", baseQty:1, protein:20, carbs:65, sugar:5, fat:8, kcal:420 },
   { cat:"한식", key:"우동", aliases:["우동"], unit:"count", baseQty:1, protein:12, carbs:70, sugar:5, fat:5, kcal:380 },
@@ -670,17 +665,12 @@ export const FOOD_DB = [
   { cat:"국·탕", key:"닭곰탕", aliases:["닭곰탕","닭개장"], unit:"count", baseQty:1, protein:28, carbs:40, sugar:2, fat:12, kcal:400, gramsPerServing:600 },
 
   // ---- 고기·구이 (1인분 150g 기준) ----
-  { cat:"고기·구이", key:"목살구이", aliases:["목살구이"], unit:"count", baseQty:1, protein:33, carbs:2, sugar:0, fat:30, kcal:410 },
-  { cat:"고기·구이", key:"항정살", aliases:["항정살"], unit:"count", baseQty:1, protein:28, carbs:1, sugar:0, fat:38, kcal:460 },
   { cat:"고기·구이", key:"갈매기살", aliases:["갈매기살"], unit:"count", baseQty:1, protein:32, carbs:1, sugar:0, fat:22, kcal:340 },
-  { cat:"고기·구이", key:"차돌박이", aliases:["차돌박이"], unit:"count", baseQty:1, protein:26, carbs:1, sugar:0, fat:42, kcal:490 },
   { cat:"고기·구이", key:"양념갈비", aliases:["양념갈비","돼지갈비"], unit:"count", baseQty:1, protein:28, carbs:20, sugar:14, fat:32, kcal:470 },
-  { cat:"고기·구이", key:"소갈비살", aliases:["소갈비살","꽃갈비"], unit:"count", baseQty:1, protein:30, carbs:2, sugar:0, fat:35, kcal:460 },
   { cat:"고기·구이", key:"등심스테이크", aliases:["등심스테이크","스테이크"], unit:"count", baseQty:1, protein:38, carbs:3, sugar:0, fat:28, kcal:430 },
   { cat:"고기·구이", key:"안심스테이크", aliases:["안심스테이크"], unit:"count", baseQty:1, protein:40, carbs:2, sugar:0, fat:18, kcal:340 },
   { cat:"고기·구이", key:"닭갈비(구이 1인분)", aliases:["닭갈비 구이"], unit:"count", baseQty:1, protein:32, carbs:12, sugar:8, fat:16, kcal:340 },
   { cat:"고기·구이", key:"오리구이", aliases:["오리구이","훈제오리"], unit:"count", baseQty:1, protein:28, carbs:2, sugar:0, fat:30, kcal:400 },
-  { cat:"고기·구이", key:"양고기", aliases:["양고기","램","양갈비"], unit:"count", baseQty:1, protein:30, carbs:1, sugar:0, fat:26, kcal:380 },
   { cat:"고기·구이", key:"닭볶음탕", aliases:["닭볶음탕","닭도리탕"], unit:"count", baseQty:1, protein:35, carbs:30, sugar:12, fat:22, kcal:480 },
   { cat:"고기·구이", key:"안동찜닭", aliases:["안동찜닭"], unit:"count", baseQty:1, protein:34, carbs:55, sugar:20, fat:16, kcal:520 },
   { cat:"고기·구이", key:"닭한마리", aliases:["닭한마리"], unit:"count", baseQty:1, protein:40, carbs:35, sugar:4, fat:18, kcal:480 },
@@ -817,51 +807,32 @@ export const FOOD_DB = [
 
   // ---- 고기 부위별 (100g 생고기/구이 전 기준) ----
   // 돼지고기
-  { cat:"고기·구이", key:"항정살(생고기 기준)", aliases:["항정"], unit:"gram", baseQty:100, protein:19, carbs:0, sugar:0, fat:25, kcal:300 },
+  { cat:"고기·구이", key:"항정살(생고기 기준)", aliases:["항정","항정살"], unit:"gram", baseQty:100, gramsPerServing:150, protein:19, carbs:0, sugar:0, fat:25, kcal:300 },
   { cat:"고기·구이", key:"갈매기살(생고기 기준)", aliases:["갈매기"], unit:"gram", baseQty:100, protein:21, carbs:0, sugar:0, fat:14, kcal:210 },
   { cat:"고기·구이", key:"돼지앞다리살", aliases:["앞다리살","전지"], unit:"gram", baseQty:100, protein:20, carbs:0, sugar:0, fat:12, kcal:190 },
   { cat:"고기·구이", key:"돼지뒷다리살", aliases:["뒷다리살","후지"], unit:"gram", baseQty:100, protein:21, carbs:0, sugar:0, fat:7, kcal:150 },
   { cat:"고기·구이", key:"돼지등심", aliases:["돼지등심"], unit:"gram", baseQty:100, protein:22, carbs:0, sugar:0, fat:6, kcal:145 },
-  { cat:"고기·구이", key:"돼지안심(부위)", aliases:["돼지안심살"], unit:"gram", baseQty:100, protein:22, carbs:0, sugar:0, fat:4, kcal:125 },
+  { cat:"고기·구이", key:"돼지안심(부위)", aliases:["돼지안심살","돼지 안심","돼지안심"], unit:"gram", baseQty:100, protein:22, carbs:0, sugar:0, fat:4, kcal:125 },
   { cat:"고기·구이", key:"오겹살", aliases:["오겹살"], unit:"gram", baseQty:100, protein:16, carbs:0, sugar:0, fat:36, kcal:395 },
   { cat:"고기·구이", key:"돼지갈비(생)", aliases:["돼지갈비살","포크립"], unit:"gram", baseQty:100, protein:18, carbs:0, sugar:0, fat:25, kcal:300 },
   // 소고기
   { cat:"고기·구이", key:"소안심(생)", aliases:["소안심","안심"], unit:"gram", baseQty:100, protein:22, carbs:0, sugar:0, fat:10, kcal:180 },
   { cat:"고기·구이", key:"채끝(생)", aliases:["채끝","채끝등심"], unit:"gram", baseQty:100, protein:21, carbs:0, sugar:0, fat:14, kcal:215 },
-  { cat:"고기·구이", key:"차돌박이(생고기 기준)", aliases:["차돌"], unit:"gram", baseQty:100, protein:18, carbs:0, sugar:0, fat:30, kcal:340 },
+  { cat:"고기·구이", key:"차돌박이(생고기 기준)", aliases:["차돌","차돌박이"], unit:"gram", baseQty:100, gramsPerServing:150, protein:18, carbs:0, sugar:0, fat:30, kcal:340 },
   { cat:"고기·구이", key:"부챗살", aliases:["부챗살","부채살"], unit:"gram", baseQty:100, protein:21, carbs:0, sugar:0, fat:12, kcal:195 },
   { cat:"고기·구이", key:"살치살", aliases:["살치살"], unit:"gram", baseQty:100, protein:18, carbs:0, sugar:0, fat:28, kcal:325 },
   { cat:"고기·구이", key:"토시살", aliases:["토시살"], unit:"gram", baseQty:100, protein:20, carbs:0, sugar:0, fat:16, kcal:230 },
   { cat:"고기·구이", key:"우삼겹", aliases:["우삼겹"], unit:"gram", baseQty:100, protein:17, carbs:0, sugar:0, fat:32, kcal:355 },
-  { cat:"고기·구이", key:"소갈비살(생고기 기준)", aliases:["갈비살","꽃갈비살"], unit:"gram", baseQty:100, protein:19, carbs:0, sugar:0, fat:22, kcal:280 },
+  { cat:"고기·구이", key:"소갈비살(생고기 기준)", aliases:["갈비살","꽃갈비살","소갈비살","꽃갈비"], unit:"gram", baseQty:100, gramsPerServing:150, protein:19, carbs:0, sugar:0, fat:22, kcal:280 },
   { cat:"고기·구이", key:"양지(생)", aliases:["양지","양지머리"], unit:"gram", baseQty:100, protein:20, carbs:0, sugar:0, fat:15, kcal:220 },
   { cat:"고기·구이", key:"사태", aliases:["사태"], unit:"gram", baseQty:100, protein:21, carbs:0, sugar:0, fat:6, kcal:140 },
-  { cat:"고기·구이", key:"우둔살", aliases:["우둔","홍두깨살"], unit:"gram", baseQty:100, protein:22, carbs:0, sugar:0, fat:4, kcal:125 },
+  { cat:"고기·구이", key:"우둔살", aliases:["우둔","홍두깨살","우둔살","소고기 우둔","소고기 우둔살"], unit:"gram", baseQty:100, protein:22, carbs:0, sugar:0, fat:4, kcal:125 },
 
-  // ---- 기름 뺀 구이 (굽기 전 생고기 g로 입력, 구우며 나온 기름은 따라 버린 경우) ----
-  // 녹아 나오는 지방 비율 어림값: 지방 25g↑/100g 부위 35%, 15~24g 25%, 10~14g 15%. 단백질은 육즙으로 3% 정도 빠진다고 본다.
-  // 안심·우둔·뒷다리·사태처럼 지방 10g 미만 부위는 빠지는 기름이 거의 없어 생고기 값을 그대로 쓰면 된다.
-  { cat:"고기·구이", key:"목살 (굽기 전 g·기름 제거)", aliases:["목살 기름제거","목살 기름뺀","목살 기름 뺀","목살 기름빼고"], unit:"gram", baseQty:100, protein:18.4, carbs:0, sugar:0, fat:16.5, kcal:218 },
-  { cat:"고기·구이", key:"항정살 (굽기 전 g·기름 제거)", aliases:["항정살 기름제거","항정살 기름뺀","항정살 기름 뺀","항정살 기름빼고","항정 기름제거","항정 기름뺀","항정 기름 뺀","항정 기름빼고"], unit:"gram", baseQty:100, protein:18.4, carbs:0, sugar:0, fat:16.2, kcal:218 },
-  { cat:"고기·구이", key:"갈매기살 (굽기 전 g·기름 제거)", aliases:["갈매기살 기름제거","갈매기살 기름뺀","갈매기살 기름 뺀","갈매기살 기름빼고","갈매기 기름제거","갈매기 기름뺀","갈매기 기름 뺀","갈매기 기름빼고"], unit:"gram", baseQty:100, protein:20.4, carbs:0, sugar:0, fat:11.9, kcal:189 },
-  { cat:"고기·구이", key:"앞다리살 (굽기 전 g·기름 제거)", aliases:["앞다리살 기름제거","앞다리살 기름뺀","앞다리살 기름 뺀","앞다리살 기름빼고","앞다리 기름제거","앞다리 기름뺀","앞다리 기름 뺀","앞다리 기름빼고"], unit:"gram", baseQty:100, protein:19.4, carbs:0, sugar:0, fat:10.2, kcal:171 },
-  { cat:"고기·구이", key:"오겹살 (굽기 전 g·기름 제거)", aliases:["오겹살 기름제거","오겹살 기름뺀","오겹살 기름 뺀","오겹살 기름빼고"], unit:"gram", baseQty:100, protein:15.5, carbs:0, sugar:0, fat:23.4, kcal:280 },
-  { cat:"고기·구이", key:"돼지갈비 (굽기 전 g·기름 제거)", aliases:["돼지갈비 기름제거","돼지갈비 기름뺀","돼지갈비 기름 뺀","돼지갈비 기름빼고"], unit:"gram", baseQty:100, protein:17.5, carbs:0, sugar:0, fat:16.2, kcal:219 },
-  { cat:"고기·구이", key:"소등심 (굽기 전 g·기름 제거)", aliases:["소등심 기름제거","소등심 기름뺀","소등심 기름 뺀","소등심 기름빼고","소고기등심 기름제거","소고기등심 기름뺀","소고기등심 기름 뺀","소고기등심 기름빼고","소고기 등심 기름제거","소고기 등심 기름뺀","소고기 등심 기름 뺀","소고기 등심 기름빼고"], unit:"gram", baseQty:100, protein:25.2, carbs:0, sugar:0, fat:13.5, kcal:216 },
-  { cat:"고기·구이", key:"소안심 (굽기 전 g·기름 제거)", aliases:["소안심 기름제거","소안심 기름뺀","소안심 기름 뺀","소안심 기름빼고"], unit:"gram", baseQty:100, protein:21.3, carbs:0, sugar:0, fat:8.5, kcal:164 },
-  { cat:"고기·구이", key:"채끝 (굽기 전 g·기름 제거)", aliases:["채끝 기름제거","채끝 기름뺀","채끝 기름 뺀","채끝 기름빼고"], unit:"gram", baseQty:100, protein:20.4, carbs:0, sugar:0, fat:11.9, kcal:194 },
-  { cat:"고기·구이", key:"차돌박이 (굽기 전 g·기름 제거)", aliases:["차돌박이 기름제거","차돌박이 기름뺀","차돌박이 기름 뺀","차돌박이 기름빼고","차돌 기름제거","차돌 기름뺀","차돌 기름 뺀","차돌 기름빼고"], unit:"gram", baseQty:100, protein:17.5, carbs:0, sugar:0, fat:19.5, kcal:244 },
-  { cat:"고기·구이", key:"부챗살 (굽기 전 g·기름 제거)", aliases:["부챗살 기름제거","부챗살 기름뺀","부챗살 기름 뺀","부챗살 기름빼고","부채살 기름제거","부채살 기름뺀","부채살 기름 뺀","부채살 기름빼고"], unit:"gram", baseQty:100, protein:20.4, carbs:0, sugar:0, fat:10.2, kcal:176 },
-  { cat:"고기·구이", key:"살치살 (굽기 전 g·기름 제거)", aliases:["살치살 기름제거","살치살 기름뺀","살치살 기름 뺀","살치살 기름빼고"], unit:"gram", baseQty:100, protein:17.5, carbs:0, sugar:0, fat:18.2, kcal:235 },
-  { cat:"고기·구이", key:"토시살 (굽기 전 g·기름 제거)", aliases:["토시살 기름제거","토시살 기름뺀","토시살 기름 뺀","토시살 기름빼고"], unit:"gram", baseQty:100, protein:19.4, carbs:0, sugar:0, fat:12, kcal:192 },
-  { cat:"고기·구이", key:"우삼겹 (굽기 전 g·기름 제거)", aliases:["우삼겹 기름제거","우삼겹 기름뺀","우삼겹 기름 뺀","우삼겹 기름빼고"], unit:"gram", baseQty:100, protein:16.5, carbs:0, sugar:0, fat:20.8, kcal:252 },
-  { cat:"고기·구이", key:"소갈비살 (굽기 전 g·기름 제거)", aliases:["소갈비살 기름제거","소갈비살 기름뺀","소갈비살 기름 뺀","소갈비살 기름빼고","갈비살 기름제거","갈비살 기름뺀","갈비살 기름 뺀","갈비살 기름빼고"], unit:"gram", baseQty:100, protein:18.4, carbs:0, sugar:0, fat:16.5, kcal:228 },
-  { cat:"고기·구이", key:"양지 (굽기 전 g·기름 제거)", aliases:["양지 기름제거","양지 기름뺀","양지 기름 뺀","양지 기름빼고"], unit:"gram", baseQty:100, protein:19.4, carbs:0, sugar:0, fat:11.2, kcal:183 },
   // 닭·기타
   { cat:"고기·구이", key:"닭날개", aliases:["닭날개","윙"], unit:"gram", baseQty:100, protein:20, carbs:0, sugar:0, fat:13, kcal:200 },
   { cat:"고기·구이", key:"오리고기(생)", aliases:["오리고기","오리살"], unit:"gram", baseQty:100, protein:19, carbs:0, sugar:0, fat:28, kcal:335 },
-  { cat:"고기·구이", key:"양고기(생고기 기준)", aliases:["양고기살","램구이"], unit:"gram", baseQty:100, protein:20, carbs:0, sugar:0, fat:21, kcal:280 },
-  { cat:"고기·구이", key:"양갈비(생)", aliases:["양갈비살","램찹"], unit:"gram", baseQty:100, protein:18, carbs:0, sugar:0, fat:25, kcal:300 },
+  { cat:"고기·구이", key:"양고기(생고기 기준)", aliases:["양고기살","램구이","양고기","램"], unit:"gram", baseQty:100, gramsPerServing:150, protein:20, carbs:0, sugar:0, fat:21, kcal:280 },
+  { cat:"고기·구이", key:"양갈비(생)", aliases:["양갈비살","램찹","양갈비"], unit:"gram", baseQty:100, protein:18, carbs:0, sugar:0, fat:25, kcal:300 },
   // 꼬치류 (1꼬치 기준)
   { cat:"고기·구이", key:"소고기꼬치", aliases:["소고기꼬치"], unit:"count", baseQty:1, protein:10, carbs:2, sugar:1, fat:6, kcal:100 },
   { cat:"고기·구이", key:"떡꼬치", aliases:["떡꼬치"], unit:"count", baseQty:1, protein:3, carbs:35, sugar:10, fat:5, kcal:200 },
@@ -1088,7 +1059,7 @@ function parseAmountForEntry(segment, entry) {
     // g 단위 음식인데 "인분/개" 등으로 말한 경우 → 기준량(baseQty)을 1인분으로 간주
     // 예: 닭가슴살(100g 기준) 2인분 → 200g
     const qtyG = extractQty(segment, COUNT_UNITS);
-    if (qtyG != null && qtyG > 0) return qtyG;
+    if (qtyG != null && qtyG > 0) return qtyG * (entry.gramsPerServing || entry.baseQty) / entry.baseQty;
     return 1;
   }
   // count 기반이지만 그램으로 말한 경우 — gramsPerUnit(정확) → 카테고리 평균(근사) 순으로 환산
@@ -1106,6 +1077,9 @@ function parseAmountForEntry(segment, entry) {
 }
 
 function matchEntry(segment, entries) {
+  return matchEntryLen(segment, entries).entry;
+}
+function matchEntryLen(segment, entries) {
   const segNorm = segment.toLowerCase().replace(/\s+/g, "");
   let best = null, bestLen = 0;
   for (const entry of entries) {
@@ -1115,7 +1089,7 @@ function matchEntry(segment, entries) {
       if (segNorm.includes(aNorm) && aNorm.length > bestLen) { best = entry; bestLen = aNorm.length; }
     }
   }
-  return best;
+  return { entry: best, len: bestLen };
 }
 
 // 자연어 텍스트를 세그먼트로 나눠 로컬 DB에서 매칭되는 만큼 즉시(무료) 계산.
@@ -1128,9 +1102,21 @@ export function lookupLocalFoods(text, customEntries = []) {
   const matched = [];
   const unmatched = [];
   for (const seg of segments) {
-    const entry = matchEntry(seg, all);
-    if (!entry) { unmatched.push(seg); continue; }
-    const mult = parseAmountForEntry(seg, entry);
+    // "목살 기름제거 200g" — 기름 뺀 표현은 떼고 찾은 뒤, 기름 뺀 값으로 바꾼다
+    const drained = DRAIN_RE.test(seg);
+    const segM = drained ? seg.replace(DRAIN_RE, " ").replace(/\s+/g, " ").trim() : seg;
+    // 기름을 뺐다고 했으면 양념 메뉴(예: 양념 돼지갈비)보다 생고기 부위를 먼저 찾는다
+    // 단, 더 정확히 맞는 일반 항목(예: 돼지안심)이 있으면 그쪽을 따른다.
+    let entry0 = matchEntry(segM, all);
+    if (drained) {
+      const plain = matchEntryLen(segM, all);
+      const raw = matchEntryLen(segM, all.filter(canDrain).map((e) =>
+        ({ ...e, aliases: [...e.aliases, e.key.replace(/\(.*?\)/g, "").trim()] })));
+      if (raw.entry && raw.len >= plain.len) entry0 = raw.entry;
+    }
+    if (!entry0) { unmatched.push(seg); continue; }
+    const entry = drained ? applyDrain(entry0, "drained") : entry0;
+    const mult = parseAmountForEntry(segM, entry);
     matched.push({
       name: seg,
       protein: Math.round(entry.protein * mult),
@@ -1255,7 +1241,7 @@ const toChosung = (s) => {
 export function searchAllFoods(query = "", customEntries = [], category = null) {
   const overrideKeys = new Set(customEntries.map((e)=>e.key));
   const all = [...customEntries, ...FOOD_DB.filter((e)=>!overrideKeys.has(e.key))];
-  const qRaw = query.trim();
+  const qRaw = query.replace(DRAIN_RE, " ").trim();
   const q = normSearch(qRaw);
   const isChosungQuery = /^[ㄱ-ㅎ]+$/.test(qRaw.replace(/\s+/g,"")); // 초성만 입력한 경우
   const scored = [];
@@ -1358,3 +1344,40 @@ export function applyChickenPart(e, partKey) {
   return { ...e, protein, fat, kcal };
 }
 
+
+// ================= 고기 기름 제거 옵션 =================
+// 굽기 전 생고기 무게로 적고, 구우며 녹아 나온 기름을 따라 버린 경우.
+// 부위마다 "기름 뺀" 항목을 따로 두면 목록이 두 배가 되므로, 치킨 부위처럼 옵션으로 보정한다.
+//
+// 녹아 나오는 지방 비율(어림값) — 100g당 지방량 기준
+//   25g 이상(삼겹·오겹·차돌·우삼겹·살치 등) 35% / 15~24g(목살·갈비살·등심) 25% / 10~14g(앞다리·채끝·부챗살) 15%
+//   10g 미만(안심·우둔·뒷다리·사태)은 빠지는 기름이 거의 없어 옵션을 보여주지 않는다.
+// 단백질은 육즙으로 3% 정도 빠진다고 본다. 탄수·당류는 0이라 그대로.
+export const DRAIN_OPTIONS = [
+  { k:"raw",     label:"기름 그대로" },
+  { k:"drained", label:"기름 뺌" },
+];
+export const DRAIN_RE = /기름\s*(?:제거|뺀|뺌|빼고|빼서|빼기|빼)/;
+const DRAIN_MEAT_RE = /삼겹|목살|항정|갈매기|앞다리|뒷다리|오겹|갈비|등심|안심|채끝|차돌|부챗|살치|토시|우삼겹|양지|사태|우둔|오리|양고기|양갈비/;
+const fatPer100 = (e) => Number(e.fat || 0) * 100 / Number(e.baseQty || 100);
+export function drainFraction(e) {
+  const f = fatPer100(e);
+  return f >= 25 ? 0.35 : f >= 15 ? 0.25 : f >= 10 ? 0.15 : 0;
+}
+// 옵션을 보여줄 항목: 생고기 g 기준, 양념 없음(탄수 1g 이하), 지방 10g/100g 이상
+export function canDrain(e) {
+  if (!e || e.unit !== "gram") return false;
+  if (e.cat !== "기본재료" && e.cat !== "고기·구이") return false;
+  if (Number(e.carbs || 0) > 1) return false;
+  if (!DRAIN_MEAT_RE.test(e.key)) return false;
+  return drainFraction(e) > 0;
+}
+export function applyDrain(e, k) {
+  if (k !== "drained" || !canDrain(e)) return e;
+  const fr = drainFraction(e);
+  const P = Number(e.protein || 0), F = Number(e.fat || 0);
+  const protein = Math.round(P * 0.97 * 10) / 10;
+  const fat = Math.round(F * (1 - fr) * 10) / 10;
+  const kcal = Math.round(Number(e.kcal || 0) - (F - fat) * 9 - (P - protein) * 4);
+  return { ...e, protein, fat, kcal };
+}
