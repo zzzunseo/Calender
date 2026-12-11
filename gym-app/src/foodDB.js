@@ -837,6 +837,26 @@ export const FOOD_DB = [
   { cat:"고기·구이", key:"양지(생)", aliases:["양지","양지머리"], unit:"gram", baseQty:100, protein:20, carbs:0, sugar:0, fat:15, kcal:220 },
   { cat:"고기·구이", key:"사태", aliases:["사태"], unit:"gram", baseQty:100, protein:21, carbs:0, sugar:0, fat:6, kcal:140 },
   { cat:"고기·구이", key:"우둔살", aliases:["우둔","홍두깨살"], unit:"gram", baseQty:100, protein:22, carbs:0, sugar:0, fat:4, kcal:125 },
+
+  // ---- 기름 뺀 구이 (굽기 전 생고기 g로 입력, 구우며 나온 기름은 따라 버린 경우) ----
+  // 녹아 나오는 지방 비율 어림값: 지방 25g↑/100g 부위 35%, 15~24g 25%, 10~14g 15%. 단백질은 육즙으로 3% 정도 빠진다고 본다.
+  // 안심·우둔·뒷다리·사태처럼 지방 10g 미만 부위는 빠지는 기름이 거의 없어 생고기 값을 그대로 쓰면 된다.
+  { cat:"고기·구이", key:"목살 (굽기 전 g·기름 제거)", aliases:["목살 기름제거","목살 기름뺀","목살 기름 뺀","목살 기름빼고"], unit:"gram", baseQty:100, protein:18.4, carbs:0, sugar:0, fat:16.5, kcal:218 },
+  { cat:"고기·구이", key:"항정살 (굽기 전 g·기름 제거)", aliases:["항정살 기름제거","항정살 기름뺀","항정살 기름 뺀","항정살 기름빼고","항정 기름제거","항정 기름뺀","항정 기름 뺀","항정 기름빼고"], unit:"gram", baseQty:100, protein:18.4, carbs:0, sugar:0, fat:16.2, kcal:218 },
+  { cat:"고기·구이", key:"갈매기살 (굽기 전 g·기름 제거)", aliases:["갈매기살 기름제거","갈매기살 기름뺀","갈매기살 기름 뺀","갈매기살 기름빼고","갈매기 기름제거","갈매기 기름뺀","갈매기 기름 뺀","갈매기 기름빼고"], unit:"gram", baseQty:100, protein:20.4, carbs:0, sugar:0, fat:11.9, kcal:189 },
+  { cat:"고기·구이", key:"앞다리살 (굽기 전 g·기름 제거)", aliases:["앞다리살 기름제거","앞다리살 기름뺀","앞다리살 기름 뺀","앞다리살 기름빼고","앞다리 기름제거","앞다리 기름뺀","앞다리 기름 뺀","앞다리 기름빼고"], unit:"gram", baseQty:100, protein:19.4, carbs:0, sugar:0, fat:10.2, kcal:171 },
+  { cat:"고기·구이", key:"오겹살 (굽기 전 g·기름 제거)", aliases:["오겹살 기름제거","오겹살 기름뺀","오겹살 기름 뺀","오겹살 기름빼고"], unit:"gram", baseQty:100, protein:15.5, carbs:0, sugar:0, fat:23.4, kcal:280 },
+  { cat:"고기·구이", key:"돼지갈비 (굽기 전 g·기름 제거)", aliases:["돼지갈비 기름제거","돼지갈비 기름뺀","돼지갈비 기름 뺀","돼지갈비 기름빼고"], unit:"gram", baseQty:100, protein:17.5, carbs:0, sugar:0, fat:16.2, kcal:219 },
+  { cat:"고기·구이", key:"소등심 (굽기 전 g·기름 제거)", aliases:["소등심 기름제거","소등심 기름뺀","소등심 기름 뺀","소등심 기름빼고","소고기등심 기름제거","소고기등심 기름뺀","소고기등심 기름 뺀","소고기등심 기름빼고","소고기 등심 기름제거","소고기 등심 기름뺀","소고기 등심 기름 뺀","소고기 등심 기름빼고"], unit:"gram", baseQty:100, protein:25.2, carbs:0, sugar:0, fat:13.5, kcal:216 },
+  { cat:"고기·구이", key:"소안심 (굽기 전 g·기름 제거)", aliases:["소안심 기름제거","소안심 기름뺀","소안심 기름 뺀","소안심 기름빼고"], unit:"gram", baseQty:100, protein:21.3, carbs:0, sugar:0, fat:8.5, kcal:164 },
+  { cat:"고기·구이", key:"채끝 (굽기 전 g·기름 제거)", aliases:["채끝 기름제거","채끝 기름뺀","채끝 기름 뺀","채끝 기름빼고"], unit:"gram", baseQty:100, protein:20.4, carbs:0, sugar:0, fat:11.9, kcal:194 },
+  { cat:"고기·구이", key:"차돌박이 (굽기 전 g·기름 제거)", aliases:["차돌박이 기름제거","차돌박이 기름뺀","차돌박이 기름 뺀","차돌박이 기름빼고","차돌 기름제거","차돌 기름뺀","차돌 기름 뺀","차돌 기름빼고"], unit:"gram", baseQty:100, protein:17.5, carbs:0, sugar:0, fat:19.5, kcal:244 },
+  { cat:"고기·구이", key:"부챗살 (굽기 전 g·기름 제거)", aliases:["부챗살 기름제거","부챗살 기름뺀","부챗살 기름 뺀","부챗살 기름빼고","부채살 기름제거","부채살 기름뺀","부채살 기름 뺀","부채살 기름빼고"], unit:"gram", baseQty:100, protein:20.4, carbs:0, sugar:0, fat:10.2, kcal:176 },
+  { cat:"고기·구이", key:"살치살 (굽기 전 g·기름 제거)", aliases:["살치살 기름제거","살치살 기름뺀","살치살 기름 뺀","살치살 기름빼고"], unit:"gram", baseQty:100, protein:17.5, carbs:0, sugar:0, fat:18.2, kcal:235 },
+  { cat:"고기·구이", key:"토시살 (굽기 전 g·기름 제거)", aliases:["토시살 기름제거","토시살 기름뺀","토시살 기름 뺀","토시살 기름빼고"], unit:"gram", baseQty:100, protein:19.4, carbs:0, sugar:0, fat:12, kcal:192 },
+  { cat:"고기·구이", key:"우삼겹 (굽기 전 g·기름 제거)", aliases:["우삼겹 기름제거","우삼겹 기름뺀","우삼겹 기름 뺀","우삼겹 기름빼고"], unit:"gram", baseQty:100, protein:16.5, carbs:0, sugar:0, fat:20.8, kcal:252 },
+  { cat:"고기·구이", key:"소갈비살 (굽기 전 g·기름 제거)", aliases:["소갈비살 기름제거","소갈비살 기름뺀","소갈비살 기름 뺀","소갈비살 기름빼고","갈비살 기름제거","갈비살 기름뺀","갈비살 기름 뺀","갈비살 기름빼고"], unit:"gram", baseQty:100, protein:18.4, carbs:0, sugar:0, fat:16.5, kcal:228 },
+  { cat:"고기·구이", key:"양지 (굽기 전 g·기름 제거)", aliases:["양지 기름제거","양지 기름뺀","양지 기름 뺀","양지 기름빼고"], unit:"gram", baseQty:100, protein:19.4, carbs:0, sugar:0, fat:11.2, kcal:183 },
   // 닭·기타
   { cat:"고기·구이", key:"닭날개", aliases:["닭날개","윙"], unit:"gram", baseQty:100, protein:20, carbs:0, sugar:0, fat:13, kcal:200 },
   { cat:"고기·구이", key:"오리고기(생)", aliases:["오리고기","오리살"], unit:"gram", baseQty:100, protein:19, carbs:0, sugar:0, fat:28, kcal:335 },
