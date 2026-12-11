@@ -970,6 +970,8 @@ export const CAT_PORTION_HINT = {
 export function portionHint(grams, cat, entry) {
   const g = Number(grams) || 0;
   if (g <= 0) return null;
+  // "기타"로 저장된 직접 등록 음식은 이름으로 짐작한 종류의 눈대중을 쓴다
+  if (cat === "기타" && entry && entry.custom) cat = effectiveCat(entry);
 
   // 국·찌개·탕은 어느 카테고리에 있든 "밥공기"가 아니라 국그릇으로 가늠한다.
   // (밥공기 210g 기준으로 말하면 미역국 450g이 '밥 2.1공기'로 들려서 감이 안 온다)
@@ -1044,7 +1046,57 @@ export function gramsPerServing(entry) {
   if (entry.gramsPerServing) return entry.gramsPerServing;
   if (entry.unit === "gram") return entry.baseQty;
   if (entry.gramsPerUnit) return entry.gramsPerUnit;
+  // 직접 등록한 음식은 카테고리를 "기타"로 둔 채 저장되는 일이 많다.
+  // 그러면 멸치볶음·김치 같은 반찬도 기타 기본값 300g이 1인분이 된다.
+  // 이름으로 비슷한 기본 음식을 찾아 그 무게를 쓰고, 없으면 이름 끝말로 종류를 짐작한다.
+  if (entry.custom) {
+    const ref = similarDbEntry(entry.key);
+    if (ref) return gramsPerServing(ref);
+    const c = (!entry.cat || entry.cat === "기타" || entry.cat === "내 음식") ? guessCatFromName(entry.key) : entry.cat;
+    if (c && DEFAULT_GRAMS_BY_CAT[c]) return DEFAULT_GRAMS_BY_CAT[c];
+  }
   return DEFAULT_GRAMS_BY_CAT[entry.cat] || 300;
+}
+
+// 이름 끝말로 음식 종류 짐작 (직접 등록한 음식의 1인분 무게·눈대중 안내용)
+const SIDE_DISH_RE = /(반찬|김치|깍두기|겉절이|소박이|나물|무침|볶음|조림|장조림|장아찌|젓갈|자반|부침|전|묵|샐러드|피클|단무지)$/;
+const SOUP_RE = /(국|탕|찌개|전골|국밥)$/;
+const SAUCE_RE = /(소스|드레싱|케찹|케첩|마요|머스타드|된장|고추장|쌈장|간장|양념)$/;
+export function guessCatFromName(name) {
+  const n = String(name || "").replace(/\s+/g, "").replace(/\(.*?\)/g, "");
+  if (!n) return null;
+  if (SAUCE_RE.test(n)) return "소스·양념";
+  if (SOUP_RE.test(n)) return "국·탕";
+  if (SIDE_DISH_RE.test(n)) return "반찬·야채";
+  return null;
+}
+// 직접 등록한 음식 이름과 거의 같은 기본 DB 음식 (예: "엄마 멸치볶음" → 멸치볶음)
+// 이름의 절반 이상을 덮는 별칭 중 가장 긴 것. 볶음밥처럼 뒤에 다른 말이 붙어 종류가 바뀌는 경우를 피하려고
+// 별칭이 이름의 끝부분과 맞을 때만 쓴다.
+const _similarCache = new Map();
+function similarDbEntry(name) {
+  const n = String(name || "").toLowerCase().replace(/\s+/g, "").replace(/\(.*?\)/g, "");
+  if (!n) return null;
+  if (_similarCache.has(n)) return _similarCache.get(n);
+  let best = null, bestLen = 0;
+  for (const e of FOOD_DB) {
+    for (const a of [e.key, ...(e.aliases || [])]) {
+      const an = String(a).toLowerCase().replace(/\s+/g, "").replace(/\(.*?\)/g, "");
+      if (an.length < 2 || an.length * 2 < n.length) continue;
+      if (n.endsWith(an) && an.length > bestLen) { best = e; bestLen = an.length; }
+    }
+  }
+  _similarCache.set(n, best);
+  return best;
+}
+export function effectiveCat(entry) {
+  if (!entry) return "기타";
+  if (entry.custom && (!entry.cat || entry.cat === "기타" || entry.cat === "내 음식")) {
+    const ref = similarDbEntry(entry.key);
+    if (ref) return ref.cat;
+    return guessCatFromName(entry.key) || "기타";
+  }
+  return entry.cat;
 }
 
 function parseAmountForEntry(segment, entry) {
