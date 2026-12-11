@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { TYPES, STUDY_ACCENT, C, keyOf, todayKey, uid, tint, num, normalize, MACRO_GOALS, goalOf, goalPlan, fmtSurplusRange, rd1, LineChart, Card, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip } from "../shared.jsx";
+import { TYPES, STUDY_ACCENT, C, keyOf, todayKey, uid, tint, num, normalize, MACRO_GOALS, goalOf, goalPlan, fmtSurplusRange, formulaTDEE, adaptiveTDEE, MEASURE_INTERVAL, rd1, LineChart, Card, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip } from "../shared.jsx";
 
 const ACTIVITY = [
   { k: 1.2,   label: "거의 없음" },
@@ -76,6 +76,40 @@ const compTrend = (first, last) => {
   return { days, dW, perWeek, dLbm, dFat, lbmShare, dBf: rd1(b.bf - a.bf) };
 };
 // 추세를 보고 한 줄 방향 제시
+
+// 다이어트·리컴프용 판정 — 증량 기준 판정을 그대로 쓰면 감량 중에 "체중 정체"처럼 엉뚱한 말이 나온다
+const cutVerdict = (trend, weight, goalKey) => {
+  if (!trend || trend.tooShort || trend.partial) return null;
+  const g = goalOf(goalKey), w = num(weight);
+  const { dLbm, dFat, perWeek, dW } = trend;
+  if (goalKey === "recomp") {
+    if (dLbm > 0.2 && dFat < -0.2)
+      return { tone:"good", title:"근육은 늘고 체지방은 줄었어요", msg:"리컴프가 잘 되고 있어요. 지금 칼로리·단백질·훈련을 그대로 유지하세요." };
+    if (dFat > 0.3 && dLbm <= 0.1)
+      return { tone:"bad", title:"체지방만 늘고 있어요", msg:"실제로는 유지 칼로리보다 많이 먹고 있을 수 있어요. 하루 100~200kcal 줄여보세요." };
+    if (dLbm < -0.3)
+      return { tone:"warn", title:"제지방(근육)이 줄었어요", msg:"단백질 목표를 채우고 있는지, 근력운동 무게가 유지되는지 먼저 점검하세요." };
+    if (w && Math.abs(perWeek) > w * 0.003)
+      return { tone:"warn", title:"체중이 꽤 움직이고 있어요", msg:`주 ${perWeek>0?"+":""}${perWeek}kg — 리컴프는 체중을 거의 유지하는 게 기본이에요. 섭취를 유지 칼로리 쪽으로 맞춰보세요.` };
+    return { tone:"good", title:"방향은 괜찮아요", msg:"리컴프는 변화가 느려요. 4~8주 단위로 보세요." };
+  }
+  // 다이어트
+  const fast = w ? rd1(w * g.rate.lo / 100) : -0.8;   // 이보다 빠르면 근손실 위험
+  const slow = w ? rd1(w * g.rate.hi / 100) : -0.3;   // 이보다 느리면 정체
+  if (dFat > 0.2)
+    return { tone:"bad", title:"감량 중인데 체지방이 늘었어요", msg:"실제로는 적자가 아닐 수 있어요. 위 '실측 유지 칼로리'를 확인하고 섭취를 150~250kcal 줄여보세요." };
+  if (perWeek < fast - 0.05)
+    return { tone:"warn", title:"감량이 너무 빨라요", msg:`주 ${perWeek}kg — 권장(주 ${fast}~${slow}kg)보다 빨라 근손실 위험이 커요. 적자를 150~200kcal 줄이세요.` };
+  if (dW < -0.3 && dLbm < -0.4 && dLbm / dW > 0.35)
+    return { tone:"warn", title:"빠진 체중 중 근육 비중이 커요",
+      msg:`빠진 ${Math.abs(dW)}kg 중 약 ${Math.round(dLbm/dW*100)}%가 제지방이에요. 단백질 목표를 채우고, 운동 무게를 줄이지 말고 유지하세요.` };
+  if (perWeek > slow + 0.05)
+    return { tone:"warn", title: perWeek > -0.05 ? "감량이 멈췄어요" : "감량이 느려요",
+      msg:`주 ${perWeek>0?"+":""}${perWeek}kg — 권장은 주 ${fast}~${slow}kg이에요. 하루 100~200kcal 더 줄이거나 실측 유지 칼로리를 반영해보세요.` };
+  if (dFat < -0.2 && dLbm >= -0.3)
+    return { tone:"good", title:"근육은 지키면서 지방이 빠지고 있어요", msg:"지금 적자·단백질·훈련을 그대로 유지하세요." };
+  return { tone:"good", title:"방향은 괜찮아요", msg:"측정이 몇 번 더 쌓이면 더 정확하게 볼 수 있어요." };
+};
 
 const bulkVerdict = (trend, weight, goalKey) => {
   if (!trend || trend.tooShort || trend.partial) return null;
@@ -295,6 +329,60 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
       <div ref={(el)=>{ secRefs.current.profile = el; }} />
       <Card>
         <Row><span style={lbl}>프로필</span>{tdee!=null && <span style={{ fontSize:12, color:C.muted }}>유지 칼로리 ≈ {tdee}kcal</span>}</Row>
+        {/* 실측 유지 칼로리 — 두 측정 사이 식단 기록과 체중 변화로 역산 */}
+        {(()=>{
+          const f = formulaTDEE(profile, latestWeight);
+          if (f == null) return null;
+          const a = adaptiveTDEE(data, f);
+          const adj = num(profile.tdeeAdjust);
+          const fmtD = (d)=> d ? d.slice(5).replace("-",".") : "";
+          const box = { marginTop:10, padding:"10px 12px", borderRadius:10, background:C.surface2, fontSize:11.5, lineHeight:1.6 };
+          const adjLine = adj!==0 && (
+            <div style={{ fontSize:11, color:C.muted, marginTop:4 }}>
+              공식 {f}kcal에 실측 보정 {adj>0?"+":""}{adj}kcal 적용 중 ·{" "}
+              <button onClick={()=>setProfile({ tdeeAdjust:0 })} style={{ fontSize:11, color:C.muted, background:"none", border:"none", padding:0, textDecoration:"underline", cursor:"pointer" }}>공식으로 되돌리기</button>
+            </div>
+          );
+          if (!a.ok) return (
+            <div style={box}>
+              <div style={{ fontWeight:800, color:C.text }}>📐 실측 유지 칼로리</div>
+              <div style={{ color:C.muted }}>
+                {a.need==="measure" ? "체중을 2번 이상 재면 계산을 시작해요."
+                 : a.need==="span" ? `마지막 두 측정 간격이 ${a.days}일이에요. 2주 이상 간격으로 재면 계산돼요.`
+                 : `${fmtD(a.start.date)}~${fmtD(a.end.date)} 사이 식단 기록이 ${a.logged}일이에요. ${a.needLogged}일 이상 기록되면 계산돼요.`}
+              </div>
+              {adjLine}
+            </div>
+          );
+          const big = Math.abs(a.diff) >= 100;
+          const sugg = Math.max(-600, Math.min(600, Math.round(a.diff/50)*50));
+          return (
+            <div style={box}>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline" }}>
+                <span style={{ fontWeight:800, color:C.text }}>📐 실측 유지 칼로리</span>
+                <span style={{ fontSize:15, fontWeight:800, color:STUDY_ACCENT }}>{a.real}<span style={{ fontSize:10.5, color:C.muted }}>kcal</span></span>
+              </div>
+              <div style={{ color:C.muted }}>
+                {fmtD(a.start.date)}~{fmtD(a.end.date)} {a.span}일 · 식단 기록 {a.logged}일 · 하루 평균 {a.avgIn}kcal 섭취 · 체중 {a.dW>0?"+":""}{a.dW}kg
+              </div>
+              <div style={{ marginTop:4, color: big ? C.amber : TYPES.legs.color, fontWeight:700 }}>
+                {big
+                  ? `공식(${a.formulaTotal}kcal${a.avgOut?`, 운동 ${a.avgOut} 포함`:""})보다 ${Math.abs(a.diff)}kcal ${a.diff>0?"더 쓰고":"덜 쓰고"} 있어요`
+                  : "공식 값과 거의 같아요 👍"}
+              </div>
+              {big && sugg !== adj && (
+                <button onClick={()=>setProfile({ tdeeAdjust:sugg })} style={{ marginTop:6, fontSize:11.5, fontWeight:800, padding:"6px 10px", borderRadius:8,
+                  border:`1px solid ${tint(STUDY_ACCENT,0.5)}`, background:tint(STUDY_ACCENT,0.12), color:STUDY_ACCENT, cursor:"pointer" }}>
+                  유지 칼로리에 {sugg>0?"+":""}{sugg}kcal 반영하기
+                </button>
+              )}
+              {adjLine}
+              <div style={{ fontSize:10, color:C.muted, marginTop:5, opacity:0.85 }}>
+                식단을 빠짐없이 적을수록 정확해요. 수분 변화 때문에 2주 미만 간격은 계산하지 않아요.
+              </div>
+            </div>
+          );
+        })()}
         <div style={{ display:"flex", gap:6, marginTop:10 }}>
           <Field label="키 cm" v={profile.height} on={(v)=>setProfile({height:v})} />
           <Field label="나이" v={profile.age} on={(v)=>setProfile({age:v})} />
@@ -694,14 +782,23 @@ function BodyCompCard({ sorted, profile }) {
   const goalBF = num(profile.goalFat);
   const targetW = (cur.lbm!=null && goalBF>0) ? weightAtBF(cur.lbm, goalBF) : null;
   const toLose = targetW!=null ? rd1(cur.weight - targetW) : null;
-  const gainRange = leanGainRange(cur.weight, profile.macroGoal);
 
   // 선택한 기간 안에서 가장 오래된 체지방 측정과 최신을 비교
   const cutoff = (()=>{ const d=new Date(); d.setDate(d.getDate()-range*7); return keyOf(d.getFullYear(),d.getMonth(),d.getDate()); })();
   const inRange = withBf.filter(m => m.date >= cutoff);
   const base = inRange.length>=2 ? inRange[0] : (withBf.length>=2 ? withBf[withBf.length-2] : null);
   const trend = (base && withBf.length>=2) ? compTrend(base, withBf[withBf.length-1]) : null;
-  const verdict = bulkVerdict(trend, cur.weight, profile.macroGoal);
+  const goalKey = profile.macroGoal || "lean";
+  const goal = goalOf(goalKey);
+  const verdict = (goalKey==="cut" || goalKey==="recomp")
+    ? cutVerdict(trend, cur.weight, goalKey) : bulkVerdict(trend, cur.weight, goalKey);
+  // 목표 체지방까지 — 지금 감량 페이스가 있으면 그걸로, 없으면 다이어트 권장 속도 가운데값으로
+  const cutRate = goalOf("cut").rate;
+  const recPace = rd1(cur.weight * Math.abs(cutRate.lo + cutRate.hi) / 2 / 100);
+  const curPace = (trend && !trend.tooShort && trend.perWeek < -0.05) ? Math.abs(trend.perWeek) : null;
+  const pace = curPace || recPace;
+  const etaWeeks = (toLose!=null && toLose>0.2) ? Math.ceil(toLose / pace) : null;
+  const etaDate = etaWeeks ? (()=>{ const d=new Date(); d.setDate(d.getDate()+etaWeeks*7); return `${d.getFullYear()}.${d.getMonth()+1}`; })() : null;
   const toneColor = { good:TYPES.legs.color, warn:C.amber, bad:C.danger };
 
   return (
@@ -764,8 +861,10 @@ function BodyCompCard({ sorted, profile }) {
               <div style={{ fontSize:12.5, lineHeight:1.7 }}>
                 지금 근육을 <b style={{color:C.text}}>그대로 유지</b>하면서 체지방만 줄이면
                 <b style={{color:"#FF8C42"}}> {Math.abs(toLose)}kg 감량</b> → 약 <b style={{color:C.text}}>{targetW}kg</b>에서 목표에 닿아요.
-                <div style={{ fontSize:11, color:C.muted, marginTop:5 }}>
-                  주 0.5kg씩 빼면 약 {Math.ceil(Math.abs(toLose)/0.5)}주 걸려요. 이 속도가 근육을 지키는 선이에요.
+                <div style={{ fontSize:11, color:C.muted, marginTop:5, lineHeight:1.6 }}>
+                  {curPace ? "지금 페이스" : "권장 속도"}(주 {pace}kg)로 약 <b style={{color:C.text}}>{etaWeeks}주</b> · {etaDate}월 즈음 도달해요.
+                  {curPace && curPace > Math.abs(rd1(cur.weight*cutRate.lo/100)) ? " 다만 지금 속도는 근손실 위험이 있어요." : ""}
+                  <div>근육을 지키는 속도는 주 {Math.abs(rd1(cur.weight*cutRate.hi/100))}~{Math.abs(rd1(cur.weight*cutRate.lo/100))}kg이에요.</div>
                 </div>
               </div>
             ) : toLose < -0.2 ? (
@@ -799,7 +898,7 @@ function BodyCompCard({ sorted, profile }) {
             체지방률을 포함한 측정이 <b style={{color:C.text}}>2회 이상</b> 있어야 근육·지방 변화를 나눠 볼 수 있어요.
           </div>
         ) : trend.tooShort ? (
-          <div style={{ fontSize:12, color:C.muted, lineHeight:1.6 }}>측정 간격이 {trend.days}일이라 아직 추세로 보기 어려워요. 1~2주 뒤에 다시 재보세요.</div>
+          <div style={{ fontSize:12, color:C.muted, lineHeight:1.6 }}>측정 간격이 {trend.days}일이라 아직 추세로 보기 어려워요. 2주쯤 뒤에 다시 재보세요.</div>
         ) : (<>
           <div style={{ display:"flex", gap:6 }}>
             {[["체중", trend.dW, "kg", C.text],
@@ -816,7 +915,7 @@ function BodyCompCard({ sorted, profile }) {
           </div>
           <div style={{ fontSize:10.5, color:C.muted, marginTop:7, lineHeight:1.55 }}>
             {trend.days}일 동안 · 주 평균 {trend.perWeek>0?"+":""}{trend.perWeek}kg
-            {gainRange ? ` (린매스업 권장 주 ${gainRange.low}~${gainRange.high}kg)` : ""}
+            {` (${goal.label} 권장 주 ${goal.rate.lo>0?"+":""}${rd1(cur.weight*goal.rate.lo/100)}~${goal.rate.hi>0?"+":""}${rd1(cur.weight*goal.rate.hi/100)}kg)`}
           </div>
 
           {verdict && (
@@ -831,7 +930,7 @@ function BodyCompCard({ sorted, profile }) {
         </>)}
 
         <div style={{ fontSize:10, color:C.muted, marginTop:11, lineHeight:1.5, opacity:0.8 }}>
-          체성분계 값은 측정마다 오차가 있어요. 같은 시간·같은 조건에서 재고, 하루 값보다 몇 주 흐름을 보세요.
+          체성분계 값은 측정마다 오차가 있어요. 같은 시간·같은 조건에서 2~3주에 한 번 재고, 하루 값보다 몇 주 흐름을 보세요.
         </div>
       </>)}
     </Card>
