@@ -180,7 +180,9 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
   const [sortBy, setSortBy] = useState("default");
   const [filterOpen, setFilterOpen] = useState(false);
   const [shown, setShown] = useState(30);   // 한 번에 그리는 개수 (전부 그리면 느려짐)
-  useEffect(()=>{ setShown(30); }, [q, cat, group, nutri, favOnly, sortBy]);
+  // 목록은 한 줄 요약으로 보여주고, 누른 음식만 펼친다. 전부 펼쳐 두면 30개만 그려도 화면이 수십 장 길이가 된다.
+  const [openKey, setOpenKey] = useState(null);
+  useEffect(()=>{ setShown(30); setOpenKey(null); }, [q, cat, group, nutri, favOnly, sortBy]);
   // 오늘 얼마나 먹었는지 — "이거 먹으면 목표 몇 %" 를 미리 보여주기 위함
   const todayFoodsNow = (schedule?.[todayKey()]?.foods) || [];
   const eaten = {
@@ -535,14 +537,18 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
             <span style={{ color:TYPES.legs.color, fontWeight:700 }}>+ 내 음식 등록</span>으로 직접 추가해보세요.
           </div>
         </Card>
-      ) : results.slice(0, shown).map((e)=>(
-        <div key={(e.custom?"c:":"")+e.key} style={{ background:C.surface,
-          border:`1px solid ${e.custom?tint(TYPES.legs.color,0.45):C.line}`,
-          borderRadius:14, padding:"14px", marginTop:8 }}>
+      ) : results.slice(0, shown).map((e)=>{
+        const rowKey = (e.custom?"c:":"")+e.key;
+        // 검색 결과가 하나뿐이면 바로 펼쳐 둔다
+        const isOpen = openKey===rowKey || results.length===1 || editKey===e.key;
+        return (
+        <div key={rowKey} style={{ background:C.surface,
+          border:`1px solid ${isOpen ? tint(TYPES.legs.color,0.5) : e.custom?tint(TYPES.legs.color,0.45):C.line}`,
+          borderRadius:14, padding: isOpen ? "14px" : "11px 12px", marginTop: isOpen ? 8 : 6 }}>
 
-          {/* 이름 + 뱃지 */}
+          {/* 이름 + 뱃지 — 누르면 펼치기/접기 */}
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:8 }}>
-            <div style={{ flex:1, minWidth:0 }}>
+            <div onClick={()=>setOpenKey(isOpen && openKey===rowKey ? null : rowKey)} style={{ flex:1, minWidth:0, cursor:"pointer" }}>
               <div style={{ display:"flex", alignItems:"center", gap:6, flexWrap:"wrap" }}>
                 <span style={{ fontSize:15, fontWeight:800, letterSpacing:-0.2 }}>{e.key}</span>
                 {e.custom && <span style={{ fontSize:9.5, fontWeight:800, color:"#141519", background:TYPES.legs.color, borderRadius:5, padding:"2px 6px" }}>{e.aliases?.length>1?"수정됨":"내 음식"}</span>}
@@ -550,7 +556,22 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
               <div style={{ fontSize:11, color:C.muted, marginTop:4 }}>
                 {catIcon(displayCat(e))} {displayCat(e)} · {servingLabel(e)}
               </div>
+              {!isOpen && (
+                <div style={{ fontSize:11.5, marginTop:5, display:"flex", gap:8, flexWrap:"wrap", alignItems:"baseline" }}>
+                  <span style={{ color:TYPES.legs.color, fontWeight:800 }}>단백질 {e.protein}g</span>
+                  <span style={{ color:C.text, fontWeight:700 }}>{e.kcal}kcal</span>
+                  <span style={{ color:C.muted }}>탄 {e.carbs} · 당 {e.sugar ?? 0} · 지 {e.fat}</span>
+                </div>
+              )}
             </div>
+            {!isOpen && (
+              <button onClick={()=>addToToday(e)} title="1인분 바로 추가"
+                style={{ ...xBtn, width:"auto", height:"auto", flexShrink:0, whiteSpace:"nowrap", fontSize:12, fontWeight:800, padding:"6px 9px", borderRadius:8,
+                  color: added[e.key] ? TYPES.legs.color : C.text,
+                  border:`1px solid ${added[e.key] ? TYPES.legs.color : C.line}` }}>
+                {added[e.key] ? "✓" : "+ 추가"}
+              </button>
+            )}
             {/* 별표 — 눌러두면 위 "빠른 추가"에 모여 다음부터 바로 넣을 수 있다 */}
             {(()=>{
               const fav = (favorites||[]).find(f=>f.name===e.key);
@@ -570,6 +591,7 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
             <DBFoodEdit entry={e} onSave={(patch)=>saveEdit(e, patch)} onCancel={()=>setEditKey(null)} />
           )}
 
+          {isOpen && (<>
           {/* 영양성분 — 단백질·칼로리를 크게, 나머지는 작게 */}
           <div style={{ display:"flex", gap:6, marginTop:12 }}>
             <div style={{ flex:1, background:tint(TYPES.legs.color,0.1), border:`1px solid ${tint(TYPES.legs.color,0.3)}`,
@@ -732,8 +754,10 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
             {added[e.key]?"오늘 식단에 추가됨 ✓":(()=>{ const mult=multOf(e); const isNon=Math.abs(mult-1)>0.001; const g=gramMode[e.key]; const usingG=g&&num(g)>0;
               return `오늘 식단에 추가${isNon?` (${usingG?`${num(g)}g`:`${Math.round(mult*100)/100}인분`} · ${Math.round(e.kcal*mult)}kcal)`:""}`; })()}
           </button>
+          </>)}
         </div>
-      ))}
+        );
+      })}
 
 
       {results.length > shown && (
