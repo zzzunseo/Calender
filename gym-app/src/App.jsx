@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from "react";
-import { C, tint, todayKey, uid, extraWater, num, emptyDay, normalize, migrateCreatine, computeTDEE, UndoToast, QuickAdd, SaveBadge, TabBar } from "./shared.jsx";
+import { C, tint, todayKey, uid, extraWater, num, emptyDay, normalize, migrateCreatine, computeTDEE, goalOf, UndoToast, QuickAdd, SaveBadge, TabBar } from "./shared.jsx";
 import { loadCloudCfg, saveCloudCfg, clearCloudCfg, connect as cloudConnect, push as cloudPush, pull as cloudPull, summarizeData, fmtAgo } from "./cloud.js";
 
 // 탭 화면은 실제로 들어갈 때만 불러온다(코드 분할).
@@ -313,7 +313,10 @@ export default function App() {
   const removeFavorite = useCallback((id)=> mutate((prev)=>({ ...prev, favorites: prev.favorites.filter((f)=>f.id!==id) })), [mutate]);
 
   const latestWeight = () => data.measurements.length ? [...data.measurements].sort((a,b)=>b.date.localeCompare(a.date))[0].weight : null;
-  const proteinTarget = () => { const w=latestWeight(); return w?{ low:Math.round(w*1.6), high:Math.round(w*2.0) }:null; };
+  // 단백질 목표 — 몸 탭에서 고른 목표의 g/kg 범위 (린매스업 1.8~2.2, 다이어트 2.2~2.6 …)
+  const proteinTarget = () => { const w=latestWeight(); if(!w) return null;
+    const [lo,hi] = goalOf(data.profile.macroGoal).proteinKg;
+    return { low:Math.round(w*lo), high:Math.round(w*hi) }; };
 
   if (loading) return <div style={{ background:C.bg,color:C.muted,minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"system-ui" }}>불러오는 중…</div>;
 
