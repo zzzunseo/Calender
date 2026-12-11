@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, Fragment } from "react";
 import { searchAll, searchFmtDate } from "../search.js";
-import { TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, stepsToKcal, burnedKcal, MACRO_GOALS, rd1, macroTargets, planDate, QuickWorkoutBlock, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, GlassCard, useCountUp, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList } from "../shared.jsx";
+import { TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, stepsToKcal, burnedKcal, MACRO_GOALS, MEASURE_INTERVAL, rd1, macroTargets, planDate, QuickWorkoutBlock, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, GlassCard, useCountUp, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList } from "../shared.jsx";
 
 
 // ================= 오늘의 복습 =================
@@ -370,7 +370,13 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
   const avgNet = weekNets.length ? Math.round(weekNets.reduce((a,b)=>a+b,0)/weekNets.length) : null;
   const weekStudyMin = (data.study||[]).filter((s)=>days.includes(s.date)).reduce((a,s)=>a+s.minutes,0);
   const weekMeasures = [...data.measurements].filter((m)=>days.includes(m.date)).sort((a,b)=>a.date.localeCompare(b.date));
-  const weightDiff = weekMeasures.length>=2 ? weekMeasures[weekMeasures.length-1].weight - weekMeasures[0].weight : null;
+  // 이번 주에 잰 값이 있으면 그 직전 측정과 비교한다. 2~3주에 한 번 재도 변화가 보이게.
+  const weightDiff = (()=>{
+    if (!weekMeasures.length) return null;
+    const lastW = weekMeasures[weekMeasures.length-1];
+    const prevW = [...data.measurements].filter((m)=>m.date < lastW.date).sort((a,b)=>b.date.localeCompare(a.date))[0];
+    return prevW ? lastW.weight - prevW.weight : null;
+  })();
 
   const todaySleep = day.sleep;
   const [sleepOpen, setSleepOpen] = useState(0);   // 값이 바뀔 때 컨디션 묶음을 펼치는 신호
@@ -773,7 +779,7 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
       <div style={{ display:"flex", gap:6, marginTop:10, flexWrap:"wrap" }}>
           {proteinStreak>=2 && <span style={{ fontSize:11.5, fontWeight:800, color:TYPES.legs.color, background:tint(TYPES.legs.color,0.13), border:`1px solid ${tint(TYPES.legs.color,0.4)}`, borderRadius:999, padding:"5px 11px" }}>🔥 단백질 목표 {proteinStreak}일 연속</span>}
           {workoutStreak>=2 && <span style={{ fontSize:11.5, fontWeight:800, color:TYPES.push.color, background:tint(TYPES.push.color,0.13), border:`1px solid ${tint(TYPES.push.color,0.4)}`, borderRadius:999, padding:"5px 11px" }}>💪 운동 {workoutStreak}일 연속</span>}
-          {/* 인바디(체성분) 측정 배지 — 주 1회 기준으로 남은 날 또는 지난 날을 알려준다 */}
+          {/* 인바디(체성분) 측정 배지 — 2주 기준으로 남은 날 또는 지난 날을 알려준다 */}
           {(()=>{
             const mr = measureReminder(data.measurements);
             const over = mr.never || mr.due;
@@ -783,8 +789,8 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
             // 기준점(마지막으로 잰 날)을 먼저 쓰고 남은 날을 괄호로 덧붙여 오해를 없앤다.
             const ago = mr.daysAgo === 0 ? "오늘 쟀어요" : `${mr.daysAgo}일 전에 쟀어요`;
             const text = mr.never ? "인바디 기록 없음"
-              : mr.daysAgo === 7 ? `인바디 · ${ago} · 잴 때`
-              : mr.due ? `인바디 · ${ago} · ${mr.daysAgo - 7}일 밀림`
+              : mr.daysAgo === MEASURE_INTERVAL ? `인바디 · ${ago} · 잴 때`
+              : mr.due ? `인바디 · ${ago} · ${mr.daysAgo - MEASURE_INTERVAL}일 지남`
               : `인바디 · ${ago} · D-${mr.left}`;
             return (
               <button onClick={()=>goToTab && goToTab("body")}
@@ -905,7 +911,7 @@ const deloadState = (schedule) => {
   };
 };
 
-// 체성분 분석이 쓸모 있으려면 정기 측정이 필요하다. 주 1회 기준으로 알린다.
+// 체성분 분석이 쓸모 있으려면 정기 측정이 필요하다. 2주 기준으로 알린다(2~3주 간격이어도 분석은 된다).
 
 const measureReminder = (measurements) => {
   const list = [...(measurements||[])].sort((a,b)=>a.date.localeCompare(b.date));
@@ -913,9 +919,9 @@ const measureReminder = (measurements) => {
   const last = list[list.length-1];
   const t = new Date(); t.setHours(0,0,0,0);
   const daysAgo = Math.round((t - new Date(last.date+"T00:00:00")) / 86400000);
-  // 주 1회 기준. 아직이면 며칠 남았는지, 지났으면 며칠 지났는지 알려준다.
-  const left = 7 - daysAgo;
-  return { never:false, daysAgo, lastDate:last.date, due: daysAgo >= 7, soon: daysAgo === 6, left };
+  // 2주 기준. 아직이면 며칠 남았는지, 지났으면 며칠 지났는지 알려준다.
+  const left = MEASURE_INTERVAL - daysAgo;
+  return { never:false, daysAgo, lastDate:last.date, due: daysAgo >= MEASURE_INTERVAL, soon: left === 1, left };
 };
 
 // 칼로리 뱅킹 — 하루 초과해도 주간 평균으로 보면 괜찮은 경우가 많다.
@@ -1136,7 +1142,7 @@ function RecoveryCard({ schedule, weekGoals, mutate, days, measurements }) {
           msg:`${dl.hardWeeks}주 연속 고강도 — 다음 주쯤 가볍게 가는 주를 넣어보세요.` });
         if (mr.never) extra.push({ tone:"warn", msg:"체중·체지방을 한 번 재두면 몸 탭에서 방향을 잡아드려요." });
         else if (mr.due) extra.push({ tone:"warn",
-          msg:`${mr.daysAgo}일째 측정을 안 했어요. 주 1회는 재야 추세가 정확해져요.` });
+          msg:`마지막 측정이 ${mr.daysAgo}일 전이에요. 시간 될 때 한 번 재주세요 — 2~3주 간격이면 충분해요.` });
         const all = [...rec.flags, ...extra];
         if (all.length === 0) {
           return (
