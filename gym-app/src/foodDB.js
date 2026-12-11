@@ -29,7 +29,7 @@ export const FOOD_DB = [
   { cat:"기본재료", key:"참치캔", aliases:["참치캔","참치 캔"], unit:"count", baseQty:1, protein:20, carbs:0, sugar:0, fat:8, kcal:150 },
   { cat:"기본재료", key:"오징어", aliases:["오징어"], unit:"gram", baseQty:100, protein:18, carbs:1, sugar:0, fat:1, kcal:90 },
   { cat:"기본재료", key:"낙지", aliases:["낙지"], unit:"gram", baseQty:100, protein:16, carbs:1, sugar:0, fat:0.5, kcal:75 },
-  { cat:"기본재료", key:"단백질두유", aliases:["단백질두유","고단백두유"], unit:"count", baseQty:1, gramsPerServing:190, protein:12, carbs:6, sugar:2, fat:4, kcal:105, liquidMl:200 },
+  { cat:"기본재료", key:"단백질두유", aliases:["단백질두유","고단백두유"], unit:"count", baseQty:1, gramsPerServing:200, protein:12, carbs:6, sugar:2, fat:4, kcal:105, liquidMl:200 },
   { cat:"기본재료", key:"견과류믹스", aliases:["견과류","견과류믹스","하루견과"], unit:"count", baseQty:1, gramsPerServing:30, protein:5, carbs:8, sugar:2, fat:14, kcal:180 },
   { cat:"기본재료", key:"방울토마토", aliases:["방울토마토","토마토"], unit:"gram", baseQty:100, protein:1, carbs:5, sugar:4, fat:0.2, kcal:25 },
   { cat:"기본재료", key:"샐러드", aliases:["샐러드"], unit:"count", baseQty:1, gramsPerServing:200, protein:3, carbs:10, sugar:5, fat:6, kcal:110 },
@@ -97,8 +97,8 @@ export const FOOD_DB = [
   { cat:"유제품·보충제", key:"카제인프로틴", aliases:["카제인","카제인프로틴"], unit:"count", baseQty:1, protein:24, carbs:4, sugar:1, fat:1, kcal:125, gramsPerServing:35 },
 
   // ---- 한식 (1인분 기준) ----
-  { cat:"한식", key:"제육볶음", aliases:["제육볶음"], unit:"count", baseQty:1, protein:25, carbs:20, sugar:8, fat:22, kcal:400 },
-  { cat:"한식", key:"불고기", aliases:["불고기"], unit:"count", baseQty:1, protein:28, carbs:18, sugar:10, fat:20, kcal:380 },
+  { cat:"한식", key:"제육볶음", aliases:["제육볶음"], unit:"count", baseQty:1, gramsPerServing:250, protein:25, carbs:20, sugar:8, fat:22, kcal:400 },
+  { cat:"한식", key:"불고기", aliases:["불고기"], unit:"count", baseQty:1, gramsPerServing:250, protein:28, carbs:18, sugar:10, fat:20, kcal:380 },
   { cat:"한식", key:"김치찌개", aliases:["김치찌개"], unit:"count", baseQty:1, gramsPerServing:400, protein:15, carbs:10, sugar:3, fat:12, kcal:220 },
   { cat:"한식", key:"된장찌개", aliases:["된장찌개"], unit:"count", baseQty:1, gramsPerServing:400, protein:12, carbs:12, sugar:3, fat:8, kcal:180 },
   { cat:"한식", key:"순두부찌개", aliases:["순두부찌개"], unit:"count", baseQty:1, gramsPerServing:400, protein:14, carbs:10, sugar:3, fat:14, kcal:240 },
@@ -117,7 +117,7 @@ export const FOOD_DB = [
   { cat:"한식", key:"갈비탕", aliases:["갈비탕"], unit:"count", baseQty:1, gramsPerServing:700, protein:28, carbs:50, sugar:2, fat:18, kcal:500 },
   { cat:"한식", key:"부대찌개", aliases:["부대찌개"], unit:"count", baseQty:1, gramsPerServing:500, protein:20, carbs:35, sugar:6, fat:22, kcal:430 },
   { cat:"한식", key:"감자탕", aliases:["감자탕","뼈해장국"], unit:"count", baseQty:1, gramsPerServing:600, protein:30, carbs:30, sugar:3, fat:20, kcal:450 },
-  { cat:"한식", key:"닭갈비", aliases:["닭갈비"], unit:"count", baseQty:1, protein:30, carbs:30, sugar:12, fat:18, kcal:400 },
+  { cat:"한식", key:"닭갈비", aliases:["닭갈비"], unit:"count", baseQty:1, gramsPerServing:300, protein:30, carbs:30, sugar:12, fat:18, kcal:400 },
   { cat:"한식", key:"찜닭", aliases:["찜닭"], unit:"count", baseQty:1, gramsPerServing:450, protein:35, carbs:45, sugar:18, fat:15, kcal:470 },
   { cat:"한식", key:"족발", aliases:["족발"], unit:"count", baseQty:1, gramsPerServing:200, protein:40, carbs:5, sugar:3, fat:30, kcal:460 },
   { cat:"한식", key:"보쌈", aliases:["보쌈"], unit:"count", baseQty:1, gramsPerServing:200, protein:35, carbs:3, sugar:1, fat:32, kcal:440 },
@@ -130,7 +130,7 @@ export const FOOD_DB = [
   { cat:"한식", key:"치킨마요덮밥", aliases:["치킨마요"], unit:"count", baseQty:1, gramsPerServing:400, protein:22, carbs:95, sugar:10, fat:25, kcal:700 },
   { cat:"한식", key:"카레라이스", aliases:["카레","카레라이스"], unit:"count", baseQty:1, gramsPerServing:450, protein:14, carbs:95, sugar:8, fat:15, kcal:580 },
   { cat:"한식", key:"오므라이스", aliases:["오므라이스"], unit:"count", baseQty:1, gramsPerServing:400, protein:16, carbs:90, sugar:8, fat:20, kcal:620 },
-  { cat:"한식", key:"볶음밥", aliases:["볶음밥"], unit:"count", baseQty:1, protein:12, carbs:85, sugar:4, fat:18, kcal:560 },
+  { cat:"한식", key:"볶음밥", aliases:["볶음밥"], unit:"count", baseQty:1, gramsPerServing:350, protein:12, carbs:85, sugar:4, fat:18, kcal:560 },
   { cat:"한식", key:"토스트", aliases:["토스트","길거리토스트"], unit:"count", baseQty:1, gramsPerServing:170, protein:12, carbs:45, sugar:10, fat:16, kcal:380 },
   { cat:"한식", key:"핫도그", aliases:["핫도그"], unit:"count", baseQty:1, gramsPerServing:120, protein:8, carbs:30, sugar:6, fat:16, kcal:300 },
   { cat:"한식", key:"어묵", aliases:["어묵","오뎅"], unit:"count", baseQty:1, gramsPerServing:40, protein:4, carbs:6, sugar:1, fat:1, kcal:50 },
@@ -248,70 +248,70 @@ export const FOOD_DB = [
   { cat:"치킨", key:"닭강정", aliases:["닭강정"], unit:"count", baseQty:1, gramsPerServing:350, protein:45, carbs:70, sugar:35, fat:40, kcal:850 },
 
   // ---- 버거 프랜차이즈 (1개 기준) ----
-  { cat:"버거", key:"맥도날드 빅맥", aliases:["빅맥"], brand:"맥도날드", unit:"count", baseQty:1, protein:26, carbs:44, sugar:9, fat:30, kcal:550 },
-  { cat:"버거", key:"맥도날드 상하이버거", aliases:["상하이버거"], brand:"맥도날드", unit:"count", baseQty:1, protein:20, carbs:42, sugar:6, fat:24, kcal:480 },
-  { cat:"버거", key:"맥도날드 맥치킨", aliases:["맥치킨"], brand:"맥도날드", unit:"count", baseQty:1, protein:15, carbs:38, sugar:5, fat:20, kcal:400 },
-  { cat:"버거", key:"맥도날드 쿼터파운더", aliases:["쿼터파운더"], brand:"맥도날드", unit:"count", baseQty:1, protein:30, carbs:40, sugar:9, fat:28, kcal:520 },
-  { cat:"버거", key:"롯데리아 불고기버거", aliases:["롯데리아 불고기버거"], brand:"롯데리아", unit:"count", baseQty:1, protein:14, carbs:45, sugar:10, fat:16, kcal:380 },
-  { cat:"버거", key:"롯데리아 새우버거", aliases:["새우버거"], brand:"롯데리아", unit:"count", baseQty:1, protein:10, carbs:40, sugar:6, fat:18, kcal:380 },
-  { cat:"버거", key:"맘스터치 싸이버거", aliases:["싸이버거"], brand:"맘스터치", unit:"count", baseQty:1, protein:22, carbs:45, sugar:6, fat:22, kcal:470 },
-  { cat:"버거", key:"맘스터치 딥치즈버거", aliases:["딥치즈버거"], brand:"맘스터치", unit:"count", baseQty:1, protein:24, carbs:48, sugar:7, fat:28, kcal:540 },
-  { cat:"버거", key:"맘스터치 화이트갈릭버거", aliases:["화이트갈릭"], brand:"맘스터치", unit:"count", baseQty:1, protein:20, carbs:46, sugar:8, fat:24, kcal:490 },
+  { cat:"버거", key:"맥도날드 빅맥", aliases:["빅맥"], brand:"맥도날드", unit:"count", baseQty:1, gramsPerServing:220, protein:26, carbs:44, sugar:9, fat:30, kcal:550 },
+  { cat:"버거", key:"맥도날드 상하이버거", aliases:["상하이버거"], brand:"맥도날드", unit:"count", baseQty:1, gramsPerServing:190, protein:20, carbs:42, sugar:6, fat:24, kcal:480 },
+  { cat:"버거", key:"맥도날드 맥치킨", aliases:["맥치킨"], brand:"맥도날드", unit:"count", baseQty:1, gramsPerServing:160, protein:15, carbs:38, sugar:5, fat:20, kcal:400 },
+  { cat:"버거", key:"맥도날드 쿼터파운더", aliases:["쿼터파운더"], brand:"맥도날드", unit:"count", baseQty:1, gramsPerServing:210, protein:30, carbs:40, sugar:9, fat:28, kcal:520 },
+  { cat:"버거", key:"롯데리아 불고기버거", aliases:["롯데리아 불고기버거"], brand:"롯데리아", unit:"count", baseQty:1, gramsPerServing:150, protein:14, carbs:45, sugar:10, fat:16, kcal:380 },
+  { cat:"버거", key:"롯데리아 새우버거", aliases:["새우버거"], brand:"롯데리아", unit:"count", baseQty:1, gramsPerServing:150, protein:10, carbs:40, sugar:6, fat:18, kcal:380 },
+  { cat:"버거", key:"맘스터치 싸이버거", aliases:["싸이버거"], brand:"맘스터치", unit:"count", baseQty:1, gramsPerServing:190, protein:22, carbs:45, sugar:6, fat:22, kcal:470 },
+  { cat:"버거", key:"맘스터치 딥치즈버거", aliases:["딥치즈버거"], brand:"맘스터치", unit:"count", baseQty:1, gramsPerServing:215, protein:24, carbs:48, sugar:7, fat:28, kcal:540 },
+  { cat:"버거", key:"맘스터치 화이트갈릭버거", aliases:["화이트갈릭"], brand:"맘스터치", unit:"count", baseQty:1, gramsPerServing:195, protein:20, carbs:46, sugar:8, fat:24, kcal:490 },
   { cat:"버거", key:"버거킹 와퍼", aliases:["와퍼"], brand:"버거킹", unit:"count", baseQty:1, gramsPerServing:270, protein:27, carbs:45, sugar:10, fat:40, kcal:660 },
   { cat:"버거", key:"버거킹 콰트로치즈와퍼", aliases:["콰트로치즈"], brand:"버거킹", unit:"count", baseQty:1, gramsPerServing:330, protein:35, carbs:46, sugar:10, fat:55, kcal:820 },
-  { cat:"버거", key:"맥도날드 1955버거", aliases:["1955버거","1955"], brand:"맥도날드", unit:"count", baseQty:1, protein:27, carbs:42, sugar:9, fat:32, kcal:570 },
-  { cat:"버거", key:"맥도날드 베이컨토마토디럭스", aliases:["베토디","베이컨토마토디럭스"], brand:"맥도날드", unit:"count", baseQty:1, protein:24, carbs:44, sugar:9, fat:28, kcal:530 },
-  { cat:"버거", key:"KFC 징거버거", aliases:["징거버거"], brand:"KFC", unit:"count", baseQty:1, protein:22, carbs:45, sugar:6, fat:24, kcal:480 },
+  { cat:"버거", key:"맥도날드 1955버거", aliases:["1955버거","1955"], brand:"맥도날드", unit:"count", baseQty:1, gramsPerServing:230, protein:27, carbs:42, sugar:9, fat:32, kcal:570 },
+  { cat:"버거", key:"맥도날드 베이컨토마토디럭스", aliases:["베토디","베이컨토마토디럭스"], brand:"맥도날드", unit:"count", baseQty:1, gramsPerServing:210, protein:24, carbs:44, sugar:9, fat:28, kcal:530 },
+  { cat:"버거", key:"KFC 징거버거", aliases:["징거버거"], brand:"KFC", unit:"count", baseQty:1, gramsPerServing:190, protein:22, carbs:45, sugar:6, fat:24, kcal:480 },
   { cat:"버거", key:"KFC 핫크리스피치킨", aliases:["핫크리스피"], brand:"KFC", unit:"count", baseQty:1, gramsPerServing:130, protein:19, carbs:12, sugar:1, fat:18, kcal:290 },
-  { cat:"버거", key:"노브랜드버거 NBB오리지널", aliases:["노브랜드버거","NBB"], brand:"노브랜드버거", unit:"count", baseQty:1, protein:18, carbs:40, sugar:8, fat:18, kcal:400 },
-  { cat:"버거", key:"쉑쉑 쉑버거", aliases:["쉑버거","쉑쉑버거"], brand:"쉑쉑", unit:"count", baseQty:1, protein:29, carbs:35, sugar:8, fat:32, kcal:550 },
+  { cat:"버거", key:"노브랜드버거 NBB오리지널", aliases:["노브랜드버거","NBB"], brand:"노브랜드버거", unit:"count", baseQty:1, gramsPerServing:160, protein:18, carbs:40, sugar:8, fat:18, kcal:400 },
+  { cat:"버거", key:"쉑쉑 쉑버거", aliases:["쉑버거","쉑쉑버거"], brand:"쉑쉑", unit:"count", baseQty:1, gramsPerServing:220, protein:29, carbs:35, sugar:8, fat:32, kcal:550 },
   { cat:"버거", key:"감자튀김", aliases:["감자튀김","후렌치후라이","프렌치프라이"], unit:"count", baseQty:1, gramsPerServing:114, protein:4, carbs:44, sugar:0, fat:17, kcal:340 },
   { cat:"버거", key:"치킨너겟", aliases:["너겟","치킨너겟"], unit:"count", baseQty:1, gramsPerServing:17, protein:3, carbs:3, sugar:0, fat:3, kcal:48 },
 
   // ---- 버거 추가 (단백질 위주) ----
   // 맥도날드
-  { cat:"버거", key:"맥도날드 맥스파이시상하이", aliases:["맥스파이시","맥스파이시상하이"], brand:"맥도날드", unit:"count", baseQty:1, protein:27, carbs:48, sugar:7, fat:26, kcal:530 },
+  { cat:"버거", key:"맥도날드 맥스파이시상하이", aliases:["맥스파이시","맥스파이시상하이"], brand:"맥도날드", unit:"count", baseQty:1, gramsPerServing:210, protein:27, carbs:48, sugar:7, fat:26, kcal:530 },
   { cat:"버거", key:"맥도날드 더블쿼터파운더", aliases:["더블쿼터파운더","더블쿼터"], brand:"맥도날드", unit:"count", baseQty:1, gramsPerServing:280, protein:48, carbs:41, sugar:9, fat:42, kcal:740 },
-  { cat:"버거", key:"맥도날드 빅맥베이컨", aliases:["빅맥베이컨"], brand:"맥도날드", unit:"count", baseQty:1, protein:30, carbs:45, sugar:9, fat:33, kcal:600 },
-  { cat:"버거", key:"맥도날드 더블불고기", aliases:["더블불고기"], brand:"맥도날드", unit:"count", baseQty:1, protein:22, carbs:44, sugar:12, fat:22, kcal:480 },
-  { cat:"버거", key:"맥도날드 맥크리스피클래식", aliases:["맥크리스피","맥크리스피클래식"], brand:"맥도날드", unit:"count", baseQty:1, protein:28, carbs:50, sugar:8, fat:24, kcal:540 },
+  { cat:"버거", key:"맥도날드 빅맥베이컨", aliases:["빅맥베이컨"], brand:"맥도날드", unit:"count", baseQty:1, gramsPerServing:240, protein:30, carbs:45, sugar:9, fat:33, kcal:600 },
+  { cat:"버거", key:"맥도날드 더블불고기", aliases:["더블불고기"], brand:"맥도날드", unit:"count", baseQty:1, gramsPerServing:190, protein:22, carbs:44, sugar:12, fat:22, kcal:480 },
+  { cat:"버거", key:"맥도날드 맥크리스피클래식", aliases:["맥크리스피","맥크리스피클래식"], brand:"맥도날드", unit:"count", baseQty:1, gramsPerServing:215, protein:28, carbs:50, sugar:8, fat:24, kcal:540 },
   { cat:"버거", key:"맥도날드 맥너겟", aliases:["맥너겟","치킨맥너겟"], brand:"맥도날드", unit:"count", baseQty:1, gramsPerServing:160, protein:25, carbs:26, sugar:0, fat:28, kcal:470 },
 
   // 버거킹
-  { cat:"버거", key:"버거킹 통새우와퍼", aliases:["통새우와퍼"], brand:"버거킹", unit:"count", baseQty:1, protein:22, carbs:50, sugar:9, fat:32, kcal:580 },
+  { cat:"버거", key:"버거킹 통새우와퍼", aliases:["통새우와퍼"], brand:"버거킹", unit:"count", baseQty:1, gramsPerServing:230, protein:22, carbs:50, sugar:9, fat:32, kcal:580 },
   { cat:"버거", key:"버거킹 몬스터와퍼", aliases:["몬스터와퍼"], brand:"버거킹", unit:"count", baseQty:1, gramsPerServing:360, protein:48, carbs:47, sugar:11, fat:60, kcal:920 },
   { cat:"버거", key:"버거킹 치즈와퍼", aliases:["치즈와퍼"], brand:"버거킹", unit:"count", baseQty:1, gramsPerServing:290, protein:30, carbs:46, sugar:10, fat:45, kcal:710 },
   { cat:"버거", key:"버거킹 더블와퍼", aliases:["더블와퍼"], brand:"버거킹", unit:"count", baseQty:1, gramsPerServing:350, protein:45, carbs:46, sugar:10, fat:58, kcal:900 },
-  { cat:"버거", key:"버거킹 통닭다리버거", aliases:["통닭다리버거"], brand:"버거킹", unit:"count", baseQty:1, protein:26, carbs:48, sugar:7, fat:28, kcal:550 },
-  { cat:"버거", key:"버거킹 치킨킹", aliases:["치킨킹"], brand:"버거킹", unit:"count", baseQty:1, protein:28, carbs:52, sugar:6, fat:30, kcal:600 },
+  { cat:"버거", key:"버거킹 통닭다리버거", aliases:["통닭다리버거"], brand:"버거킹", unit:"count", baseQty:1, gramsPerServing:220, protein:26, carbs:48, sugar:7, fat:28, kcal:550 },
+  { cat:"버거", key:"버거킹 치킨킹", aliases:["치킨킹"], brand:"버거킹", unit:"count", baseQty:1, gramsPerServing:240, protein:28, carbs:52, sugar:6, fat:30, kcal:600 },
 
   // 롯데리아
-  { cat:"버거", key:"롯데리아 한우불고기", aliases:["한우불고기","한우불고기버거"], brand:"롯데리아", unit:"count", baseQty:1, protein:24, carbs:46, sugar:11, fat:26, kcal:530 },
-  { cat:"버거", key:"롯데리아 더블한우불고기", aliases:["더블한우불고기"], brand:"롯데리아", unit:"count", baseQty:1, protein:38, carbs:47, sugar:12, fat:38, kcal:700 },
-  { cat:"버거", key:"롯데리아 T렉스버거", aliases:["T렉스","티렉스버거","T렉스버거"], brand:"롯데리아", unit:"count", baseQty:1, protein:32, carbs:50, sugar:9, fat:40, kcal:700 },
-  { cat:"버거", key:"롯데리아 치킨버거", aliases:["롯데리아 치킨버거","롯데리아치킨버거"], brand:"롯데리아", unit:"count", baseQty:1, protein:22, carbs:48, sugar:7, fat:24, kcal:490 },
-  { cat:"버거", key:"롯데리아 모짜렐라인더버거", aliases:["모짜렐라인더버거","모짜렐라버거"], brand:"롯데리아", unit:"count", baseQty:1, protein:26, carbs:52, sugar:8, fat:30, kcal:600 },
-  { cat:"버거", key:"롯데리아 왕돈까스버거", aliases:["왕돈까스버거"], brand:"롯데리아", unit:"count", baseQty:1, protein:24, carbs:55, sugar:8, fat:32, kcal:620 },
+  { cat:"버거", key:"롯데리아 한우불고기", aliases:["한우불고기","한우불고기버거"], brand:"롯데리아", unit:"count", baseQty:1, gramsPerServing:210, protein:24, carbs:46, sugar:11, fat:26, kcal:530 },
+  { cat:"버거", key:"롯데리아 더블한우불고기", aliases:["더블한우불고기"], brand:"롯데리아", unit:"count", baseQty:1, gramsPerServing:280, protein:38, carbs:47, sugar:12, fat:38, kcal:700 },
+  { cat:"버거", key:"롯데리아 T렉스버거", aliases:["T렉스","티렉스버거","T렉스버거"], brand:"롯데리아", unit:"count", baseQty:1, gramsPerServing:280, protein:32, carbs:50, sugar:9, fat:40, kcal:700 },
+  { cat:"버거", key:"롯데리아 치킨버거", aliases:["롯데리아 치킨버거","롯데리아치킨버거"], brand:"롯데리아", unit:"count", baseQty:1, gramsPerServing:195, protein:22, carbs:48, sugar:7, fat:24, kcal:490 },
+  { cat:"버거", key:"롯데리아 모짜렐라인더버거", aliases:["모짜렐라인더버거","모짜렐라버거"], brand:"롯데리아", unit:"count", baseQty:1, gramsPerServing:240, protein:26, carbs:52, sugar:8, fat:30, kcal:600 },
+  { cat:"버거", key:"롯데리아 왕돈까스버거", aliases:["왕돈까스버거"], brand:"롯데리아", unit:"count", baseQty:1, gramsPerServing:250, protein:24, carbs:55, sugar:8, fat:32, kcal:620 },
 
   // 맘스터치
-  { cat:"버거", key:"맘스터치 휠렛버거", aliases:["휠렛버거","휠렛"], brand:"맘스터치", unit:"count", baseQty:1, protein:23, carbs:44, sugar:6, fat:22, kcal:460 },
-  { cat:"버거", key:"맘스터치 더블싸이버거", aliases:["더블싸이버거","더블싸이"], brand:"맘스터치", unit:"count", baseQty:1, protein:38, carbs:47, sugar:6, fat:36, kcal:700 },
-  { cat:"버거", key:"맘스터치 언빌리버블버거", aliases:["언빌리버블버거","언빌리버블"], brand:"맘스터치", unit:"count", baseQty:1, protein:30, carbs:50, sugar:8, fat:34, kcal:640 },
-  { cat:"버거", key:"맘스터치 인크레더블버거", aliases:["인크레더블버거","인크레더블"], brand:"맘스터치", unit:"count", baseQty:1, protein:34, carbs:52, sugar:9, fat:38, kcal:700 },
-  { cat:"버거", key:"맘스터치 치킨택오버버거", aliases:["택오버버거","치킨택오버"], brand:"맘스터치", unit:"count", baseQty:1, protein:26, carbs:48, sugar:7, fat:28, kcal:560 },
+  { cat:"버거", key:"맘스터치 휠렛버거", aliases:["휠렛버거","휠렛"], brand:"맘스터치", unit:"count", baseQty:1, gramsPerServing:185, protein:23, carbs:44, sugar:6, fat:22, kcal:460 },
+  { cat:"버거", key:"맘스터치 더블싸이버거", aliases:["더블싸이버거","더블싸이"], brand:"맘스터치", unit:"count", baseQty:1, gramsPerServing:280, protein:38, carbs:47, sugar:6, fat:36, kcal:700 },
+  { cat:"버거", key:"맘스터치 언빌리버블버거", aliases:["언빌리버블버거","언빌리버블"], brand:"맘스터치", unit:"count", baseQty:1, gramsPerServing:255, protein:30, carbs:50, sugar:8, fat:34, kcal:640 },
+  { cat:"버거", key:"맘스터치 인크레더블버거", aliases:["인크레더블버거","인크레더블"], brand:"맘스터치", unit:"count", baseQty:1, gramsPerServing:280, protein:34, carbs:52, sugar:9, fat:38, kcal:700 },
+  { cat:"버거", key:"맘스터치 치킨택오버버거", aliases:["택오버버거","치킨택오버"], brand:"맘스터치", unit:"count", baseQty:1, gramsPerServing:225, protein:26, carbs:48, sugar:7, fat:28, kcal:560 },
   { cat:"버거", key:"맘스터치 싸이순살", aliases:["싸이순살","맘스터치 싸이순살"], brand:"맘스터치", unit:"count", baseQty:1, gramsPerServing:180, protein:28, carbs:20, sugar:2, fat:22, kcal:390 },
 
   // 노브랜드버거
   { cat:"버거", key:"노브랜드버거 시그니처트리플", aliases:["시그니처트리플","NBB트리플"], brand:"노브랜드버거", unit:"count", baseQty:1, gramsPerServing:330, protein:42, carbs:44, sugar:9, fat:48, kcal:800 },
-  { cat:"버거", key:"노브랜드버거 그릴드불고기", aliases:["그릴드불고기","NBB불고기"], brand:"노브랜드버거", unit:"count", baseQty:1, protein:20, carbs:44, sugar:10, fat:20, kcal:440 },
-  { cat:"버거", key:"노브랜드버거 치킨버거", aliases:["노브랜드 치킨버거","NBB치킨"], brand:"노브랜드버거", unit:"count", baseQty:1, protein:24, carbs:46, sugar:7, fat:24, kcal:500 },
-  { cat:"버거", key:"노브랜드버거 더블패티", aliases:["NBB더블","노브랜드 더블패티"], brand:"노브랜드버거", unit:"count", baseQty:1, protein:34, carbs:42, sugar:8, fat:36, kcal:640 },
-  { cat:"버거", key:"노브랜드버거 치즈스테이크", aliases:["치즈스테이크버거","NBB치즈스테이크"], brand:"노브랜드버거", unit:"count", baseQty:1, protein:28, carbs:48, sugar:8, fat:30, kcal:600 },
+  { cat:"버거", key:"노브랜드버거 그릴드불고기", aliases:["그릴드불고기","NBB불고기"], brand:"노브랜드버거", unit:"count", baseQty:1, gramsPerServing:175, protein:20, carbs:44, sugar:10, fat:20, kcal:440 },
+  { cat:"버거", key:"노브랜드버거 치킨버거", aliases:["노브랜드 치킨버거","NBB치킨"], brand:"노브랜드버거", unit:"count", baseQty:1, gramsPerServing:200, protein:24, carbs:46, sugar:7, fat:24, kcal:500 },
+  { cat:"버거", key:"노브랜드버거 더블패티", aliases:["NBB더블","노브랜드 더블패티"], brand:"노브랜드버거", unit:"count", baseQty:1, gramsPerServing:255, protein:34, carbs:42, sugar:8, fat:36, kcal:640 },
+  { cat:"버거", key:"노브랜드버거 치즈스테이크", aliases:["치즈스테이크버거","NBB치즈스테이크"], brand:"노브랜드버거", unit:"count", baseQty:1, gramsPerServing:240, protein:28, carbs:48, sugar:8, fat:30, kcal:600 },
 
   // KFC 추가
-  { cat:"버거", key:"KFC 타워버거", aliases:["타워버거"], brand:"KFC", unit:"count", baseQty:1, protein:30, carbs:52, sugar:6, fat:32, kcal:640 },
-  { cat:"버거", key:"KFC 징거더블다운맥스", aliases:["더블다운","징거더블다운"], brand:"KFC", unit:"count", baseQty:1, protein:38, carbs:12, sugar:2, fat:34, kcal:540 },
-  { cat:"버거", key:"KFC 치킨버거", aliases:["KFC 치킨버거"], brand:"KFC", unit:"count", baseQty:1, protein:26, carbs:46, sugar:6, fat:26, kcal:540 },
+  { cat:"버거", key:"KFC 타워버거", aliases:["타워버거"], brand:"KFC", unit:"count", baseQty:1, gramsPerServing:255, protein:30, carbs:52, sugar:6, fat:32, kcal:640 },
+  { cat:"버거", key:"KFC 징거더블다운맥스", aliases:["더블다운","징거더블다운"], brand:"KFC", unit:"count", baseQty:1, gramsPerServing:215, protein:38, carbs:12, sugar:2, fat:34, kcal:540 },
+  { cat:"버거", key:"KFC 치킨버거", aliases:["KFC 치킨버거"], brand:"KFC", unit:"count", baseQty:1, gramsPerServing:215, protein:26, carbs:46, sugar:6, fat:26, kcal:540 },
 
   // ---- 피자 (1조각 기준, 라지 8등분) ----
   { cat:"피자", key:"도미노 페퍼로니피자", aliases:["페퍼로니피자","도미노","피자"], brand:"도미노", unit:"count", baseQty:1, protein:12, carbs:33, sugar:3, fat:13, kcal:300 },
@@ -341,8 +341,8 @@ export const FOOD_DB = [
   { cat:"편의점", key:"바나나우유", aliases:["바나나우유"], brand:"편의점", unit:"count", baseQty:1, gramsPerServing:240, protein:5, carbs:27, sugar:26, fat:5, kcal:180, liquidMl:240 },
   { cat:"편의점", key:"콜라", aliases:["콜라"], unit:"count", baseQty:1, gramsPerServing:250, protein:0, carbs:27, sugar:27, fat:0, kcal:108 },
   { cat:"편의점", key:"제로콜라", aliases:["제로콜라","콜라제로","펩시제로"], unit:"count", baseQty:1, gramsPerServing:250, protein:0, carbs:0, sugar:0, fat:0, kcal:0 },
-  { cat:"편의점", key:"이온음료", aliases:["포카리","게토레이","이온음료"], unit:"count", baseQty:1, gramsPerServing:250, protein:0, carbs:16, sugar:16, fat:0, kcal:62, liquidMl:500 },
-  { cat:"편의점", key:"단백질음료", aliases:["단백질음료","셀렉스","프로틴음료","마이밀"], brand:"편의점", unit:"count", baseQty:1, gramsPerServing:250, protein:20, carbs:7, sugar:5, fat:2, kcal:130, liquidMl:200 },
+  { cat:"편의점", key:"이온음료", aliases:["포카리","게토레이","이온음료"], unit:"count", baseQty:1, gramsPerServing:250, protein:0, carbs:16, sugar:16, fat:0, kcal:62, liquidMl:250 },
+  { cat:"편의점", key:"단백질음료", aliases:["단백질음료","셀렉스","프로틴음료","마이밀"], brand:"편의점", unit:"count", baseQty:1, gramsPerServing:200, protein:20, carbs:7, sugar:5, fat:2, kcal:130, liquidMl:200 },
   { cat:"편의점", key:"햄버거(편의점)", aliases:["편의점햄버거"], unit:"count", baseQty:1, protein:14, carbs:38, sugar:6, fat:16, kcal:350, gramsPerServing:180 },
   { cat:"편의점", key:"샌드위치(편의점)", aliases:["편의점샌드위치"], unit:"count", baseQty:1, protein:12, carbs:35, sugar:6, fat:12, kcal:300, gramsPerServing:170 },
   { cat:"편의점", key:"핫바", aliases:["핫바","어묵바"], unit:"count", baseQty:1, protein:8, carbs:14, sugar:4, fat:8, kcal:160, gramsPerServing:80 },
@@ -358,7 +358,7 @@ export const FOOD_DB = [
   { cat:"카페", key:"카페라떼", aliases:["카페라떼","라떼"], brand:"카페", unit:"count", baseQty:1, protein:7, carbs:12, sugar:12, fat:6, kcal:150, liquidMl:355 },
   { cat:"카페", key:"바닐라라떼", aliases:["바닐라라떼"], brand:"카페", unit:"count", baseQty:1, protein:7, carbs:35, sugar:33, fat:6, kcal:250, liquidMl:355 },
   { cat:"카페", key:"카라멜마끼아또", aliases:["카라멜마끼아또","마끼아또"], brand:"카페", unit:"count", baseQty:1, protein:8, carbs:38, sugar:35, fat:8, kcal:280, liquidMl:355 },
-  { cat:"카페", key:"초코우유", aliases:["초코우유"], unit:"count", baseQty:1, gramsPerServing:250, protein:6, carbs:22, sugar:20, fat:5, kcal:170, liquidMl:240 },
+  { cat:"카페", key:"초코우유", aliases:["초코우유"], unit:"count", baseQty:1, gramsPerServing:240, protein:6, carbs:22, sugar:20, fat:5, kcal:170, liquidMl:240 },
   { cat:"카페", key:"카푸치노", aliases:["카푸치노"], unit:"count", baseQty:1, protein:6, carbs:10, sugar:9, fat:4, kcal:110, gramsPerServing:355 },
   { cat:"카페", key:"에스프레소", aliases:["에스프레소","샷"], unit:"count", baseQty:1, protein:0.3, carbs:1, sugar:0, fat:0.2, kcal:8, gramsPerServing:30 },
   { cat:"카페", key:"콜드브루", aliases:["콜드브루"], unit:"count", baseQty:1, protein:0.5, carbs:2, sugar:0, fat:0, kcal:15, gramsPerServing:355 },
@@ -409,13 +409,13 @@ export const FOOD_DB = [
 
   // ---- 중식 (1인분 기준) ----
   { cat:"중식", key:"탕수육", aliases:["탕수육"], unit:"count", baseQty:1, gramsPerServing:260, protein:22, carbs:60, sugar:25, fat:30, kcal:600 },
-  { cat:"중식", key:"마파두부덮밥", aliases:["마파두부"], unit:"count", baseQty:1, protein:20, carbs:85, sugar:8, fat:20, kcal:600 },
-  { cat:"중식", key:"유린기", aliases:["유린기"], unit:"count", baseQty:1, protein:28, carbs:35, sugar:12, fat:25, kcal:500 },
-  { cat:"중식", key:"깐풍기", aliases:["깐풍기"], unit:"count", baseQty:1, protein:28, carbs:45, sugar:18, fat:28, kcal:580 },
-  { cat:"중식", key:"양장피", aliases:["양장피"], unit:"count", baseQty:1, protein:25, carbs:30, sugar:8, fat:18, kcal:420 },
-  { cat:"중식", key:"중화비빔밥", aliases:["중화비빔밥"], unit:"count", baseQty:1, protein:18, carbs:95, sugar:8, fat:22, kcal:680 },
-  { cat:"중식", key:"울면", aliases:["울면"], unit:"count", baseQty:1, protein:18, carbs:80, sugar:6, fat:12, kcal:520 },
-  { cat:"중식", key:"고추잡채", aliases:["고추잡채"], unit:"count", baseQty:1, protein:20, carbs:25, sugar:8, fat:18, kcal:380 },
+  { cat:"중식", key:"마파두부덮밥", aliases:["마파두부"], unit:"count", baseQty:1, gramsPerServing:450, protein:20, carbs:85, sugar:8, fat:20, kcal:600 },
+  { cat:"중식", key:"유린기", aliases:["유린기"], unit:"count", baseQty:1, gramsPerServing:250, protein:28, carbs:35, sugar:12, fat:25, kcal:500 },
+  { cat:"중식", key:"깐풍기", aliases:["깐풍기"], unit:"count", baseQty:1, gramsPerServing:250, protein:28, carbs:45, sugar:18, fat:28, kcal:580 },
+  { cat:"중식", key:"양장피", aliases:["양장피"], unit:"count", baseQty:1, gramsPerServing:300, protein:25, carbs:30, sugar:8, fat:18, kcal:420 },
+  { cat:"중식", key:"중화비빔밥", aliases:["중화비빔밥"], unit:"count", baseQty:1, gramsPerServing:500, protein:18, carbs:95, sugar:8, fat:22, kcal:680 },
+  { cat:"중식", key:"울면", aliases:["울면"], unit:"count", baseQty:1, gramsPerServing:650, protein:18, carbs:80, sugar:6, fat:12, kcal:520 },
+  { cat:"중식", key:"고추잡채", aliases:["고추잡채"], unit:"count", baseQty:1, gramsPerServing:250, protein:20, carbs:25, sugar:8, fat:18, kcal:380 },
   { cat:"중식", key:"볶음밥(중식)", aliases:["중국집볶음밥"], unit:"count", baseQty:1, protein:14, carbs:88, sugar:6, fat:18, kcal:590, gramsPerServing:450 },
   { cat:"중식", key:"깐쇼새우", aliases:["깐쇼새우"], unit:"count", baseQty:1, protein:22, carbs:40, sugar:18, fat:20, kcal:430, gramsPerServing:250 },
   { cat:"중식", key:"멘보샤", aliases:["멘보샤"], unit:"count", baseQty:1, protein:16, carbs:30, sugar:4, fat:26, kcal:410, gramsPerServing:180 },
@@ -425,15 +425,15 @@ export const FOOD_DB = [
   { cat:"중식", key:"게살볶음밥", aliases:["게살볶음밥"], unit:"count", baseQty:1, protein:16, carbs:85, sugar:5, fat:16, kcal:570, gramsPerServing:450 },
 
   // ---- 일식 (1인분 기준) ----
-  { cat:"일식", key:"초밥", aliases:["초밥","스시"], unit:"count", baseQty:1, protein:24, carbs:90, sugar:8, fat:8, kcal:520 },
-  { cat:"일식", key:"연어초밥", aliases:["연어초밥"], unit:"count", baseQty:1, protein:26, carbs:88, sugar:8, fat:14, kcal:570 },
-  { cat:"일식", key:"규동", aliases:["규동","소고기덮밥"], unit:"count", baseQty:1, protein:24, carbs:95, sugar:12, fat:18, kcal:650 },
-  { cat:"일식", key:"가츠동", aliases:["가츠동","돈까스덮밥"], unit:"count", baseQty:1, protein:26, carbs:100, sugar:10, fat:28, kcal:750 },
-  { cat:"일식", key:"텐동", aliases:["텐동","튀김덮밥"], unit:"count", baseQty:1, protein:18, carbs:105, sugar:8, fat:26, kcal:720 },
+  { cat:"일식", key:"초밥", aliases:["초밥","스시"], unit:"count", baseQty:1, gramsPerServing:300, protein:24, carbs:90, sugar:8, fat:8, kcal:520 },
+  { cat:"일식", key:"연어초밥", aliases:["연어초밥"], unit:"count", baseQty:1, gramsPerServing:300, protein:26, carbs:88, sugar:8, fat:14, kcal:570 },
+  { cat:"일식", key:"규동", aliases:["규동","소고기덮밥"], unit:"count", baseQty:1, gramsPerServing:450, protein:24, carbs:95, sugar:12, fat:18, kcal:650 },
+  { cat:"일식", key:"가츠동", aliases:["가츠동","돈까스덮밥"], unit:"count", baseQty:1, gramsPerServing:450, protein:26, carbs:100, sugar:10, fat:28, kcal:750 },
+  { cat:"일식", key:"텐동", aliases:["텐동","튀김덮밥"], unit:"count", baseQty:1, gramsPerServing:450, protein:18, carbs:105, sugar:8, fat:26, kcal:720 },
   { cat:"일식", key:"라멘", aliases:["라멘"], unit:"count", baseQty:1, gramsPerServing:550, protein:22, carbs:80, sugar:6, fat:24, kcal:600 },
-  { cat:"일식", key:"우나기동", aliases:["우나기동","장어덮밥"], unit:"count", baseQty:1, protein:28, carbs:95, sugar:12, fat:22, kcal:700 },
-  { cat:"일식", key:"오야꼬동", aliases:["오야꼬동","닭고기덮밥"], unit:"count", baseQty:1, protein:28, carbs:90, sugar:10, fat:16, kcal:620 },
-  { cat:"일식", key:"소바", aliases:["소바","메밀국수"], unit:"count", baseQty:1, protein:14, carbs:70, sugar:4, fat:3, kcal:380 },
+  { cat:"일식", key:"우나기동", aliases:["우나기동","장어덮밥"], unit:"count", baseQty:1, gramsPerServing:450, protein:28, carbs:95, sugar:12, fat:22, kcal:700 },
+  { cat:"일식", key:"오야꼬동", aliases:["오야꼬동","닭고기덮밥"], unit:"count", baseQty:1, gramsPerServing:450, protein:28, carbs:90, sugar:10, fat:16, kcal:620 },
+  { cat:"일식", key:"소바", aliases:["소바","메밀국수"], unit:"count", baseQty:1, gramsPerServing:400, protein:14, carbs:70, sugar:4, fat:3, kcal:380 },
   { cat:"일식", key:"연어사시미", aliases:["연어사시미","사시미","회"], unit:"count", baseQty:1, gramsPerServing:150, protein:30, carbs:0, sugar:0, fat:18, kcal:280 },
   { cat:"일식", key:"돈코츠라멘", aliases:["돈코츠라멘","돈코츠"], unit:"count", baseQty:1, protein:24, carbs:70, sugar:5, fat:22, kcal:580, gramsPerServing:700 },
   { cat:"일식", key:"미소라멘", aliases:["미소라멘"], unit:"count", baseQty:1, protein:20, carbs:68, sugar:6, fat:18, kcal:520, gramsPerServing:700 },
@@ -447,10 +447,10 @@ export const FOOD_DB = [
   { cat:"일식", key:"모밀소바", aliases:["모밀소바"], unit:"count", baseQty:1, protein:13, carbs:60, sugar:3, fat:2, kcal:330, gramsPerServing:400 },
 
   // ---- 아시안 (1인분 기준) ----
-  { cat:"아시안", key:"팟타이", aliases:["팟타이"], unit:"count", baseQty:1, protein:18, carbs:85, sugar:15, fat:16, kcal:580 },
-  { cat:"아시안", key:"나시고랭", aliases:["나시고랭"], unit:"count", baseQty:1, protein:16, carbs:90, sugar:8, fat:18, kcal:600 },
-  { cat:"아시안", key:"분짜", aliases:["분짜"], unit:"count", baseQty:1, protein:24, carbs:70, sugar:12, fat:14, kcal:520 },
-  { cat:"아시안", key:"카오팟", aliases:["카오팟","태국볶음밥"], unit:"count", baseQty:1, protein:16, carbs:88, sugar:6, fat:16, kcal:570 },
+  { cat:"아시안", key:"팟타이", aliases:["팟타이"], unit:"count", baseQty:1, gramsPerServing:350, protein:18, carbs:85, sugar:15, fat:16, kcal:580 },
+  { cat:"아시안", key:"나시고랭", aliases:["나시고랭"], unit:"count", baseQty:1, gramsPerServing:400, protein:16, carbs:90, sugar:8, fat:18, kcal:600 },
+  { cat:"아시안", key:"분짜", aliases:["분짜"], unit:"count", baseQty:1, gramsPerServing:400, protein:24, carbs:70, sugar:12, fat:14, kcal:520 },
+  { cat:"아시안", key:"카오팟", aliases:["카오팟","태국볶음밥"], unit:"count", baseQty:1, gramsPerServing:400, protein:16, carbs:88, sugar:6, fat:16, kcal:570 },
   { cat:"아시안", key:"똠얌꿍", aliases:["똠얌꿍"], unit:"count", baseQty:1, gramsPerServing:450, protein:18, carbs:20, sugar:6, fat:10, kcal:250 },
   { cat:"아시안", key:"반미", aliases:["반미"], unit:"count", baseQty:1, gramsPerServing:250, protein:18, carbs:55, sugar:8, fat:16, kcal:440 },
   { cat:"아시안", key:"월남쌈", aliases:["월남쌈","고이꾸언"], unit:"count", baseQty:1, gramsPerServing:300, protein:14, carbs:35, sugar:6, fat:5, kcal:250 },
@@ -537,14 +537,14 @@ export const FOOD_DB = [
   { cat:"빵류", key:"호밀빵", aliases:["호밀빵","라이브레드"], unit:"count", baseQty:1, protein:5, carbs:30, sugar:2, fat:1.5, kcal:160, gramsPerServing:60 },
 
   // ---- 음료 (1잔/1캔 기준) ----
-  { cat:"음료", key:"제로사이다", aliases:["제로사이다","사이다제로"], unit:"count", baseQty:1, gramsPerServing:250, protein:0, carbs:0, sugar:0, fat:0, kcal:0, liquidMl:355 },
-  { cat:"음료", key:"사이다", aliases:["사이다"], unit:"count", baseQty:1, gramsPerServing:250, protein:0, carbs:27, sugar:27, fat:0, kcal:100, liquidMl:355 },
+  { cat:"음료", key:"제로사이다", aliases:["제로사이다","사이다제로"], unit:"count", baseQty:1, gramsPerServing:250, protein:0, carbs:0, sugar:0, fat:0, kcal:0, liquidMl:250 },
+  { cat:"음료", key:"사이다", aliases:["사이다"], unit:"count", baseQty:1, gramsPerServing:250, protein:0, carbs:27, sugar:27, fat:0, kcal:100, liquidMl:250 },
   { cat:"음료", key:"콤부차", aliases:["콤부차"], unit:"count", baseQty:1, protein:0, carbs:8, sugar:6, fat:0, kcal:35, liquidMl:300 },
   { cat:"음료", key:"스무디", aliases:["스무디"], unit:"count", baseQty:1, protein:3, carbs:45, sugar:38, fat:2, kcal:210, liquidMl:400 },
   { cat:"음료", key:"아이스티", aliases:["아이스티","복숭아아이스티"], unit:"count", baseQty:1, protein:0, carbs:30, sugar:28, fat:0, kcal:120, liquidMl:400 },
   { cat:"음료", key:"에너지드링크", aliases:["에너지드링크","핫식스","몬스터"], unit:"count", baseQty:1, gramsPerServing:250, protein:0, carbs:28, sugar:27, fat:0, kcal:110, liquidMl:250 },
   { cat:"음료", key:"제로에너지드링크", aliases:["몬스터제로","에너지드링크제로"], unit:"count", baseQty:1, gramsPerServing:250, protein:0, carbs:2, sugar:0, fat:0, kcal:10, liquidMl:250 },
-  { cat:"음료", key:"오렌지주스", aliases:["오렌지주스"], unit:"count", baseQty:1, gramsPerServing:250, protein:2, carbs:26, sugar:22, fat:0, kcal:110, liquidMl:200 },
+  { cat:"음료", key:"오렌지주스", aliases:["오렌지주스"], unit:"count", baseQty:1, gramsPerServing:200, protein:2, carbs:26, sugar:22, fat:0, kcal:110, liquidMl:200 },
   { cat:"음료", key:"보리차", aliases:["보리차"], unit:"count", baseQty:1, protein:0, carbs:0, sugar:0, fat:0, kcal:0, gramsPerServing:500 },
   { cat:"음료", key:"탄산수", aliases:["탄산수","스파클링워터"], unit:"count", baseQty:1, protein:0, carbs:0, sugar:0, fat:0, kcal:0, gramsPerServing:500 },
   { cat:"음료", key:"포도주스", aliases:["포도주스"], unit:"count", baseQty:1, protein:0.5, carbs:36, sugar:34, fat:0, kcal:150, gramsPerServing:250 },
@@ -628,8 +628,8 @@ export const FOOD_DB = [
   { cat:"면류", key:"비빔냉면", aliases:["비빔냉면"], unit:"count", baseQty:1, protein:14, carbs:90, sugar:20, fat:6, kcal:500 },
   { cat:"면류", key:"콩국수", aliases:["콩국수"], unit:"count", baseQty:1, protein:22, carbs:80, sugar:8, fat:16, kcal:560 },
   { cat:"면류", key:"막국수", aliases:["막국수"], unit:"count", baseQty:1, protein:12, carbs:78, sugar:12, fat:6, kcal:440 },
-  { cat:"면류", key:"짜장라면", aliases:["짜장라면","짜파게티"], unit:"count", baseQty:1, protein:11, carbs:82, sugar:8, fat:18, kcal:540 },
-  { cat:"면류", key:"비빔면", aliases:["비빔면","팔도비빔면"], unit:"count", baseQty:1, protein:9, carbs:80, sugar:14, fat:14, kcal:520 },
+  { cat:"면류", key:"짜장라면", aliases:["짜장라면","짜파게티"], unit:"count", baseQty:1, gramsPerServing:140, servingName:"1봉", protein:11, carbs:82, sugar:8, fat:18, kcal:540 },
+  { cat:"면류", key:"비빔면", aliases:["비빔면","팔도비빔면"], unit:"count", baseQty:1, gramsPerServing:130, servingName:"1봉", protein:9, carbs:80, sugar:14, fat:14, kcal:520 },
   { cat:"면류", key:"쫄쫄이국수", aliases:["잔치쫄면"], unit:"count", baseQty:1, protein:10, carbs:82, sugar:12, fat:6, kcal:440 },
   { cat:"면류", key:"파스타 크림", aliases:["크림파스타","까르보나라"], unit:"count", baseQty:1, gramsPerServing:400, protein:20, carbs:75, sugar:8, fat:32, kcal:720 },
   { cat:"면류", key:"파스타 토마토", aliases:["토마토파스타","아라비아타"], unit:"count", baseQty:1, gramsPerServing:400, protein:16, carbs:82, sugar:12, fat:14, kcal:560 },
@@ -703,9 +703,9 @@ export const FOOD_DB = [
   { cat:"술·안주", key:"소주", aliases:["소주"], unit:"count", baseQty:1, gramsPerServing:50, protein:0, carbs:0, sugar:0, fat:0, kcal:70 },
   { cat:"술·안주", key:"막걸리", aliases:["막걸리"], unit:"count", baseQty:1, gramsPerServing:200, protein:1.5, carbs:8, sugar:3, fat:0, kcal:100 },
   { cat:"술·안주", key:"와인", aliases:["와인"], unit:"count", baseQty:1, gramsPerServing:150, protein:0.1, carbs:4, sugar:1, fat:0, kcal:125 },
-  { cat:"술·안주", key:"하이볼", aliases:["하이볼"], unit:"count", baseQty:1, protein:0, carbs:8, sugar:6, fat:0, kcal:120 },
+  { cat:"술·안주", key:"하이볼", aliases:["하이볼"], unit:"count", baseQty:1, gramsPerServing:300, protein:0, carbs:8, sugar:6, fat:0, kcal:120 },
   { cat:"술·안주", key:"위스키", aliases:["위스키"], unit:"count", baseQty:1, gramsPerServing:40, protein:0, carbs:0, sugar:0, fat:0, kcal:97 },
-  { cat:"술·안주", key:"골뱅이무침", aliases:["골뱅이무침","골뱅이"], unit:"count", baseQty:1, protein:20, carbs:25, sugar:10, fat:6, kcal:250 },
+  { cat:"술·안주", key:"골뱅이무침", aliases:["골뱅이무침","골뱅이"], unit:"count", baseQty:1, gramsPerServing:300, protein:20, carbs:25, sugar:10, fat:6, kcal:250 },
   { cat:"술·안주", key:"노가리", aliases:["노가리"], unit:"count", baseQty:1, gramsPerServing:30, protein:18, carbs:2, sugar:0, fat:2, kcal:100 },
   { cat:"술·안주", key:"마른오징어", aliases:["마른오징어","오징어채안주"], unit:"count", baseQty:1, gramsPerServing:30, protein:20, carbs:3, sugar:0, fat:2, kcal:110 },
   { cat:"술·안주", key:"먹태", aliases:["먹태","황태채"], unit:"count", baseQty:1, gramsPerServing:30, protein:22, carbs:2, sugar:0, fat:1, kcal:110 },
@@ -718,7 +718,7 @@ export const FOOD_DB = [
   { cat:"술·안주", key:"사케", aliases:["사케","정종"], unit:"count", baseQty:1, protein:0.5, carbs:9, sugar:3, fat:0, kcal:200, gramsPerServing:180 },
   { cat:"술·안주", key:"고량주", aliases:["고량주","빼갈"], unit:"count", baseQty:1, protein:0, carbs:0, sugar:0, fat:0, kcal:230, gramsPerServing:100 },
   { cat:"술·안주", key:"칵테일", aliases:["칵테일","모히토"], unit:"count", baseQty:1, protein:0, carbs:20, sugar:18, fat:0, kcal:200, gramsPerServing:250 },
-  { cat:"술·안주", key:"과일소주", aliases:["과일소주","순하리"], unit:"count", baseQty:1, protein:0, carbs:20, sugar:18, fat:0, kcal:250, gramsPerServing:360 },
+  { cat:"술·안주", key:"과일소주", aliases:["과일소주","순하리"], unit:"count", baseQty:1, protein:0, carbs:30, sugar:28, fat:0, kcal:370, gramsPerServing:360 },
   { cat:"술·안주", key:"논알콜맥주", aliases:["논알콜맥주","무알콜맥주"], unit:"count", baseQty:1, protein:0.8, carbs:12, sugar:6, fat:0, kcal:60, gramsPerServing:350 },
   { cat:"술·안주", key:"쥐포", aliases:["쥐포"], unit:"count", baseQty:1, protein:15, carbs:12, sugar:6, fat:1.5, kcal:125, gramsPerServing:35 },
   { cat:"술·안주", key:"먹태땅콩", aliases:["먹태땅콩","땅콩"], unit:"count", baseQty:1, protein:8, carbs:6, sugar:2, fat:14, kcal:175, gramsPerServing:30 },
@@ -746,9 +746,9 @@ export const FOOD_DB = [
   { cat:"디저트", key:"젤라또", aliases:["젤라또","아이스크림컵"], unit:"count", baseQty:1, protein:4, carbs:30, sugar:26, fat:10, kcal:230 },
   { cat:"디저트", key:"에그타르트", aliases:["에그타르트"], unit:"count", baseQty:1, gramsPerServing:60, protein:4, carbs:24, sugar:12, fat:12, kcal:220 },
   { cat:"디저트", key:"푸딩", aliases:["푸딩"], unit:"count", baseQty:1, protein:4, carbs:25, sugar:22, fat:6, kcal:170 },
-  { cat:"디저트", key:"떡", aliases:["떡","백설기","시루떡"], unit:"count", baseQty:1, protein:3, carbs:45, sugar:12, fat:1, kcal:200 },
-  { cat:"디저트", key:"꿀떡", aliases:["꿀떡"], unit:"count", baseQty:1, protein:2, carbs:40, sugar:18, fat:2, kcal:190 },
-  { cat:"디저트", key:"인절미", aliases:["인절미"], unit:"count", baseQty:1, protein:4, carbs:42, sugar:10, fat:4, kcal:220 },
+  { cat:"디저트", key:"떡", aliases:["떡","백설기","시루떡"], unit:"count", baseQty:1, gramsPerServing:100, servingName:"1인분", protein:3, carbs:45, sugar:12, fat:1, kcal:200 },
+  { cat:"디저트", key:"꿀떡", aliases:["꿀떡"], unit:"count", baseQty:1, gramsPerServing:100, servingName:"1인분", protein:2, carbs:40, sugar:18, fat:2, kcal:190 },
+  { cat:"디저트", key:"인절미", aliases:["인절미"], unit:"count", baseQty:1, gramsPerServing:100, servingName:"1인분", protein:4, carbs:42, sugar:10, fat:4, kcal:220 },
   { cat:"디저트", key:"마들렌", aliases:["마들렌"], unit:"count", baseQty:1, protein:3, carbs:25, sugar:14, fat:10, kcal:210, gramsPerServing:50 },
   { cat:"디저트", key:"휘낭시에", aliases:["휘낭시에"], unit:"count", baseQty:1, protein:3, carbs:22, sugar:13, fat:12, kcal:210, gramsPerServing:45 },
   { cat:"디저트", key:"스콘", aliases:["스콘"], unit:"count", baseQty:1, protein:6, carbs:40, sugar:10, fat:14, kcal:320, gramsPerServing:80 },
@@ -1287,24 +1287,46 @@ const SERVING_BY_CAT = {
   "반찬·야채": "1인분 기준",
   "국·탕": "1인분 기준",
   "면류": "1인분 기준",
-  "고기·구이": "1인분(150g) 기준",
+  "고기·구이": "1인분 기준",
   "과일": "1회분 기준",
-  "소스·양념": "1큰술(≈동전크기) 기준",
+  "소스·양념": "1큰술 기준",
   "디저트": "1개 기준",
-  "술·안주": "1잔/1인분 기준",
+  "술·안주": "1인분 기준",
 };
+// 음식별 세는 단위 — 카테고리 기본값(1개/1인분)이 어색한 것만
+const SERVING_NAME = {
+  "식빵":"1장", "통밀빵":"1장", "바게트":"1조각", "상추":"1장", "깻잎":"1장", "김":"1봉",
+  "김밥":"1줄", "참치김밥":"1줄", "치즈김밥":"1줄", "편의점 김밥":"1줄",
+  "양꼬치":"1꼬치", "닭꼬치":"1꼬치", "소고기꼬치":"1꼬치", "떡꼬치":"1꼬치", "소시지꼬치":"1꼬치", "어묵":"1꼬치",
+  "치킨너겟":"1조각", "만두":"1개", "튀김":"1개", "견과류믹스":"1봉",
+  "바나나":"1개", "사과":"1개", "아보카도":"1개",
+  "소주":"1잔", "위스키":"1샷", "맥주":"1캔", "콜라":"1캔", "제로콜라":"1캔", "사이다":"1캔", "제로사이다":"1캔",
+  "에너지드링크":"1캔", "제로에너지드링크":"1캔", "과일소주":"1병", "청하":"1병",
+};
+// 마시는 것 — ml로 표기
+const DRINK_RE = /콜라|사이다|주스|우유|음료|맥주|소주|막걸리|와인|하이볼|위스키|청하|사케|고량주|칵테일|에이드|라떼|드링크|쉐이크|두유|콤부차|스무디|보리차|탄산수|식혜|수정과|코코넛워터|아메리카노|에스프레소|콜드브루|카푸치노|마끼아또|핫초코|(차|티)$/;
+export function isDrinkEntry(entry) {
+  if (!entry) return false;
+  if (entry.cat === "음료" || entry.cat === "카페" || entry.liquidMl > 0) return true;
+  if (entry.cat === "소스·양념") return false;
+  return entry.unit !== "gram" && DRINK_RE.test(entry.key || "");
+}
 export function servingLabel(entry) {
-  const g = gramsPerServing(entry);
   if (entry.unit === "gram") return `${entry.baseQty}g 기준`;
-  if (entry.cat === "소스·양념") return "1큰술(≈15g) 기준";
-  const base = (entry.custom ? "1인분 기준" : (SERVING_BY_CAT[entry.cat] || "1인분 기준"));
-  const isDrink = ["음료","카페"].includes(entry.cat) || entry.liquidMl>0;
-  // 직접 지정한 값(gramsPerServing/liquidMl)은 근사(≈) 없이 정확한 값으로 표기
-  const exact = isDrink ? !!entry.liquidMl : !!entry.gramsPerServing;
-  const tilde = exact ? "" : "≈";
-  const amount = isDrink ? `${tilde}${entry.liquidMl||g}ml` : `${tilde}${g}g`;
-  // "1인분 기준" → "1인분(≈350g) 기준", "1잔 기준" → "1잔(≈355ml) 기준"
-  return base.replace(/(1[^\s(]*)(\s*기준)/, `$1(${amount})$2`);
+  const g = gramsPerServing(entry);
+  const drink = isDrinkEntry(entry);
+  let unitWord;
+  if (entry.servingName) unitWord = entry.servingName;
+  else if (SERVING_NAME[entry.key]) unitWord = SERVING_NAME[entry.key];
+  else if (entry.custom) unitWord = "1인분";
+  else if (entry.cat === "소스·양념") unitWord = g < 10 ? "1작은술" : "1큰술";
+  else if (entry.cat === "술·안주") unitWord = drink ? "1잔" : "1인분";
+  else if (drink && entry.cat !== "편의점") unitWord = "1잔";
+  else unitWord = (SERVING_BY_CAT[entry.cat] || "1인분 기준").replace(/\s*기준$/, "").replace(/\(.*\)$/, "");
+  // 직접 정한 값은 정확히, 카테고리 평균이면 ≈
+  const exact = drink ? !!(entry.liquidMl || entry.gramsPerServing) : !!entry.gramsPerServing;
+  const amount = drink ? `${entry.liquidMl || g}ml` : `${g}g`;
+  return `${unitWord}(${exact ? "" : "≈"}${amount}) 기준`;
 }
 
 // 목록에 표시할 카테고리명 (예전 "내 음식" 저장분은 "기타"로)
