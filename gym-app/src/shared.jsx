@@ -527,19 +527,61 @@ export const burnedKcal = (entry, weight) => {
 
 // 목표별 권장 탄단지 비율 (칼로리 기준 %)
 
+// 목표별 권장치 — 단백질·지방은 체중 1kg당 g, 칼로리는 유지 칼로리 대비 잉여/적자(kcal),
+// 체중 변화는 주당 체중 대비 %. 탄수화물은 남는 칼로리로 채운다.
+// (단백질 1.6~2.2g/kg·감량기 2.2g/kg 이상, 지방은 총열량 20% 이상 — 근력운동 영양 가이드라인의 일반적인 범위)
+// carb/protein/fat(%)는 체중·유지 칼로리를 아직 모를 때만 쓰는 예비 비율이다.
 export const MACRO_GOALS = {
-  lean:  { key:"lean",  label:"린매스업", desc:"근육 위주로 천천히", carb:45, protein:30, fat:25, color:"#B6E34B" },
-  bulk:  { key:"bulk",  label:"벌크업",   desc:"체중 증량 우선",     carb:50, protein:25, fat:25, color:"#FF8C42" },
-  cut:   { key:"cut",   label:"다이어트", desc:"체지방 감량",        carb:35, protein:40, fat:25, color:"#35C4D8" },
+  lean:   { key:"lean",   label:"린매스업", desc:"근육 위주로 천천히", color:"#B6E34B",
+            proteinKg:[1.8, 2.2], fatKg:0.9, surplus:[150, 300],  surplusDefault:200,  rate:{ lo:0.10, hi:0.30 },
+            carb:45, protein:30, fat:25 },
+  bulk:   { key:"bulk",   label:"벌크업",   desc:"체중 증량 우선",     color:"#FF8C42",
+            proteinKg:[1.6, 2.0], fatKg:1.0, surplus:[300, 500],  surplusDefault:400,  rate:{ lo:0.30, hi:0.70 },
+            carb:50, protein:25, fat:25 },
+  recomp: { key:"recomp", label:"리컴프",   desc:"체중 유지·근육↑지방↓", color:"#B58CFF",
+            proteinKg:[2.0, 2.4], fatKg:0.9, surplus:[-100, 100], surplusDefault:0,    rate:{ lo:-0.15, hi:0.15 },
+            carb:40, protein:35, fat:25 },
+  cut:    { key:"cut",    label:"다이어트", desc:"체지방 감량",        color:"#35C4D8",
+            proteinKg:[2.2, 2.6], fatKg:0.7, surplus:[-600, -300], surplusDefault:-400, rate:{ lo:-1.00, hi:-0.40 },
+            carb:35, protein:40, fat:25 },
 };
+export const goalOf = (key) => MACRO_GOALS[key] || MACRO_GOALS.lean;
+
+// 목표·체중·유지 칼로리로 하루 목표를 g 단위로 낸다. 탄단지 비율(%)도 여기서 나온 값을 쓴다.
+//   단백질: 체중 × 목표 g/kg (범위 가운데값)
+//   지방:   체중 × 목표 g/kg, 단 총열량의 20%보다 적지 않게
+//   탄수:   남은 칼로리
+//   당류:   총열량의 10% 이하 (상한)
+export const goalPlan = (goalKey, tdee, surplus, weight) => {
+  const g = goalOf(goalKey);
+  const w = num(weight);
+  if (!tdee || !w) return null;
+  const kcal = Math.round(tdee + num(surplus));
+  const proteinLow = Math.round(w * g.proteinKg[0]), proteinHigh = Math.round(w * g.proteinKg[1]);
+  const protein = Math.round((proteinLow + proteinHigh) / 2);
+  const fat = Math.round(Math.max(w * g.fatKg, kcal * 0.20 / 9));
+  const carb = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
+  const sugar = Math.round(kcal * 0.10 / 4);
+  const tot = protein * 4 + fat * 9 + carb * 4 || 1;
+  const pct = { protein: Math.round(protein * 4 / tot * 100), fat: Math.round(fat * 9 / tot * 100) };
+  pct.carb = 100 - pct.protein - pct.fat;
+  return { goal: g, kcal, protein, proteinLow, proteinHigh, fat, carb, sugar, pct,
+           weekLo: Math.round(w * g.rate.lo) / 100, weekHi: Math.round(w * g.rate.hi) / 100 };
+};
+export const fmtSurplusRange = (g) => g.surplus.map((v)=> (v>0?"+":v<0?"−":"") + Math.abs(v)).join(" ~ ");
 
 // ===== 체성분 분석 (전부 로컬 공식 — API 불필요) =====
 
 export const rd1 = (v)=> Math.round(num(v)*10)/10;
 // 측정 한 건에서 체지방량·제지방량 계산
 
-export const macroTargets = (tdee, surplus, weight, proteinG) => {
+// 하루 탄수·지방·당류 목표 (g). 목표를 넘기면 그 목표의 g/kg 기준으로 계산한다.
+export const macroTargets = (tdee, surplus, weight, proteinG, goalKey) => {
   if (!tdee || !weight) return null;
+  if (goalKey) {
+    const p = goalPlan(goalKey, tdee, surplus, weight);
+    if (p) return { carb: p.carb, sugar: p.sugar, fat: p.fat, protein: p.protein, kcal: p.kcal, pct: p.pct };
+  }
   const cal = tdee + num(surplus);
   const pCal = (proteinG || weight * 2) * 4;
   const fCal = cal * 0.25;
