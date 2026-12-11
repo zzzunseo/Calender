@@ -10,6 +10,8 @@ export const FOOD_DB = [
   { cat:"기본재료", key:"닭다리살", aliases:["닭다리살","닭다리"], unit:"gram", baseQty:100, protein:19, carbs:0, sugar:0, fat:11, kcal:180 },
   { cat:"기본재료", key:"소고기 등심", aliases:["소고기 등심","소고기등심","등심"], unit:"gram", baseQty:100, protein:26, carbs:0, sugar:0, fat:18, kcal:260 },
   { cat:"기본재료", key:"돼지고기 삼겹살", aliases:["삼겹살"], unit:"gram", baseQty:100, protein:17, carbs:0, sugar:0, fat:30, kcal:330 },
+  // 굽기 전 무게로 재고, 구우면서 나온 기름은 따라 버리는 경우. 생 삼겹살(100g당 지방 약 30g) 중 약 35%가 녹아 빠진다고 보고 어림잡은 값.
+  { cat:"기본재료", key:"삼겹살 구이 (굽기 전 g·기름 제거)", aliases:["삼겹살 기름제거","삼겹살 기름뺀","삼겹살 기름 뺀","삼겹살 기름빼고"], unit:"gram", baseQty:100, protein:16.5, carbs:0, sugar:0, fat:19, kcal:237 },
   { cat:"기본재료", key:"돼지고기 목살", aliases:["목살"], unit:"gram", baseQty:100, protein:19, carbs:0, sugar:0, fat:22, kcal:270 },
   { cat:"기본재료", key:"연어", aliases:["연어"], unit:"gram", baseQty:100, protein:20, carbs:0, sugar:0, fat:13, kcal:200 },
   { cat:"기본재료", key:"흰살생선", aliases:["흰살생선","대구","동태"], unit:"gram", baseQty:100, protein:18, carbs:0, sugar:0, fat:1, kcal:85 },
@@ -564,9 +566,9 @@ export const FOOD_DB = [
   { cat:"반찬·야채", key:"계란말이", aliases:["계란말이","달걀말이"], unit:"count", baseQty:1, protein:12, carbs:3, sugar:1, fat:12, kcal:170 },
   { cat:"반찬·야채", key:"콩나물무침", aliases:["콩나물","콩나물무침"], unit:"count", baseQty:1, protein:3, carbs:5, sugar:1, fat:3, kcal:60 },
   { cat:"반찬·야채", key:"시금치나물", aliases:["시금치","시금치나물"], unit:"count", baseQty:1, protein:3, carbs:4, sugar:1, fat:3, kcal:55 },
-  { cat:"반찬·야채", key:"멸치볶음", aliases:["멸치볶음","멸치"], unit:"count", baseQty:1, protein:9, carbs:8, sugar:5, fat:5, kcal:120 },
+  { cat:"반찬·야채", key:"멸치볶음", aliases:["멸치볶음","멸치"], unit:"count", baseQty:1, gramsPerServing:40, protein:9, carbs:8, sugar:5, fat:5, kcal:120 },
   { cat:"반찬·야채", key:"어묵볶음", aliases:["어묵볶음"], unit:"count", baseQty:1, protein:7, carbs:12, sugar:4, fat:6, kcal:130 },
-  { cat:"반찬·야채", key:"진미채무침", aliases:["진미채","진미채무침","오징어채"], unit:"count", baseQty:1, protein:10, carbs:12, sugar:8, fat:5, kcal:140 },
+  { cat:"반찬·야채", key:"진미채무침", aliases:["진미채","진미채무침","오징어채"], unit:"count", baseQty:1, gramsPerServing:50, protein:10, carbs:12, sugar:8, fat:5, kcal:140 },
   { cat:"반찬·야채", key:"김치", aliases:["김치","배추김치"], unit:"count", baseQty:1, protein:1, carbs:4, sugar:2, fat:0.3, kcal:25 },
   { cat:"반찬·야채", key:"깍두기", aliases:["깍두기"], unit:"count", baseQty:1, protein:1, carbs:5, sugar:3, fat:0.2, kcal:30 },
   { cat:"반찬·야채", key:"오이무침", aliases:["오이무침","오이"], unit:"count", baseQty:1, protein:1, carbs:5, sugar:3, fat:2, kcal:45 },
@@ -579,7 +581,7 @@ export const FOOD_DB = [
   { cat:"반찬·야채", key:"연근조림", aliases:["연근조림","연근"], unit:"count", baseQty:1, protein:2, carbs:20, sugar:9, fat:2, kcal:110 },
   { cat:"반찬·야채", key:"우엉조림", aliases:["우엉조림","우엉"], unit:"count", baseQty:1, protein:2, carbs:18, sugar:8, fat:2, kcal:100 },
   { cat:"반찬·야채", key:"메추리알장조림", aliases:["메추리알장조림","메추리알"], unit:"count", baseQty:1, protein:12, carbs:5, sugar:3, fat:9, kcal:150 },
-  { cat:"반찬·야채", key:"김", aliases:["조미김","김"], unit:"count", baseQty:1, protein:1, carbs:1, sugar:0, fat:1, kcal:20 },
+  { cat:"반찬·야채", key:"김", aliases:["조미김","김"], unit:"count", baseQty:1, gramsPerServing:4, protein:1, carbs:1, sugar:0, fat:1, kcal:20 },
   { cat:"반찬·야채", key:"나물비빔", aliases:["나물","나물반찬"], unit:"count", baseQty:1, protein:2, carbs:5, sugar:1, fat:3, kcal:55 },
   { cat:"반찬·야채", key:"브로콜리무침", aliases:["브로콜리무침"], unit:"count", baseQty:1, protein:3, carbs:6, sugar:2, fat:3, kcal:60 },
   { cat:"반찬·야채", key:"양배추찜", aliases:["양배추찜","양배추"], unit:"count", baseQty:1, protein:2, carbs:8, sugar:5, fat:0.3, kcal:45 },
@@ -661,7 +663,7 @@ export const FOOD_DB = [
   { cat:"국·탕", key:"떡만둣국", aliases:["떡만둣국","만둣국"], unit:"count", baseQty:1, protein:16, carbs:82, sugar:3, fat:12, kcal:520, gramsPerServing:700 },
   { cat:"국·탕", key:"김치콩나물국", aliases:["김치국","콩나물해장국"], unit:"count", baseQty:1, protein:6, carbs:10, sugar:2, fat:3, kcal:90 },
   { cat:"국·탕", key:"된장국", aliases:["된장국"], unit:"count", baseQty:1, protein:8, carbs:10, sugar:3, fat:5, kcal:110 },
-  { cat:"국·탕", key:"미소된장국", aliases:["미소국","미소된장국"], unit:"count", baseQty:1, protein:5, carbs:6, sugar:2, fat:2, kcal:60 },
+  { cat:"국·탕", key:"미소된장국", aliases:["미소국","미소된장국"], unit:"count", baseQty:1, gramsPerServing:200, protein:5, carbs:6, sugar:2, fat:2, kcal:60 },
   { cat:"국·탕", key:"어묵탕", aliases:["어묵탕","오뎅탕"], unit:"count", baseQty:1, protein:14, carbs:20, sugar:4, fat:6, kcal:200 },
   { cat:"국·탕", key:"매운탕", aliases:["매운탕","생선매운탕"], unit:"count", baseQty:1, protein:28, carbs:15, sugar:3, fat:10, kcal:280 },
   { cat:"국·탕", key:"동태탕", aliases:["동태탕","동태찌개"], unit:"count", baseQty:1, protein:26, carbs:12, sugar:2, fat:6, kcal:220 },
@@ -962,14 +964,14 @@ export const CONTAINER_GUIDE = [
 ];
 // 카테고리별로 "보통 1인분이 이 정도" — 새 음식 등록할 때 감을 잡는 용도
 export const CAT_PORTION_HINT = {
-  "한식":"백반 한 그릇 ≈ 350g", "국·탕":"국그릇 하나 ≈ 450g", "면류":"라면·국수 1인분 ≈ 500g",
+  "한식":"백반 한 그릇 ≈ 350g", "국·탕":"국그릇 하나 ≈ 420g (찌개·탕은 뚝배기 ≈ 500g)", "면류":"라면·국수 1인분 ≈ 500g",
   "분식":"떡볶이 1인분 ≈ 300g", "중식":"짜장면 한 그릇 ≈ 350g", "일식":"덮밥 하나 ≈ 350g",
   "샐러드·건강식":"샐러드볼 하나 ≈ 250g", "고기·구이":"손바닥 크기 ≈ 100~150g",
   "치킨":"한 마리 ≈ 950g (한 조각 ≈ 90g)", "버거":"단품 하나 ≈ 230g", "피자":"한 조각 ≈ 120g",
   "빵류":"식빵 1장 ≈ 35g, 크루아상 ≈ 60g", "편의점":"도시락 하나 ≈ 400g, 삼각김밥 ≈ 100g",
   "카페":"톨 사이즈 ≈ 355ml", "음료":"캔 250ml, 페트 500ml",
   "간식":"과자 한 봉 ≈ 60g", "디저트":"조각케이크 ≈ 100g",
-  "반찬·야채":"작은 종지 하나 ≈ 80g", "과일":"사과 1개 ≈ 200g, 바나나 1개 ≈ 120g",
+  "반찬·야채":"반찬 소접시 하나 ≈ 80g (잎채소는 두 손 가득 ≈ 70g)", "과일":"사과 1개 ≈ 200g, 바나나 1개 ≈ 120g",
   "유제품·보충제":"우유 1팩 200ml, 프로틴 1스쿱 ≈ 30g",
   "기본재료":"조리 전 100g 기준", "소스·양념":"1큰술 ≈ 15g",
 };
@@ -977,6 +979,14 @@ export const CAT_PORTION_HINT = {
 export function portionHint(grams, cat, entry) {
   const g = Number(grams) || 0;
   if (g <= 0) return null;
+
+  // 국·찌개·탕은 어느 카테고리에 있든 "밥공기"가 아니라 국그릇으로 가늠한다.
+  // (밥공기 210g 기준으로 말하면 미역국 450g이 '밥 2.1공기'로 들려서 감이 안 온다)
+  const key = entry && entry.key ? String(entry.key) : "";
+  if (cat === "국·탕" || /(국|탕|찌개|전골|국밥|스프|수프)$/.test(key)) {
+    const bowls = g / 420;
+    return bowls < 0.8 ? `국그릇 절반 정도` : `국그릇 약 ${bowls.toFixed(1)}그릇`;
+  }
 
   // 기본재료에는 닭가슴살 같은 육류와 양배추 같은 채소가 섞여 있다.
   // 둘 다 "손바닥 크기"로 안내하면 채소 쪽이 터무니없이 작아 보인다
@@ -1011,7 +1021,25 @@ export function portionHint(grams, cat, entry) {
     return `두 손 오므린 정도 (${g}g)`;
   }
   if (cat === "반찬·야채") {
-    return `작은 종지 약 ${(g/80).toFixed(1)}개`;
+    // 반찬·야채 안에는 잎채소(양상추), 낱개 쌈채소(상추·깻잎), 김, 생선구이, 무침이 섞여 있다.
+    // 전부 "작은 종지"로 말하면 양상추 100g이 종지 1.3개로 나온다. 모양별로 갈라서 말한다.
+    if (key === "상추" || key === "깻잎") {
+      const per = Number(entry && entry.gramsPerServing) || 10;
+      return `잎 약 ${Math.max(1, Math.round(g/per))}장`;
+    }
+    if (key === "김") return `도시락김 약 ${Math.max(1, Math.round(g/4))}봉`;
+    if (key.startsWith("오이(생)")) return `오이 약 ${(g/200).toFixed(1)}개 (1개 ≈ 200g)`;
+    const per100 = entry && entry.kcal != null
+      ? Number(entry.kcal) / (gramsPerServing(entry) / 100) : null;
+    if (entry && entry.unit === "gram" && per100 != null && per100 < 40) {
+      return `두 손 가득 약 ${(g/70).toFixed(1)}번 (잎채소 기준)`;
+    }
+    if (/구이|부침|전$|동그랑땡/.test(key)) {
+      const palms = g/100;
+      return palms < 0.8 ? `손바닥 절반 정도` : `손바닥 약 ${palms.toFixed(1)}개 크기`;
+    }
+    if (g < 25) return `밥숟가락 약 ${Math.max(1, Math.round(g/15))}큰술`;
+    return `반찬 소접시 약 ${(g/80).toFixed(1)}접시`;
   }
   // 그 외는 가장 가까운 기준으로
   if (g < 20) return `밥숟가락 약 ${Math.max(1, Math.round(g/15))}큰술`;
