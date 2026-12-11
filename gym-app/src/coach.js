@@ -10,14 +10,16 @@ const KCAL_PER_KG = 7700;
 
 // 목표별 권장 주간 체중 변화 (체중 대비 %)
 // 린매스업은 지방 증가를 억제하려고 좁게, 벌크업은 넉넉하게, 감량은 근손실을 피하는 선까지.
-export const RATE_BANDS = {
-  lean: { lo: 0.10, hi: 0.30, text: "체중의 0.1~0.3%" },
-  bulk: { lo: 0.30, hi: 0.70, text: "체중의 0.3~0.7%" },
-  cut:  { lo: -1.00, hi: -0.40, text: "체중의 -0.4~-1.0%" },
-};
+// 값은 몸 탭 목표 설정(MACRO_GOALS)과 같은 곳에서 읽는다 — 두 군데 따로 두면 기준이 어긋난다.
+const fmtPct = (v) => `${v > 0 ? "" : ""}${v}`;
+export const RATE_BANDS = Object.fromEntries(Object.values(MACRO_GOALS).map((g) => [g.key, {
+  lo: g.rate.lo, hi: g.rate.hi,
+  text: g.rate.lo < 0 && g.rate.hi < 0 ? `체중의 ${fmtPct(g.rate.hi)}~${fmtPct(g.rate.lo)}%`
+      : `체중의 ${fmtPct(g.rate.lo)}~${fmtPct(g.rate.hi)}%`,
+}]));
 
 // 목표별 권장 단백질 (체중 1kg당 g)
-const PROTEIN_BANDS = { lean: [1.6, 2.2], bulk: [1.6, 2.0], cut: [2.0, 2.4] };
+const PROTEIN_BANDS = Object.fromEntries(Object.values(MACRO_GOALS).map((g) => [g.key, g.proteinKg]));
 
 const round50 = (v) => Math.round(v / 50) * 50;
 const avgOf = (arr, sel) => (arr.length ? arr.reduce((s, x) => s + sel(x), 0) / arr.length : 0);
@@ -139,6 +141,8 @@ export function coachReport(data, { tdee, weight, target }) {
         level: Math.abs(deltaKcal) >= 250 ? "bad" : "warn",
         title: goalKey === "cut"
           ? (above ? (stalled ? "감량이 거의 멈췄어요" : "감량 속도가 느려요") : "감량이 너무 빨라요")
+          : goalKey === "recomp"
+          ? (above ? "체중이 늘고 있어요" : "체중이 줄고 있어요")
           : (above ? "증량이 너무 빨라요" : (stalled ? "체중이 거의 안 늘고 있어요" : "증량이 너무 느려요")),
         detail: `${fmt} — 권장은 ${band.text} (주 ${Math.round(loKg * 100) / 100}~${Math.round(hiKg * 100) / 100}kg)`,
         action: `하루 섭취를 ${deltaKcal > 0 ? "약 " : "약 "}${Math.abs(deltaKcal)}kcal ${deltaKcal > 0 ? "늘려" : "줄여"} 2주 더 보세요.`,
