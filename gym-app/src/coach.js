@@ -27,7 +27,7 @@ const avgOf = (arr, sel) => (arr.length ? arr.reduce((s, x) => s + sel(x), 0) / 
 // 최근 측정값들로 주간 체중 변화율을 낸다.
 // 하루하루 체중은 수분·식사로 크게 흔들려서 첫값·끝값만 비교하면 널뛴다.
 // 그래서 최소제곱 회귀로 추세선의 기울기를 쓴다.
-export function weightTrend(measurements, windowDays = 28) {
+export function weightTrend(measurements, windowDays = 56) {
   const asc = [...(measurements || [])].sort((a, b) => a.date.localeCompare(b.date));
   if (asc.length < 2) return null;
   const cutoff = new Date();
@@ -116,7 +116,7 @@ export function coachReport(data, { tdee, weight, target }) {
   if (!trend) {
     add({ key: "weight", pri: 1, icon: "⚖️", level: "info", title: "체중 측정이 필요해요",
       detail: "측정값이 2회 미만이라 방향을 판단할 수 없어요.",
-      action: "일주일에 2~3번, 아침 공복에 재서 몸 탭에 남겨주세요." });
+      action: "2주에 한 번, 같은 조건(아침 공복)에서 재서 몸 탭에 남겨주세요." });
   } else if (trend.tooShort) {
     add({ key: "weight", pri: 1, icon: "⚖️", level: "info", title: "측정 기간이 짧아요",
       detail: `측정이 ${trend.n}회뿐이고 기간도 ${Math.round(trend.spanDays)}일이라 추세가 흔들려요.`,
