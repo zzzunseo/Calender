@@ -320,7 +320,7 @@ export default function App() {
   const realSurplus = num(data.profile.surplus);
   const surplusNow = busyNow && busyNow.zeroSurplus ? Math.min(0, realSurplus) : realSurplus;
   const viewData = surplusNow !== realSurplus ? { ...data, profile:{ ...data.profile, surplus:surplusNow, surplusReal:realSurplus } } : data;
-  // 단백질 목표 — 몸 탭에서 고른 목표의 g/kg 범위 (린매스업 1.6~2.0, 다이어트 1.8~2.2 …)
+  // 단백질 목표 — 몸 탭에서 고른 목표의 g/kg 범위 (린매스업 1.6~2.0, 리컴프·다이어트 1.6~2.2 …)
   const proteinTarget = () => { const w=latestWeight(); if(!w) return null;
     const [lo,hi] = proteinRangeKg(data.profile);
     return { low:Math.round(w*lo), high:Math.round(w*hi) }; };
