@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, Fragment } from "react";
 import { searchAll, searchFmtDate } from "../search.js";
-import { TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, stepsToKcal, burnedKcal, MACRO_GOALS, MEASURE_INTERVAL, isStudying, rd1, macroTargets, planDate, QuickWorkoutBlock, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, GlassCard, useCountUp, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList, busyStatus, weekStreak, normalSessions, busyKcalCut, sessionKcal, busyUsage, mondayOf, addDaysKey, BUSY_MAX_WEEKS } from "../shared.jsx";
+import { TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, stepsToKcal, burnedKcal, MACRO_GOALS, MEASURE_INTERVAL, isStudying, rd1, macroTargets, planDate, QuickWorkoutBlock, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, GlassCard, useCountUp, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList, busyStatus, weekStreak, normalSessions, busyKcalCut, sessionKcal, busyUsage, mondayOf, addDaysKey, BUSY_MAX_WEEKS, proteinRangeKg } from "../shared.jsx";
 
 
 // ================= 오늘 탭 화면 구성 =================
@@ -266,7 +266,7 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
 
   const net = tdee!=null ? kcalIn - tdee - kcalOut : null; // + 잉여 / - 적자
   const surplus = num(data.profile.surplus);
-  const mt = macroTargets(tdee, surplus, weight, target?target.high:null, data.profile.macroGoal || "lean");
+  const mt = macroTargets(tdee, surplus, weight, target?target.high:null, data.profile.macroGoal || "lean", proteinRangeKg(data.profile));
 
   // 최근 7일 단백질
   const days = last7();
@@ -1048,7 +1048,7 @@ function BusyPanel({ data, mutate, weight }) {
   const cutTable = (
     <div style={{ fontSize:10.5, color:C.muted, marginTop:4 }}>
       평소 주 {ns.n}회{ns.from==="log" ? ` (최근 ${ns.weeks}주 기록)` : ns.from==="goal" ? " (주간 목표)" : " (기본값)"} 기준 · 웨이트 1회 ≈ {perSession}kcal
-      <br />하루 유지 칼로리: {[3,2,1].map((n)=>`주 ${n}회 −${busyKcalCut(ns.n, n, weight)}`).join(" · ")}
+      <br />하루 유지 칼로리: {[4,3,2,1].filter((n)=>n<ns.n).map((n)=>`주 ${n}회 −${busyKcalCut(ns.n, n, weight)}`).join(" · ")}
       <br />걸음 수·유산소는 기록하면 따로 더해져요.
     </div>
   );
@@ -1151,7 +1151,7 @@ function BusyPanel({ data, mutate, weight }) {
           {[
             ["시작", [["this",`이번 주 (${fmtMD(thisMon)}~)`],["next",`다음 주 (${fmtMD(addDaysKey(thisMon,7))}~)`]], startOpt, setStartOpt],
             ["기간", [[1,"1주"],[2,"2주"]], w, setWeeks],
-            ["목표", [[2,"주 2회"],[3,"주 3회"]], sessions, (v)=>{ setSessions(v); setCutEdit(null); }],
+            ["목표", [[2,"주 2회"],[3,"주 3회"],[4,"주 4회"]], sessions, (v)=>{ setSessions(v); setCutEdit(null); }],
             ["사유", BUSY_REASONS.map((r)=>[r,r]), reason, setReason],
           ].map(([label, opts, val, set])=>(
             <div key={label} style={{ display:"flex", alignItems:"center", gap:5, marginTop:7 }}>
