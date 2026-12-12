@@ -556,17 +556,32 @@ export const MACRO_GOALS = {
 };
 export const goalOf = (key) => MACRO_GOALS[key] || MACRO_GOALS.lean;
 
+// 단백질 범위 (g/kg) — 기본은 목표별 값, 몸 탭에서 직접 바꿀 수 있다.
+//   하한 1.2~2.0: 근성장 이득은 대략 1.6g/kg에서 평평해진다 (Morton 2018 메타분석)
+//   상한 ~2.2:    건강한 신장이면 더 먹어도 문제 보고는 없지만 추가 이득이 없어 앱에선 여기까지만
+export const PROTEIN_LO_MIN = 1.2, PROTEIN_LO_MAX = 2.0, PROTEIN_HI_MAX = 2.2;
+const _r1 = (v) => Math.round(v * 10) / 10;
+export const proteinRangeKg = (profile) => {
+  const def = goalOf(profile && profile.macroGoal).proteinKg;
+  const o = profile && profile.proteinKg;
+  if (!Array.isArray(o)) return def;
+  const lo = _r1(Math.min(PROTEIN_LO_MAX, Math.max(PROTEIN_LO_MIN, num(o[0]) || def[0])));
+  const hi = _r1(Math.min(PROTEIN_HI_MAX, Math.max(lo + 0.1, num(o[1]) || def[1])));
+  return [lo, hi];
+};
+
 // 목표·체중·유지 칼로리로 하루 목표를 g 단위로 낸다. 탄단지 비율(%)도 여기서 나온 값을 쓴다.
 //   단백질: 체중 × 목표 g/kg (범위 가운데값)
 //   지방:   체중 × 목표 g/kg, 단 총열량의 20%보다 적지 않게
 //   탄수:   남은 칼로리
 //   당류:   총열량의 10% 이하 (상한)
-export const goalPlan = (goalKey, tdee, surplus, weight) => {
+export const goalPlan = (goalKey, tdee, surplus, weight, pKg) => {
   const g = goalOf(goalKey);
+  const pk = pKg || g.proteinKg;
   const w = num(weight);
   if (!tdee || !w) return null;
   const kcal = Math.round(tdee + num(surplus));
-  const proteinLow = Math.round(w * g.proteinKg[0]), proteinHigh = Math.round(w * g.proteinKg[1]);
+  const proteinLow = Math.round(w * pk[0]), proteinHigh = Math.round(w * pk[1]);
   const protein = Math.round((proteinLow + proteinHigh) / 2);
   const fat = Math.round(Math.max(w * g.fatKg, kcal * 0.20 / 9));
   const carb = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
@@ -724,10 +739,10 @@ export const rd1 = (v)=> Math.round(num(v)*10)/10;
 // 측정 한 건에서 체지방량·제지방량 계산
 
 // 하루 탄수·지방·당류 목표 (g). 목표를 넘기면 그 목표의 g/kg 기준으로 계산한다.
-export const macroTargets = (tdee, surplus, weight, proteinG, goalKey) => {
+export const macroTargets = (tdee, surplus, weight, proteinG, goalKey, pKg) => {
   if (!tdee || !weight) return null;
   if (goalKey) {
-    const p = goalPlan(goalKey, tdee, surplus, weight);
+    const p = goalPlan(goalKey, tdee, surplus, weight, pKg);
     if (p) return { carb: p.carb, sugar: p.sugar, fat: p.fat, protein: p.protein, kcal: p.kcal, pct: p.pct };
   }
   const cal = tdee + num(surplus);
