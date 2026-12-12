@@ -800,6 +800,32 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
 // ================= 캘린더 =================
 // 히트맵 — 최근 26주 운동 강도를 잔디처럼. 1년치 패턴이 한 화면에 들어온다
 
+// 최근 7일 부위별 세트 균형 — 세트 수를 비교해 부족한 부위를 한두 줄로 알려준다.
+// 기록이 적을 땐 판단하기 이르므로 7일 합계 12세트 이상일 때만 경고한다.
+const partBalance = (schedule, days) => {
+  const by = {};
+  for (const kk of days) for (const [p, v] of Object.entries(schedule[kk]?.partSets || {})) by[p] = (by[p] || 0) + num(v);
+  const g = (...ps) => ps.reduce((a, p) => a + (by[p] || 0), 0);
+  const total = g(...Object.keys(by));
+  const chest = g("가슴", "가슴안쪽"), back = g("등");
+  const push = g("가슴", "가슴안쪽", "어깨", "삼두"), pull = g("등", "후면어깨", "이두");
+  const legs = g("하체", "둔근");
+  const warns = [];
+  if (total >= 12) {
+    let pairDone = false;
+    if (Math.max(chest, back) >= 6 && Math.min(chest, back) * 1.5 <= Math.max(chest, back)) {
+      warns.push(chest > back ? `가슴 ${chest}세트, 등 ${back}세트 → 등 부족` : `등 ${back}세트, 가슴 ${chest}세트 → 가슴 부족`);
+      pairDone = true;
+    }
+    if (!pairDone && Math.max(push, pull) >= 8 && Math.min(push, pull) * 1.5 <= Math.max(push, pull))
+      warns.push(push > pull ? `밀기 ${push}세트, 당기기 ${pull}세트 → 당기기(등·이두) 부족` : `당기기 ${pull}세트, 밀기 ${push}세트 → 밀기(가슴·어깨·삼두) 부족`);
+    if (legs / total < 0.2) warns.push(`하체 ${legs}세트 (전체의 ${Math.round(legs / total * 100)}%) → 하체 부족`);
+    if (g("어깨") >= 6 && !g("후면어깨")) warns.push(`어깨 ${g("어깨")}세트인데 후면어깨 0세트 → 후면어깨도 챙기기`);
+  }
+  const list = Object.entries(by).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  return { total, list, warns };
+};
+
 const deloadState = (schedule) => {
   const weeks = [];
   for (let w = 0; w < 10; w++) {
@@ -1038,6 +1064,33 @@ function RecoveryCard({ schedule, weekGoals, mutate, days, measurements }) {
           </div>
         )}
       </div>
+
+      {/* 최근 7일 부위별 균형 */}
+      {(()=>{
+        const pb = partBalance(schedule, days);
+        if (!pb.total) return null;
+        return (
+          <div style={{ marginTop:2 }}>
+            <div style={{ fontSize:12, fontWeight:700, marginBottom:6 }}>최근 7일 부위별 세트</div>
+            <div style={{ display:"flex", flexWrap:"wrap", gap:5 }}>
+              {pb.list.map(([p,v])=>(
+                <span key={p} style={{ fontSize:11, padding:"3px 8px", borderRadius:99, background:C.surface2, color:C.text }}>
+                  {p} <b>{v}</b>
+                </span>
+              ))}
+            </div>
+            {pb.warns.length>0 ? (
+              <div style={{ marginTop:7, display:"flex", flexDirection:"column", gap:4 }}>
+                {pb.warns.map((w)=>(
+                  <div key={w} style={{ fontSize:11.5, color:C.amber, fontWeight:700 }}>⚖️ {w}</div>
+                ))}
+              </div>
+            ) : pb.total>=12 ? (
+              <div style={{ fontSize:11, color:TYPES.legs.color, fontWeight:600, marginTop:6 }}>✓ 부위 균형 괜찮아요</div>
+            ) : null}
+          </div>
+        );
+      })()}
 
       <div style={{ height:1, background:C.line, margin:"12px 0" }} />
 
