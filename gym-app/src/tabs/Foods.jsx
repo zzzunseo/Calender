@@ -13,7 +13,7 @@ const MENU_PROMPT = `사용자는 린메스업(근육 늘리기) 중이라 단�
 입력:
 `;
 
-export default function Foods({ addFoodsToday, apiKey, customFoods, mutate, schedule, favorites, mealSets, target, tdee, surplus, addFavorite, removeFavorite, barcodes }) {
+export default function Foods({ addFoodsToday, apiKey, customFoods, mutate, schedule, favorites, mealSets, target, tdee, surplus, addFavorite, removeFavorite, barcodes, foodPrefs }) {
   const [mode, setMode] = useState("search");
   return (
     <div style={{ padding:"22px 18px 8px" }}>
@@ -31,7 +31,7 @@ export default function Foods({ addFoodsToday, apiKey, customFoods, mutate, sche
       </div>
 
       {mode==="search"
-        ? <FoodSearch addFoodsToday={addFoodsToday} customFoods={customFoods} mutate={mutate} schedule={schedule} favorites={favorites||[]} mealSets={mealSets||[]} target={target} tdee={tdee} surplus={surplus} addFavorite={addFavorite} removeFavorite={removeFavorite} barcodes={barcodes||{}} />
+        ? <FoodSearch addFoodsToday={addFoodsToday} customFoods={customFoods} mutate={mutate} schedule={schedule} favorites={favorites||[]} mealSets={mealSets||[]} target={target} tdee={tdee} surplus={surplus} addFavorite={addFavorite} removeFavorite={removeFavorite} barcodes={barcodes||{}} foodPrefs={foodPrefs||{}} />
         : <Dining addFoodsToday={addFoodsToday} apiKey={apiKey} customFoods={customFoods} embedded />}
     </div>
   );
@@ -165,7 +165,7 @@ function QuickPick({ favorites, recent, onAdd, onStar, onUnstar }) {
   );
 }
 
-function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, mealSets, target, tdee, surplus, addFavorite, removeFavorite, barcodes }) {
+function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, mealSets, target, tdee, surplus, addFavorite, removeFavorite, barcodes, foodPrefs }) {
   const [scanOpen, setScanOpen] = useState(false);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState(null);
@@ -257,7 +257,13 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
   const [qty, setQty] = useState({}); // 항목별 선택 수량 (기본 1인분)
   const [gramMode, setGramMode] = useState({}); // 항목별 g 직접입력값 (있으면 g 기준)
   const [partOf, setPartOf] = useState({});     // 치킨 항목별 부위 선택 (기본 전체)
-  const [drainOf, setDrainOf] = useState({});   // 고기 항목별 기름 제거 여부 (기본 그대로)
+  const [drainOf, setDrainOf] = useState({});   // 고기 항목별 기름 제거 여부 (이번 화면에서 고른 값)
+  // 기름 뺌 기억 — 그 고기를 마지막으로 넣을 때 고른 값이 다음 기본값이 된다
+  const savedDrain = (foodPrefs && foodPrefs.drain) || {};
+  const drainFor = (k) => drainOf[k] || savedDrain[k] || "raw";
+  // 모든 음식 설명 펼치기 (음식 탭 설정, 기기 간 동기화됨)
+  const expandAll = !!(foodPrefs && foodPrefs.expandAll);
+  const setExpandAll = (v) => mutate((prev)=>({ ...prev, foodPrefs:{ ...(prev.foodPrefs||{}), expandAll:v } }));
   const multOf = (e) => {
     const g = gramMode[e.key];
     if (g!=null && g!=="") { const gv=num(g); return gv>0 ? gv/gramsPerServing(e) : 1; }
@@ -266,7 +272,7 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
   const addToToday = (e0) => {
     // 치킨은 고른 부위로 값을 보정한 뒤 수량을 곱한다
     const pk = partOf[e0.key] || "all";
-    const dk = drainOf[e0.key] || "raw";
+    const dk = drainFor(e0.key);
     const e = applyDrain(applyChickenPart(e0, pk), dk);
     const partLabel = ((isChicken(e0) && pk!=="all")
       ? ` ${(CHICKEN_PARTS.find(x=>x.k===pk)||{}).label}` : "")
@@ -280,6 +286,11 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
     addFoodsToday([{ id:uid(), name: label,
       protein:r1(e.protein), carbs:r1(e.carbs), sugar:r1(e.sugar), fat:r1(e.fat), kcal:Math.round(e.kcal*mult),
       liquidMl: e.liquidMl ? (e.fixedLiquid ? e.liquidMl : Math.round(e.liquidMl*mult)) : 0 }]);
+    // 고른 기름 옵션을 기억해 둔다 (바뀌었을 때만 저장)
+    if (canDrain(e0) && savedDrain[e0.key] !== dk && !(dk==="raw" && !savedDrain[e0.key])) {
+      mutate((prev)=>({ ...prev, foodPrefs:{ ...(prev.foodPrefs||{}),
+        drain:{ ...((prev.foodPrefs||{}).drain||{}), [e0.key]:dk } } }));
+    }
     setAdded((a)=>({ ...a, [e0.key]:true }));
     setTimeout(()=>setAdded((a)=>({ ...a, [e0.key]:false })), 1500);
   };
@@ -519,7 +530,17 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
       {/* 결과 개수 + 정렬 */}
       {results.length>0 && (
         <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:12, marginBottom:2 }}>
-          <span style={{ fontSize:11.5, color:C.muted, fontWeight:700 }}>{results.length}개</span>
+          <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+            <span style={{ fontSize:11.5, color:C.muted, fontWeight:700 }}>{results.length}개</span>
+            {/* 모든 음식 설명을 펼쳐 볼지 — 끄면 한 줄 요약, 누른 것만 펼침 */}
+            <label style={{ display:"flex", alignItems:"center", gap:4, fontSize:10.5, color: expandAll?TYPES.legs.color:C.muted,
+              fontWeight:700, cursor:"pointer", padding:"3px 7px", borderRadius:7,
+              border:`1px solid ${expandAll?tint(TYPES.legs.color,0.5):C.line}` }}>
+              <input type="checkbox" checked={expandAll} onChange={(ev)=>setExpandAll(ev.target.checked)}
+                style={{ width:12, height:12, margin:0, accentColor:TYPES.legs.color }} />
+              모두 펼치기
+            </label>
+          </div>
           <div style={{ display:"flex", gap:5 }}>
             {[["default","기본"],["protein","단백질순"],["kcal","저칼로리순"]].map(([k,label])=>(
               <button key={k} onClick={()=>setSortBy(k)}
@@ -540,7 +561,7 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
       ) : results.slice(0, shown).map((e)=>{
         const rowKey = (e.custom?"c:":"")+e.key;
         // 검색 결과가 하나뿐이면 바로 펼쳐 둔다
-        const isOpen = openKey===rowKey || results.length===1 || editKey===e.key;
+        const isOpen = expandAll || openKey===rowKey || results.length===1 || editKey===e.key;
         return (
         <div key={rowKey} style={{ background:C.surface,
           border:`1px solid ${isOpen ? tint(TYPES.legs.color,0.5) : e.custom?tint(TYPES.legs.color,0.45):C.line}`,
@@ -650,7 +671,7 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
           {/* 기름 제거 — 굽기 전 생고기 g로 적고, 구우며 나온 기름을 따라 버린 경우.
               부위마다 항목을 따로 두지 않고 여기서 지방만 빼서 어림잡는다. */}
           {canDrain(e) && (()=>{
-            const dk = drainOf[e.key] || "raw";
+            const dk = drainFor(e.key);
             const adj = applyDrain(e, "drained");
             return (
               <div style={{ marginTop:10 }}>
@@ -689,7 +710,7 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
           {/* 이거 먹으면 오늘 목표가 어떻게 되는지 (3번) */}
           {(target || kcalGoal) && (()=>{
             const mult = multOf(e);
-            const ea = applyDrain(applyChickenPart(e, partOf[e.key]||"all"), drainOf[e.key]||"raw");
+            const ea = applyDrain(applyChickenPart(e, partOf[e.key]||"all"), drainFor(e.key));
             const addP = ea.protein * mult, addK = ea.kcal * mult;
             const pAfter = target ? Math.round((eaten.protein + addP) / target.low * 100) : null;
             const kAfter = kcalGoal ? Math.round((eaten.kcal + addK) / kcalGoal * 100) : null;
