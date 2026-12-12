@@ -3,7 +3,7 @@
 // "그래서 다음 주에 뭘 바꿔야 하는지"를 숫자로 뽑는다.
 // 전부 로컬 공식 계산이라 API 키가 없어도 동작한다.
 
-import { num, lastNDays, didWorkout, burnedKcal, PARTS, PART_GROUPS, MACRO_GOALS } from "./shared.jsx";
+import { num, lastNDays, didWorkout, burnedKcal, PARTS, PART_GROUPS, MACRO_GOALS, busyStatus } from "./shared.jsx";
 
 // 체지방 1kg ≈ 7700kcal. 주간 목표와 실제의 차이를 하루 섭취량으로 환산할 때 쓴다.
 const KCAL_PER_KG = 7700;
@@ -100,6 +100,9 @@ export function coachReport(data, { tdee, weight, target }) {
 
   const cur = scan(thisWeek);
   const prev = scan(prevWeek);
+  // 바쁜 주간 / 복귀 주간 — 운동을 일부러 줄인 기간이라 체중·볼륨 판정을 다르게 한다
+  const bs = busyStatus(data);
+  const busy = bs.active, back = bs.recovery;
   const trend = weightTrend(data.measurements);
 
   // 분석할 재료 자체가 없으면 조언 대신 무엇을 채워야 하는지 알려준다
@@ -121,6 +124,12 @@ export function coachReport(data, { tdee, weight, target }) {
     add({ key: "weight", pri: 1, icon: "⚖️", level: "info", title: "측정 기간이 짧아요",
       detail: `측정이 ${trend.n}회뿐이고 기간도 ${Math.round(trend.spanDays)}일이라 추세가 흔들려요.`,
       action: "최소 1~2주는 모여야 조정 폭을 계산할 수 있어요." });
+  } else if (busy || back) {
+    // 수면 부족·스트레스·식사 패턴 변화로 체중이 출렁이는 기간이라 섭취량 조정을 권하지 않는다
+    add({ key: "weight", pri: 1, icon: "⚖️", level: "info",
+      title: busy ? "바쁜 주간이라 체중 판정은 쉬어요" : "복귀 주간이라 체중 판정은 쉬어요",
+      detail: `최근 추세 주 ${trend.perWeek >= 0 ? "+" : ""}${Math.round(trend.perWeek * 100) / 100}kg — 이 기간엔 수분·수면 영향이 커서 흔들려요.`,
+      action: busy ? "기간이 끝나고 1주 뒤부터 다시 판정해요." : "다음 주부터 다시 판정해요." });
   } else if (w) {
     const pct = (trend.perWeek / w) * 100;
     const loKg = (band.lo / 100) * w, hiKg = (band.hi / 100) * w;
@@ -192,7 +201,13 @@ export function coachReport(data, { tdee, weight, target }) {
   }
 
   // ---------- 5. 운동 빈도 ----------
-  if (cur.workouts < 3) {
+  if (busy) {
+    const g = num(busy.sessions) || 2;
+    add({ key: "freq", pri: cur.workouts >= g ? 7 : 2, icon: "🛡️", level: cur.workouts >= g ? "good" : "warn",
+      title: cur.workouts >= g ? `바쁜 주간 목표 달성 (${cur.workouts}/${g}회)` : `바쁜 주간 목표까지 ${g - cur.workouts}회`,
+      detail: `최근 7일 ${cur.workouts}회 · 바쁜 주간 목표 주 ${g}회`,
+      action: cur.workouts >= g ? "" : "무게는 평소대로, 운동당 2~3세트면 충분해요." });
+  } else if (cur.workouts < 3) {
     add({ key: "freq", pri: 2, icon: "💪", level: cur.workouts <= 1 ? "bad" : "warn",
       title: "운동 횟수가 적었어요",
       detail: `이번 주 ${cur.workouts}회 (지난주 ${prev.workouts}회)`,
@@ -211,7 +226,7 @@ export function coachReport(data, { tdee, weight, target }) {
   });
   const neglected = PARTS.filter((p) => everTrained.has(p) && num(cur.setsByPart[p]) < 5)
     .sort((a, b) => num(cur.setsByPart[a]) - num(cur.setsByPart[b]));
-  if (neglected.length && cur.totalSets > 0) {
+  if (!busy && neglected.length && cur.totalSets > 0) {
     add({ key: "volume", pri: 4, icon: "🎯", level: neglected.length >= 3 ? "warn" : "info",
       title: `${neglected.slice(0, 3).join("·")} 볼륨이 낮아요`,
       detail: neglected.slice(0, 4).map((p) => `${p} ${num(cur.setsByPart[p])}세트`).join(" · "),
@@ -219,7 +234,11 @@ export function coachReport(data, { tdee, weight, target }) {
   }
 
   // 볼륨 급증 — 부상·정체의 흔한 원인이라 따로 본다
-  if (prev.totalSets >= 20 && cur.totalSets > prev.totalSets * 1.4) {
+  if (back) {
+    add({ key: "spike", pri: 3, icon: "↩️", level: "info", title: "복귀 주간이에요",
+      detail: `최근 7일 ${cur.totalSets}세트 (그 전 ${prev.totalSets}세트)`,
+      action: "평소 무게의 90%, 세트 2/3부터 — 다음 주에 평소대로 올리세요." });
+  } else if (!busy && prev.totalSets >= 20 && cur.totalSets > prev.totalSets * 1.4) {
     add({ key: "spike", pri: 3, icon: "⚠️", level: "warn", title: "볼륨이 갑자기 늘었어요",
       detail: `${prev.totalSets}세트 → ${cur.totalSets}세트 (+${Math.round((cur.totalSets / prev.totalSets - 1) * 100)}%)`,
       action: "회복이 따라가는지 보고, 다음 주는 비슷한 수준으로 유지해보세요." });
@@ -229,7 +248,7 @@ export function coachReport(data, { tdee, weight, target }) {
   const groupSum = {};
   PART_GROUPS.forEach((g) => { groupSum[g.key] = (g.parts || []).reduce((s, p) => s + num(cur.setsByPart[p]), 0); });
   const push = groupSum["밀기"] || 0, pull = groupSum["당기기"] || 0;
-  if (push + pull >= 12) {
+  if (!busy && push + pull >= 12) {
     const hi = Math.max(push, pull), lo = Math.min(push, pull);
     if (lo > 0 && hi / lo >= 1.6) {
       add({ key: "balance", pri: 4, icon: "⚖️", level: "warn", title: "밀기·당기기가 치우쳤어요",
