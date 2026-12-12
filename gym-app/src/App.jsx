@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from "react";
-import { C, tint, todayKey, uid, extraWater, num, emptyDay, normalize, migrateCreatine, computeTDEE, goalOf, UndoToast, QuickAdd, SaveBadge, TabBar } from "./shared.jsx";
+import { C, tint, todayKey, uid, extraWater, num, emptyDay, normalize, migrateCreatine, computeTDEE, busyStatus, goalOf, UndoToast, QuickAdd, SaveBadge, TabBar } from "./shared.jsx";
 import { loadCloudCfg, saveCloudCfg, clearCloudCfg, connect as cloudConnect, push as cloudPush, pull as cloudPull, summarizeData, fmtAgo } from "./cloud.js";
 
 // 탭 화면은 실제로 들어갈 때만 불러온다(코드 분할).
@@ -313,6 +313,13 @@ export default function App() {
   const removeFavorite = useCallback((id)=> mutate((prev)=>({ ...prev, favorites: prev.favorites.filter((f)=>f.id!==id) })), [mutate]);
 
   const latestWeight = () => data.measurements.length ? [...data.measurements].sort((a,b)=>b.date.localeCompare(a.date))[0].weight : null;
+  // 바쁜 주간: 유지 칼로리를 줄인 운동 횟수만큼 낮추고, 원하면 잉여 칼로리를 잠시 0으로 둔다.
+  // 저장된 값(profile)은 건드리지 않고 화면에 넘기는 값만 바꾼다 — 기간이 끝나면 자동으로 원래대로.
+  const busyNow = busyStatus(data).active;
+  const tdeeNow = () => { const t = computeTDEE(data.profile, latestWeight()); return t==null ? null : t - (busyNow ? num(busyNow.kcalCut) : 0); };
+  const realSurplus = num(data.profile.surplus);
+  const surplusNow = busyNow && busyNow.zeroSurplus ? Math.min(0, realSurplus) : realSurplus;
+  const viewData = surplusNow !== realSurplus ? { ...data, profile:{ ...data.profile, surplus:surplusNow, surplusReal:realSurplus } } : data;
   // 단백질 목표 — 몸 탭에서 고른 목표의 g/kg 범위 (린매스업 1.6~2.0, 다이어트 1.8~2.2 …)
   const proteinTarget = () => { const w=latestWeight(); if(!w) return null;
     const [lo,hi] = goalOf(data.profile.macroGoal).proteinKg;
@@ -328,11 +335,11 @@ export default function App() {
       <div key={tab} className="tab-content">
         {/* 탭 코드를 불러오는 동안 자리표시를 보여준다 */}
         <Suspense fallback={<TabFallback />}>
-          {tab==="today" && <Today data={data} updateDay={updateDay} addFoodsToday={addFoodsToday} target={proteinTarget()} tdee={computeTDEE(data.profile, latestWeight())} weight={latestWeight()} favProps={favProps} apiKey={data.profile.apiKey} customFoods={data.customFoods} mutate={mutate} goToTab={goToTab} />}
+          {tab==="today" && <Today data={viewData} updateDay={updateDay} addFoodsToday={addFoodsToday} target={proteinTarget()} tdee={tdeeNow()} weight={latestWeight()} favProps={favProps} apiKey={data.profile.apiKey} customFoods={data.customFoods} mutate={mutate} goToTab={goToTab} />}
           {tab==="calendar" && <Calendar data={data} persist={persist} updateDay={updateDay} favProps={favProps} apiKey={data.profile.apiKey} customFoods={data.customFoods} routines={data.routines} mutate={mutate} />}
-          {tab==="foods" && <Foods addFoodsToday={addFoodsToday} apiKey={data.profile.apiKey} customFoods={data.customFoods} mutate={mutate} schedule={data.schedule} favorites={data.favorites} mealSets={data.mealSets} target={proteinTarget()} tdee={computeTDEE(data.profile, latestWeight())} surplus={num(data.profile.surplus)} addFavorite={addFavorite} removeFavorite={removeFavorite} barcodes={data.barcodes} foodPrefs={data.foodPrefs||{}} />}
+          {tab==="foods" && <Foods addFoodsToday={addFoodsToday} apiKey={data.profile.apiKey} customFoods={data.customFoods} mutate={mutate} schedule={data.schedule} favorites={data.favorites} mealSets={data.mealSets} target={proteinTarget()} tdee={tdeeNow()} surplus={surplusNow} addFavorite={addFavorite} removeFavorite={removeFavorite} barcodes={data.barcodes} foodPrefs={data.foodPrefs||{}} />}
           {tab==="study" && <Study data={data} persist={persist} mutate={mutate} />}
-          {tab==="stats" && <Stats data={data} target={proteinTarget()} tdee={computeTDEE(data.profile, latestWeight())} weight={latestWeight()} mutate={mutate} />}
+          {tab==="stats" && <Stats data={viewData} target={proteinTarget()} tdee={tdeeNow()} weight={latestWeight()} mutate={mutate} />}
           {tab==="body" && <Body data={data} persist={persist} mutate={mutate} target={proteinTarget()} latestWeight={latestWeight()} tdee={computeTDEE(data.profile, latestWeight())} cloud={cloud} focus={tabFocus} onFocusDone={()=>setTabFocus(null)} />}
         </Suspense>
       </div>
