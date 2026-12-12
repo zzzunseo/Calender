@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { TYPES, STUDY_ACCENT, C, keyOf, todayKey, uid, tint, num, normalize, MACRO_GOALS, goalOf, goalPlan, fmtSurplusRange, formulaTDEE, adaptiveTDEE, MEASURE_INTERVAL, rd1, LineChart, Card, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip } from "../shared.jsx";
+import { TYPES, STUDY_ACCENT, C, keyOf, todayKey, uid, tint, num, normalize, MACRO_GOALS, goalOf, goalPlan, fmtSurplusRange, formulaTDEE, adaptiveTDEE, busyStatus, MEASURE_INTERVAL, rd1, LineChart, Card, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip } from "../shared.jsx";
 
 const ACTIVITY = [
   { k: 1.2,   label: "거의 없음" },
@@ -329,6 +329,15 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
       <div ref={(el)=>{ secRefs.current.profile = el; }} />
       <Card>
         <Row><span style={lbl}>프로필</span>{tdee!=null && <span style={{ fontSize:12, color:C.muted }}>유지 칼로리 ≈ {tdee}kcal</span>}</Row>
+        {(()=>{
+          const b = busyStatus(data).active;
+          if (!b || tdee==null) return null;
+          return (
+            <div style={{ fontSize:11, color:"#B892FF", fontWeight:700, marginTop:4 }}>
+              🛡️ 바쁜 주간 중 — 오늘 탭 목표는 {tdee - num(b.kcalCut)}kcal (−{b.kcalCut}){b.zeroSurplus && num(profile.surplus)>0 ? ", 잉여 잠시 0" : ""}
+            </div>
+          );
+        })()}
         {/* 실측 유지 칼로리 — 두 측정 사이 식단 기록과 체중 변화로 역산 */}
         {(()=>{
           const f = formulaTDEE(profile, latestWeight);
@@ -370,6 +379,11 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
                   ? `공식(${a.formulaTotal}kcal${a.avgOut?`, 운동 ${a.avgOut} 포함`:""})보다 ${Math.abs(a.diff)}kcal ${a.diff>0?"더 쓰고":"덜 쓰고"} 있어요`
                   : "공식 값과 거의 같아요 👍"}
               </div>
+              {a.busyDays > 0 && (
+                <div style={{ fontSize:10.5, color:"#B892FF", marginTop:3 }}>
+                  이 기간에 바쁜 주간 {a.busyDays}일이 포함돼 평소보다 낮게 나올 수 있어요.
+                </div>
+              )}
               {big && sugg !== adj && (
                 <button onClick={()=>setProfile({ tdeeAdjust:sugg })} style={{ marginTop:6, fontSize:11.5, fontWeight:800, padding:"6px 10px", borderRadius:8,
                   border:`1px solid ${tint(STUDY_ACCENT,0.5)}`, background:tint(STUDY_ACCENT,0.12), color:STUDY_ACCENT, cursor:"pointer" }}>
