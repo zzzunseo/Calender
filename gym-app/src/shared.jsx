@@ -548,16 +548,16 @@ export const MACRO_GOALS = {
             proteinKg:[1.6, 2.0], fatKg:1.0, surplus:[300, 500],  surplusDefault:400,  rate:{ lo:0.30, hi:0.70 },
             carb:50, protein:25, fat:25 },
   recomp: { key:"recomp", label:"리컴프",   desc:"체중 유지·근육↑지방↓", color:"#B58CFF",
-            proteinKg:[1.8, 2.2], fatKg:0.9, surplus:[-100, 100], surplusDefault:0,    rate:{ lo:-0.15, hi:0.15 },
+            proteinKg:[1.6, 2.2], fatKg:0.9, surplus:[-100, 100], surplusDefault:0,    rate:{ lo:-0.15, hi:0.15 },
             carb:40, protein:35, fat:25 },
   cut:    { key:"cut",    label:"다이어트", desc:"체지방 감량",        color:"#35C4D8",
-            proteinKg:[1.8, 2.2], fatKg:0.7, surplus:[-600, -300], surplusDefault:-400, rate:{ lo:-1.00, hi:-0.40 },
+            proteinKg:[1.6, 2.2], fatKg:0.7, surplus:[-600, -300], surplusDefault:-400, rate:{ lo:-1.00, hi:-0.40 },
             carb:35, protein:40, fat:25 },
 };
 export const goalOf = (key) => MACRO_GOALS[key] || MACRO_GOALS.lean;
 
 // 단백질 범위 (g/kg) — 목표별 기본값. 근성장 이득은 대략 1.6g/kg에서 평평해지고(Morton 2018),
-// 적자·유지 칼로리인 리컴프·다이어트는 근손실을 막으려고 1.8부터 잡는다.
+// 하한은 모든 목표 1.6. 적자·유지 칼로리인 리컴프·다이어트는 근손실 대비로 상한만 2.2까지 둔다.
 export const proteinRangeKg = (profile) => goalOf(profile && profile.macroGoal).proteinKg;
 
 // 목표·체중·유지 칼로리로 하루 목표를 g 단위로 낸다. 탄단지 비율(%)도 여기서 나온 값을 쓴다.
