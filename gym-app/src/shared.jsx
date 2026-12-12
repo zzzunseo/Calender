@@ -462,6 +462,7 @@ export const normalize = (d) => ({
   todayLayout: d.todayLayout || null,   // 오늘 탭 카드 순서·숨김 (사용자가 정한 값)
   barcodes: d.barcodes || {},        // 내 바코드 사전: { "8801234567890": {name,protein,carbs,sugar,fat,kcal,liquidMl,count,lastUsed} }
   foodPrefs: d.foodPrefs || {},      // 음식 탭 설정: { expandAll:bool, drain:{ 음식키:"raw"|"drained" } }
+  busyWeeks: d.busyWeeks || [],      // 바쁜 주간: [{id,start,end,reason,sessions,kcalCut,zeroSurplus}]
 });
 
 export const NUTRI_PROMPT = `아래는 사용자가 먹은 음식/보충제(프로틴 쉐이크 등) 설명이야.
@@ -602,10 +603,12 @@ export function adaptiveTDEE(data, formula) {
   const start = cands[0];
   const span = _dayDiff(start.date, end.date);
   const w = num(end.weight);
-  let logged = 0, inSum = 0, outSum = 0;
+  let logged = 0, inSum = 0, outSum = 0, busyDays = 0;
   for (let i = 0; i < span; i++) {
     const d = new Date(start.date + "T00:00:00"); d.setDate(d.getDate() + i);
-    const e = (data.schedule || {})[keyOf(d.getFullYear(), d.getMonth(), d.getDate())];
+    const dk = keyOf(d.getFullYear(), d.getMonth(), d.getDate());
+    if ((data.busyWeeks || []).some((p) => dk >= p.start && dk <= p.end)) busyDays++;
+    const e = (data.schedule || {})[dk];
     if (!e || !(e.foods && e.foods.length)) continue;
     logged++;
     inSum += e.foods.reduce((s, f) => s + num(f.kcal), 0);
@@ -619,7 +622,98 @@ export function adaptiveTDEE(data, formula) {
   const formulaTotal = formula != null ? Math.round(formula + avgOut) : null;
   const diff = formulaTotal != null ? real - formulaTotal : null;
   return { ok: true, real, formulaTotal, diff, span, logged, start, end, dW: Math.round(dW * 10) / 10,
-           avgIn: Math.round(avgIn), avgOut: Math.round(avgOut) };
+           avgIn: Math.round(avgIn), avgOut: Math.round(avgOut), busyDays };
+}
+
+// ===== 바쁜 주간 =====
+// 시험·과제 등으로 운동을 주 2~3회로 줄이는 기간. 면제가 아니라 '기준을 낮추는' 기간이다.
+//  - 기간은 월요일~일요일 단위(1주 또는 2주)로 맞춘다. 주간 연속 기록과 경계가 어긋나지 않게.
+//  - 한 번에 최대 2주, 한 학기(3~8월 / 9~2월)에 합계 4주까지.
+//  - 끝난 다음 7일은 '복귀 주간'.
+// 저장: data.busyWeeks = [{ id, start, end, reason, sessions, kcalCut, zeroSurplus }]
+export const BUSY_MAX_WEEKS = 2;
+export const BUSY_TERM_WEEKS = 4;
+const _kd = (k) => new Date(k + "T00:00:00");
+const _dk = (d) => keyOf(d.getFullYear(), d.getMonth(), d.getDate());
+export const addDaysKey = (k, n) => { const d = _kd(k); d.setDate(d.getDate() + n); return _dk(d); };
+export const mondayOf = (k) => { const d = _kd(k); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return _dk(d); };
+// 학기 구분: 3~8월 = 1학기(+여름), 9~2월 = 2학기(+겨울)
+export const termOf = (k) => { const [y, m] = k.split("-").map(Number); return m >= 3 && m <= 8 ? `${y}-1` : m >= 9 ? `${y}-2` : `${y - 1}-2`; };
+export const busyWeeksOf = (p) => Math.max(1, Math.ceil((_dayDiff(p.start, p.end) + 1) / 7));
+export const RECOVERY_DAYS = 7;
+
+export function busyStatus(data, k = todayKey()) {
+  const list = [...(data.busyWeeks || [])].filter((p) => p.start && p.end).sort((a, b) => a.start.localeCompare(b.start));
+  const active = list.find((p) => k >= p.start && k <= p.end) || null;
+  const upcoming = !active ? (list.find((p) => p.start > k) || null) : null;
+  const recovery = !active ? ([...list].reverse().find((p) => k > p.end && k <= addDaysKey(p.end, RECOVERY_DAYS)) || null) : null;
+  const term = termOf(k);
+  const usedWeeks = list.filter((p) => termOf(p.start) === term).reduce((a, p) => a + busyWeeksOf(p), 0);
+  return { active, upcoming, recovery, list, usedWeeks, leftWeeks: Math.max(0, BUSY_TERM_WEEKS - usedWeeks),
+           daysLeft: active ? _dayDiff(k, active.end) + 1 : null };
+}
+export const busyPeriodOn = (data, k) => (data.busyWeeks || []).find((p) => k >= p.start && k <= p.end) || null;
+
+// 평소 주당 운동 횟수 — 최근 8주(이번 주 제외) 중 바쁜/복귀 주간이 아니고 운동이 1회 이상 있던 주의 평균.
+// 기록이 2주 미만이면 주간 목표, 그것도 없으면 4회로 본다.
+export function normalSessions(data) {
+  const thisMon = mondayOf(todayKey());
+  const per = [];
+  for (let w = 1; w <= 8; w++) {
+    const mon = addDaysKey(thisMon, -7 * w), mid = addDaysKey(mon, 3);
+    const inBusy = (data.busyWeeks || []).some((p) => mid >= p.start && mid <= addDaysKey(p.end, RECOVERY_DAYS));
+    if (inBusy) continue;
+    let c = 0; for (let i = 0; i < 7; i++) if (didWorkout((data.schedule || {})[addDaysKey(mon, i)])) c++;
+    if (c > 0) per.push(c);
+  }
+  if (per.length >= 2) return { n: Math.round(per.reduce((a, b) => a + b, 0) / per.length * 10) / 10, from: "log", weeks: per.length };
+  return { n: num(data.weekGoals && data.weekGoals.workouts) || 4, from: num(data.weekGoals && data.weekGoals.workouts) ? "goal" : "default" };
+}
+
+// 웨이트 1회(약 1시간)가 쉬는 것보다 더 쓰는 열량 ≈ 체중 × 3.5kcal
+//   (웨이트 평균 약 4.5 MET − 휴식 1 MET = 3.5 MET × 1시간. 세트 사이 휴식이 길어서 생각보다 작다)
+// 줄인 횟수만큼 주간 소모가 줄고, 그걸 7일로 나눈 만큼 하루 유지 칼로리를 낮춘다.
+// 걸음 수·유산소는 기록하면 따로 더해지므로 여기선 웨이트만 본다.
+export const sessionKcal = (weight) => Math.round((num(weight) || 70) * 3.5);
+export const busyKcalCut = (normal, sessions, weight) =>
+  Math.max(0, Math.round((num(normal) - num(sessions)) * sessionKcal(weight) / 7 / 10) * 10);
+
+// 주간 연속 기록 — 월~일 한 주에 그 주 목표 횟수를 채우면 1주.
+// 바쁜 주간은 그 기간 목표(주 2~3회), 복귀 주간은 평소의 3/4. 이번 주는 이미 채웠을 때만 센다.
+export function weekGoalFor(data, mon) {
+  const base = num(data.weekGoals && data.weekGoals.workouts) || 3;
+  const mid = addDaysKey(mon, 3);
+  const list = data.busyWeeks || [];
+  const p = list.find((x) => mid >= x.start && mid <= x.end);
+  if (p) return { goal: num(p.sessions) || 2, kind: "busy" };
+  const r = list.find((x) => mid > x.end && mid <= addDaysKey(x.end, RECOVERY_DAYS));
+  if (r) return { goal: Math.max(1, Math.ceil(base * 0.75)), kind: "recovery" };
+  return { goal: base, kind: "normal" };
+}
+export function weekStreak(data) {
+  const thisMon = mondayOf(todayKey());
+  const count = (mon) => { let c = 0; for (let i = 0; i < 7; i++) if (didWorkout((data.schedule || {})[addDaysKey(mon, i)])) c++; return c; };
+  const cur = { done: count(thisMon), ...weekGoalFor(data, thisMon) };
+  cur.hit = cur.done >= cur.goal;
+  let streak = cur.hit ? 1 : 0;
+  for (let w = 1; w <= 104; w++) {
+    const mon = addDaysKey(thisMon, -7 * w);
+    if (count(mon) >= weekGoalFor(data, mon).goal) streak++; else break;
+  }
+  return { streak, cur };
+}
+
+// 바쁜 주간을 얼마나 자주 쓰는지 — 최근 8주(이번 주 포함) 기준.
+export function busyUsage(data) {
+  const thisMon = mondayOf(todayKey());
+  let busy = 0, total = 0;
+  for (let w = 0; w < 8; w++) {
+    const mon = addDaysKey(thisMon, -7 * w), mid = addDaysKey(mon, 3);
+    if ((data.busyWeeks || []).some((p) => mid >= p.start && mid <= p.end)) busy++;
+    for (let i = 0; i < 7; i++) { const kk = addDaysKey(mon, i); if (kk <= todayKey() && didWorkout((data.schedule || {})[kk])) total++; }
+  }
+  const weeksElapsed = 7 + ((_kd(todayKey()).getDay() + 6) % 7 + 1) / 7;
+  return { busy, avg: Math.round(total / weeksElapsed * 10) / 10 };
 }
 
 export const fmtSurplusRange = (g) => g.surplus.map((v)=> (v>0?"+":v<0?"−":"") + Math.abs(v)).join(" ~ ");
