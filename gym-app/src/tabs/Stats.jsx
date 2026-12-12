@@ -1,7 +1,21 @@
 import { useState, useMemo } from "react";
-import { TYPES, PARTS, CARDIO, isMastered, isOftenWrong, isStudying, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, tint, num, fmtMin, lastNDays, didWorkout, burnedKcal, rd1, macroTargets, LineChart, Card, GlassCard, useCountUp, Row, lbl, chip, cardioInfo, inp, ghost, primary, ConfirmX } from "../shared.jsx";
+import { TYPES, PARTS, CARDIO, isMastered, isOftenWrong, isStudying, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, tint, num, fmtMin, lastNDays, didWorkout, burnedKcal, rd1, macroTargets, LineChart, Card, GlassCard, useCountUp, Row, lbl, chip, cardioInfo, inp, ghost, primary, ConfirmX, weekStreak, weekGoalFor, mondayOf, addDaysKey, busyUsage, busyStatus } from "../shared.jsx";
 import { coachReport } from "../coach.js";
 import { findPatterns } from "../patterns.js";
+
+// 운동 연속은 주 단위 — 월~일 한 주에 그 주 목표(바쁜 주간이면 낮춘 목표)를 채우면 1주
+const weekStreakInfo = (data) => {
+  const current = weekStreak(data).streak;
+  const keys = Object.keys(data.schedule||{}).sort();
+  if (!keys.length) return { current, best: current };
+  const thisMon = mondayOf(todayKey());
+  let best = 0, run = 0;
+  for (let mon = mondayOf(keys[0]); mon < thisMon; mon = addDaysKey(mon, 7)) {
+    let c = 0; for (let i=0;i<7;i++) if (didWorkout(data.schedule[addDaysKey(mon,i)])) c++;
+    if (c >= weekGoalFor(data, mon).goal) { run++; if (run>best) best=run; } else run = 0;
+  }
+  return { current, best: Math.max(best, current) };
+};
 
 const streakInfo = (schedule, checkFn) => {
   let current = 0;
@@ -335,6 +349,20 @@ function CoachCard({ data, tdee, weight, target, mutate }) {
         {rep.headline}
       </div>
 
+      {/* 바쁜 주간 사용 현황 — 자주 쓰면 실제 평균을 숨기지 않고 보여준다 */}
+      {(()=>{
+        const u = busyUsage(data), b = busyStatus(data);
+        if (!u.busy && !b.active && !b.recovery) return null;
+        const warn = u.busy >= 3;
+        return (
+          <div style={{ fontSize:11.5, marginTop:8, padding:"8px 11px", borderRadius:10, lineHeight:1.55,
+            background:tint(warn?C.amber:"#B892FF",0.1), color:warn?C.amber:"#B892FF", fontWeight:700 }}>
+            🛡️ {b.active ? "바쁜 주간 진행 중 · " : b.recovery ? "복귀 주간 · " : ""}최근 8주 중 {u.busy}주가 바쁜 주간 · 실제 평균 주 {u.avg}회
+            {warn && <div style={{ fontWeight:600, fontSize:10.5, marginTop:2 }}>자주 쓰고 있어요. 이게 평소 페이스라면 주간 목표 자체를 현실에 맞게 낮추는 게 나아요.</div>}
+          </div>
+        );
+      })()}
+
       {/* 체중 추세 — 조정의 근거가 되는 숫자라 항상 위에 고정 */}
       {rep.trend && !rep.trend.tooShort && rep.weight && (
         <div style={{ display:"flex", alignItems:"baseline", gap:8, marginTop:10, padding:"9px 11px",
@@ -635,7 +663,7 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
   const streaks = [
     { key:"기록", icon:"📝", color:TYPES.push.color, ...streakInfo(data.schedule, (kk)=>hasLog(data.schedule[kk])) },
     { key:"단백질 목표", icon:"🥩", color:TYPES.legs.color, ...(target ? streakInfo(data.schedule, (kk)=>(data.schedule[kk]?.foods||[]).reduce((s,f)=>s+num(f.protein),0) >= target.low) : {current:0,best:0}) },
-    { key:"운동", icon:"💪", color:TYPES.pull.color, ...streakInfo(data.schedule, (kk)=>didWorkout(data.schedule[kk])) },
+    { key:"주간 운동 목표", icon:"💪", color:TYPES.pull.color, unit:"주", ...weekStreakInfo(data) },
   ];
   const anyStreak = streaks.some(s=>s.best>0);
 
@@ -848,9 +876,9 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
                   <div style={{ fontSize:11, color:C.muted, fontWeight:600 }}>{s.icon} {s.key}</div>
                   <div style={{ display:"flex", alignItems:"baseline", gap:5, marginTop:4 }}>
                     <span style={{ fontSize:20, fontWeight:800, color: active?s.color:C.muted }}>{s.current}</span>
-                    <span style={{ fontSize:11, color:C.muted }}>일{active&&s.current>=2?" 🔥":""}</span>
+                    <span style={{ fontSize:11, color:C.muted }}>{s.unit||"일"}{active&&s.current>=2?" 🔥":""}</span>
                   </div>
-                  <div style={{ fontSize:10.5, color:C.muted, marginTop:2 }}>최고 {s.best}일</div>
+                  <div style={{ fontSize:10.5, color:C.muted, marginTop:2 }}>최고 {s.best}{s.unit||"일"}</div>
                 </div>
               );
             })}
