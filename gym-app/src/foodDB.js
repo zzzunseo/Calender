@@ -181,6 +181,10 @@ export const FOOD_DB = [
   { cat:"치킨", key:"푸라닭 블랙알리오", aliases:["블랙알리오","푸라닭"], brand:"푸라닭", unit:"count", baseQty:1, protein:120, carbs:80, sugar:25, fat:100, kcal:1850 },
   { cat:"치킨", key:"60계 간장치킨", aliases:["60계"], brand:"60계", unit:"count", baseQty:1, protein:122, carbs:100, sugar:45, fat:100, kcal:1950 },
   { cat:"치킨", key:"처갓집 슈프림양념", aliases:["처갓집","슈프림양념"], brand:"처갓집", unit:"count", baseQty:1, protein:118, carbs:145, sugar:65, fat:105, kcal:2100 },
+  // 또래오래 단짠 — 공식 영양성분 미공개. 사용자 기록(단짠 300g 712kcal · 고추단짠 100g 279kcal)과
+  // 같은 계열 간장·양념치킨 값을 참고해 100g당 약 270~280kcal로 잡고, 1마리 가식부 약 550g으로 환산했다.
+  { cat:"치킨", key:"또래오래 단짠치킨", aliases:["또래오래 단짠","또래오래단짠","단짠치킨","또래오래단짠치킨"], brand:"또래오래", unit:"count", baseQty:1, protein:105, carbs:121, sugar:55, fat:66, kcal:1500, gramsPerServing:550 },
+  { cat:"치킨", key:"또래오래 단짠치킨 매운맛", aliases:["또래오래 맵단짠","맵단짠","매운단짠","단짠매운","또래오래 매운단짠","또래오래 고추단짠","고추단짠","단짠 매운맛"], brand:"또래오래", unit:"count", baseQty:1, protein:105, carbs:132, sugar:60, fat:66, kcal:1540, gramsPerServing:550 },
 
   // ---- 호식이두마리치킨 (1마리 기준 · 주문 1건은 2마리) ----
   // 공개 영양성분은 100g 기준으로만 나와 있어(간장 327 / 후라이드 308 / 양념 248~286 kcal)
