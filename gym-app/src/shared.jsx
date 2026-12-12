@@ -461,6 +461,7 @@ export const normalize = (d) => ({
   migratedCreatine: !!d.migratedCreatine,   // 크레아틴 → 습관 이관 완료 여부 (1회성)
   todayLayout: d.todayLayout || null,   // 오늘 탭 카드 순서·숨김 (사용자가 정한 값)
   barcodes: d.barcodes || {},        // 내 바코드 사전: { "8801234567890": {name,protein,carbs,sugar,fat,kcal,liquidMl,count,lastUsed} }
+  foodPrefs: d.foodPrefs || {},      // 음식 탭 설정: { expandAll:bool, drain:{ 음식키:"raw"|"drained" } }
 });
 
 export const NUTRI_PROMPT = `아래는 사용자가 먹은 음식/보충제(프로틴 쉐이크 등) 설명이야.
