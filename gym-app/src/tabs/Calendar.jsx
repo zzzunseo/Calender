@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { TYPES, PARTS, PART_GROUPS, partBreakdown, CARDIO, WEEKDAYS, STUDY_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, didWorkout, emptyDay, stepsToKcal, burnedKcal, planDate, QuickWorkoutBlock, SleepBlock, FoodSection, LineChart, SheetLayer, ConfirmX, inp, primary, ghost, stepBtn, chip, sheet, grip, cardioInfo } from "../shared.jsx";
+import { TYPES, PARTS, PART_GROUPS, partBreakdown, CARDIO, WEEKDAYS, STUDY_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, didWorkout, emptyDay, stepsToKcal, burnedKcal, planDate, QuickWorkoutBlock, SleepBlock, FoodSection, LineChart, SheetLayer, ConfirmX, inp, primary, ghost, stepBtn, chip, sheet, grip, cardioInfo, busyPeriodOn } from "../shared.jsx";
 
 const groupOfPart = (p)=> PART_GROUPS.find(g=>g.parts.includes(p)) || null;
 // 좁은 캘린더 칸에서도 읽히도록 부위명을 줄인다
@@ -1044,6 +1044,8 @@ export default function Calendar({ data, persist, updateDay, favProps, apiKey, c
               background:showColor?tint(showColor,0.14):C.surface, display:"flex", flexDirection:"column",
               alignItems:"flex-start", justifyContent:"space-between", padding:"6px 6px 5px", position:"relative", overflow:"hidden", textAlign:"left" }}>
               <span style={{ fontSize:12, fontWeight:700, color:isToday(d)?C.text:C.muted }}>{d}</span>
+              {/* 바쁜 주간 표시 — 운동이 적었던 이유가 보이게 */}
+              {busyPeriodOn(data, kk) && <span title="바쁜 주간" style={{ position:"absolute", top:3, right:4, fontSize:8.5, opacity:0.85 }}>🛡️</span>}
               <div style={{ display:"flex", flexDirection:"column", gap:2, width:"100%" }}>
                 {/* 지표(먹은/소모 kcal·물)를 볼 때는 부위 표시를 숨긴다 — 작은 칸에서 글자가 겹쳐 보이는 문제 방지 */}
                 {calMetric==="none" && (<>
