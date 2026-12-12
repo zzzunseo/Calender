@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { TYPES, STUDY_ACCENT, C, keyOf, todayKey, uid, tint, num, normalize, MACRO_GOALS, goalOf, goalPlan, fmtSurplusRange, formulaTDEE, adaptiveTDEE, busyStatus, MEASURE_INTERVAL, rd1, LineChart, Card, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip } from "../shared.jsx";
+import { TYPES, STUDY_ACCENT, C, keyOf, todayKey, uid, tint, num, normalize, MACRO_GOALS, goalOf, goalPlan, fmtSurplusRange, formulaTDEE, adaptiveTDEE, busyStatus, proteinRangeKg, PROTEIN_LO_MIN, PROTEIN_LO_MAX, PROTEIN_HI_MAX, MEASURE_INTERVAL, rd1, LineChart, Card, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip } from "../shared.jsx";
 
 const ACTIVITY = [
   { k: 1.2,   label: "거의 없음" },
@@ -187,14 +187,15 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
   // ----- 목표 -----
   const goalKey = profile.macroGoal || "lean";
   const goal = goalOf(goalKey);
-  const plan = goalPlan(goalKey, tdee, profile.surplus, latestWeight);
+  const plan = goalPlan(goalKey, tdee, profile.surplus, latestWeight, proteinRangeKg(profile));
   const sNow = num(profile.surplus);
   const surplusOut = sNow < goal.surplus[0] || sNow > goal.surplus[1];
   // 목표를 바꾸면 잉여 칼로리도 그 목표 권장 범위로 맞춘다 (이미 범위 안이면 그대로 둔다)
   const chooseGoal = (g) => {
     const s0 = num(profile.surplus);
     const inRange = s0 >= g.surplus[0] && s0 <= g.surplus[1];
-    setProfile(inRange ? { macroGoal:g.key } : { macroGoal:g.key, surplus:g.surplusDefault });
+    // 목표를 바꾸면 단백질 범위도 그 목표 기본값으로 돌린다
+    setProfile(inRange ? { macroGoal:g.key, proteinKg:null } : { macroGoal:g.key, surplus:g.surplusDefault, proteinKg:null });
   };
 
   const addMeasure = () => { if(!m.weight) return;
@@ -434,6 +435,51 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
             ⚠️ {goalWarn}
           </div>
         )}
+
+        {/* 단백질 범위 — 목표 기본값에서 직접 조정 (하한 1.2~2.0, 상한 최대 2.2g/kg) */}
+        {(()=>{
+          const [lo, hi] = proteinRangeKg(profile);
+          const custom = Array.isArray(profile.proteinKg);
+          const w = num(latestWeight);
+          const step = (which, d) => {
+            let a = lo, b = hi;
+            if (which==="lo") a = Math.round((lo+d)*10)/10; else b = Math.round((hi+d)*10)/10;
+            a = Math.min(PROTEIN_LO_MAX, Math.max(PROTEIN_LO_MIN, a));
+            b = Math.min(PROTEIN_HI_MAX, Math.max(Math.round((a+0.1)*10)/10, b));
+            setProfile({ proteinKg:[a, b] });
+          };
+          const row = (label, which, v, min, max) => (
+            <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:6 }}>
+              <span style={{ fontSize:12, color:C.muted, fontWeight:700 }}>{label}</span>
+              <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+                <button onClick={()=>step(which,-0.1)} disabled={v<=min} style={{...stepBtn, opacity:v<=min?0.35:1}}>–</button>
+                <span style={{ fontSize:13.5, fontWeight:800, minWidth:92, textAlign:"center" }}>
+                  {v.toFixed(1)}<span style={{ fontSize:10.5, color:C.muted }}>g/kg</span>{w ? <span style={{ fontSize:11, color:TYPES.legs.color }}> {Math.round(w*v)}g</span> : null}
+                </span>
+                <button onClick={()=>step(which,0.1)} disabled={v>=max} style={{...stepBtn, opacity:v>=max?0.35:1}}>+</button>
+              </div>
+            </div>
+          );
+          return (
+            <div style={{ marginTop:12, padding:"10px 12px", background:C.surface2, borderRadius:10 }}>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline" }}>
+                <span style={{ fontSize:13, fontWeight:700 }}>단백질 범위</span>
+                {w ? <span style={{ fontSize:12, fontWeight:800, color:TYPES.legs.color }}>하루 {Math.round(w*lo)}~{Math.round(w*hi)}g</span> : null}
+              </div>
+              {row("하한", "lo", lo, PROTEIN_LO_MIN, PROTEIN_LO_MAX)}
+              {row("상한", "hi", hi, Math.round((lo+0.1)*10)/10, PROTEIN_HI_MAX)}
+              <div style={{ fontSize:10.5, color:C.muted, lineHeight:1.55, marginTop:6 }}>
+                근성장 이득은 1.6g/kg 근처에서 거의 멈춰요. 상한은 2.2g/kg까지 — 건강한 신장에선 문제가 보고되지 않은 범위지만 더 먹어도 이득이 없어요.
+                신장 질환이 있거나 검사 수치가 걱정되면 의사와 먼저 상의하세요.
+              </div>
+              {custom && (
+                <button onClick={()=>setProfile({ proteinKg:null })} style={{ marginTop:5, fontSize:11, color:C.muted, background:"none", border:"none", padding:0, textDecoration:"underline", cursor:"pointer" }}>
+                  {goal.label} 기본값({goal.proteinKg[0]}~{goal.proteinKg[1]}g/kg)으로
+                </button>
+              )}
+            </div>
+          );
+        })()}
 
         <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:12, padding:"10px 12px", background:C.surface2, borderRadius:10,
           border: surplusOut ? `1px solid ${tint(C.amber,0.45)}` : "1px solid transparent" }}>
