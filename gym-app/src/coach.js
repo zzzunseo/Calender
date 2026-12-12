@@ -3,7 +3,7 @@
 // "그래서 다음 주에 뭘 바꿔야 하는지"를 숫자로 뽑는다.
 // 전부 로컬 공식 계산이라 API 키가 없어도 동작한다.
 
-import { num, lastNDays, didWorkout, burnedKcal, PARTS, PART_GROUPS, MACRO_GOALS, busyStatus } from "./shared.jsx";
+import { num, lastNDays, didWorkout, burnedKcal, PARTS, PART_GROUPS, MACRO_GOALS, busyStatus, proteinRangeKg } from "./shared.jsx";
 
 // 체지방 1kg ≈ 7700kcal. 주간 목표와 실제의 차이를 하루 섭취량으로 환산할 때 쓴다.
 const KCAL_PER_KG = 7700;
@@ -18,8 +18,7 @@ export const RATE_BANDS = Object.fromEntries(Object.values(MACRO_GOALS).map((g) 
       : `체중의 ${fmtPct(g.rate.lo)}~${fmtPct(g.rate.hi)}%`,
 }]));
 
-// 목표별 권장 단백질 (체중 1kg당 g)
-const PROTEIN_BANDS = Object.fromEntries(Object.values(MACRO_GOALS).map((g) => [g.key, g.proteinKg]));
+// 단백질 범위는 몸 탭에서 바꿀 수 있어서 proteinRangeKg(profile)로 읽는다
 
 const round50 = (v) => Math.round(v / 50) * 50;
 const avgOf = (arr, sel) => (arr.length ? arr.reduce((s, x) => s + sel(x), 0) / arr.length : 0);
@@ -186,7 +185,7 @@ export function coachReport(data, { tdee, weight, target }) {
 
   // ---------- 4. 단백질 ----------
   if (w && cur.foodDays >= 3) {
-    const [pLo, pHi] = PROTEIN_BANDS[goalKey] || PROTEIN_BANDS.lean;
+    const [pLo, pHi] = proteinRangeKg(data.profile);
     const perKg = cur.avgProtein / w;
     if (perKg < pLo) {
       const needG = Math.round(pLo * w - cur.avgProtein);
