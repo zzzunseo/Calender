@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, Fragment } from "react";
 import { searchAll, searchFmtDate } from "../search.js";
-import { TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, stepsToKcal, burnedKcal, MACRO_GOALS, MEASURE_INTERVAL, isStudying, rd1, macroTargets, planDate, QuickWorkoutBlock, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, GlassCard, useCountUp, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList } from "../shared.jsx";
+import { TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, stepsToKcal, burnedKcal, MACRO_GOALS, MEASURE_INTERVAL, isStudying, rd1, macroTargets, planDate, QuickWorkoutBlock, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, GlassCard, useCountUp, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList, busyStatus, weekStreak, normalSessions, busyKcalCut, sessionKcal, busyUsage, mondayOf, addDaysKey, BUSY_MAX_WEEKS } from "../shared.jsx";
 
 
 // ================= 오늘 탭 화면 구성 =================
@@ -319,7 +319,10 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
     const p = (data.schedule[kk]?.foods||[]).reduce((s,f)=>s+num(f.protein),0);
     return p >= target.low;
   }) : 0;
-  const workoutStreak = calcStreak((kk)=> didWorkout(data.schedule[kk]));
+  // 운동 연속은 '주 단위' — 웨이트는 쉬는 날이 필요해서 날짜 연속은 맞지 않는다.
+  // 바쁜 주간엔 그 기간 목표(주 2~3회)를 채워야 이어지고, 못 채우면 끊긴다.
+  const wk = weekStreak(data);
+  const busy = busyStatus(data);
 
   // 오늘 달성 점수 (마스코트/게이지용): 판정 가능한 항목의 달성 비율
   const scoreParts = [];
@@ -587,7 +590,7 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
     ),
     recovery: (
         // 회복 상태 + 주간 운동 목표 
-        <RecoveryCard schedule={data.schedule} weekGoals={data.weekGoals} mutate={mutate} days={days} measurements={data.measurements} />
+        <RecoveryCard schedule={data.schedule} weekGoals={data.weekGoals} mutate={mutate} days={days} measurements={data.measurements} data={data} weight={weight} />
     ),
     mind: (
         // 컨디션 · 습관 · 일기 (접이식 묶음) — 하루 한 번만 쓰는 것들 
@@ -695,7 +698,9 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
       {/* 상태 배지 줄 — 인바디는 늘 보이고, 스트릭·수면은 해당될 때만 붙는다 */}
       <div style={{ display:"flex", gap:6, marginTop:10, flexWrap:"wrap" }}>
           {proteinStreak>=2 && <span style={{ fontSize:11.5, fontWeight:800, color:TYPES.legs.color, background:tint(TYPES.legs.color,0.13), border:`1px solid ${tint(TYPES.legs.color,0.4)}`, borderRadius:999, padding:"5px 11px" }}>🔥 단백질 목표 {proteinStreak}일 연속</span>}
-          {workoutStreak>=2 && <span style={{ fontSize:11.5, fontWeight:800, color:TYPES.push.color, background:tint(TYPES.push.color,0.13), border:`1px solid ${tint(TYPES.push.color,0.4)}`, borderRadius:999, padding:"5px 11px" }}>💪 운동 {workoutStreak}일 연속</span>}
+          {wk.streak>=2 && <span style={{ fontSize:11.5, fontWeight:800, color:TYPES.push.color, background:tint(TYPES.push.color,0.13), border:`1px solid ${tint(TYPES.push.color,0.4)}`, borderRadius:999, padding:"5px 11px" }}>💪 주간 목표 {wk.streak}주 연속</span>}
+          {busy.active && <span style={{ fontSize:11.5, fontWeight:800, color:BUSY_COLOR, background:tint(BUSY_COLOR,0.13), border:`1px solid ${tint(BUSY_COLOR,0.4)}`, borderRadius:999, padding:"5px 11px" }}>🛡️ 바쁜 주간 · 주 {busy.active.sessions}회 · {busy.daysLeft<=1?"오늘까지":`D-${busy.daysLeft-1}`}</span>}
+          {busy.recovery && <span style={{ fontSize:11.5, fontWeight:800, color:TYPES.legs.color, background:tint(TYPES.legs.color,0.13), border:`1px solid ${tint(TYPES.legs.color,0.4)}`, borderRadius:999, padding:"5px 11px" }}>↩️ 복귀 주간</span>}
           {/* 인바디(체성분) 측정 배지 — 2주 기준으로 남은 날 또는 지난 날을 알려준다 */}
           {(()=>{
             const mr = measureReminder(data.measurements);
@@ -1005,12 +1010,208 @@ function HabitTracker({ habits, log, onToggle, onAddHabit, onRemoveHabit }) {
 
 // ================= 수면 · 컨디션 =================
 
-function RecoveryCard({ schedule, weekGoals, mutate, days, measurements }) {
-  const rec = recoveryState(schedule);
+// ================= 바쁜 주간 =================
+const BUSY_COLOR = "#B892FF";
+const BUSY_REASONS = ["시험", "과제", "기타"];
+const fmtMD = (k)=> k ? `${Number(k.slice(5,7))}.${Number(k.slice(8))}` : "";
+
+function BusyPanel({ data, mutate, weight }) {
+  const bs = busyStatus(data);
+  const tk = todayKey();
+  const thisMon = mondayOf(tk);
+  const [open, setOpen] = useState(false);
+  // 금·토·일에 켜면 기본은 다음 주부터 (이번 주는 거의 지나갔으니까)
+  const [startOpt, setStartOpt] = useState(()=> [0,5,6].includes(new Date().getDay()) ? "next" : "this");
+  const [weeks, setWeeks] = useState(1);
+  const [sessions, setSessions] = useState(2);
+  const [reason, setReason] = useState("시험");
+  const [cutEdit, setCutEdit] = useState(null);   // null = 자동 계산값 사용
+  const [zero, setZero] = useState(true);
+  const ns = normalSessions(data);
+  const perSession = sessionKcal(weight);
+  const autoCut = busyKcalCut(ns.n, sessions, weight);
+  // 바쁜 주간 중엔 화면용 data의 잉여가 0으로 바뀌어 있으므로 원래 값(surplusReal)을 본다
+  const realSurplus = num(data.profile.surplusReal ?? data.profile.surplus);
+  const usage = busyUsage(data);
+  const saveList = (fn)=> mutate((prev)=>({ ...prev, busyWeeks: fn(prev.busyWeeks||[]) }));
+  const patchActive = (id, patch)=> saveList((l)=> l.map((p)=> p.id===id ? { ...p, ...patch } : p));
+
+  const box = (col)=>({ marginTop:4, marginBottom:12, padding:"11px 12px", borderRadius:11,
+    background:tint(col,0.09), border:`1px solid ${tint(col,0.35)}`, fontSize:11.5, lineHeight:1.6 });
+  const smallBtn = (col)=>({ fontSize:11.5, fontWeight:800, padding:"6px 10px", borderRadius:8, cursor:"pointer",
+    border:`1px solid ${tint(col,0.5)}`, background:tint(col,0.12), color:col });
+  const usageLine = usage.busy >= 3 && (
+    <div style={{ fontSize:11, color:C.amber, fontWeight:700, marginTop:6 }}>
+      ⚠️ 최근 8주 중 {usage.busy}주가 바쁜 주간 — 실제 평균 주 {usage.avg}회예요
+    </div>
+  );
+  const cutTable = (
+    <div style={{ fontSize:10.5, color:C.muted, marginTop:4 }}>
+      평소 주 {ns.n}회{ns.from==="log" ? ` (최근 ${ns.weeks}주 기록)` : ns.from==="goal" ? " (주간 목표)" : " (기본값)"} 기준 · 웨이트 1회 ≈ {perSession}kcal
+      <br />하루 유지 칼로리: {[3,2,1].map((n)=>`주 ${n}회 −${busyKcalCut(ns.n, n, weight)}`).join(" · ")}
+      <br />걸음 수·유산소는 기록하면 따로 더해져요.
+    </div>
+  );
+
+  // 진행 중
+  if (bs.active) {
+    const p = bs.active;
+    const wk = weekStreak(data).cur;
+    const endNow = ()=> saveList((l)=> {
+      const y = addDaysKey(tk, -1);
+      return y < p.start ? l.filter((x)=>x.id!==p.id) : l.map((x)=> x.id===p.id ? { ...x, end:y } : x);
+    });
+    return (
+      <div style={box(BUSY_COLOR)}>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline" }}>
+          <b style={{ color:BUSY_COLOR }}>🛡️ 바쁜 주간 {fmtMD(p.start)}~{fmtMD(p.end)}</b>
+          <span style={{ fontSize:10.5, color:C.muted }}>{p.reason}</span>
+        </div>
+        <div style={{ marginTop:3 }}>
+          이번 주 <b>{wk.done}/{wk.goal}회</b> — {wk.hit ? <span style={{ color:TYPES.legs.color, fontWeight:700 }}>✓ 주간 연속 유지</span>
+            : <span style={{ color:C.amber, fontWeight:700 }}>{wk.goal-wk.done}회 더 하면 연속이 이어져요</span>}
+        </div>
+        <div style={{ display:"flex", alignItems:"center", gap:5, marginTop:5, flexWrap:"wrap" }}>
+          <span>유지 칼로리 −</span>
+          <input value={p.kcalCut} inputMode="numeric"
+            onChange={(e)=>patchActive(p.id, { kcalCut: Math.min(600, num(e.target.value.replace(/[^0-9]/g,""))) })}
+            style={{...inp, width:52, padding:"3px 5px", textAlign:"center", fontSize:12}} />
+          <span>kcal/일</span>
+          {p.kcalCut !== busyKcalCut(ns.n, p.sessions, weight) && (
+            <button onClick={()=>patchActive(p.id, { kcalCut: busyKcalCut(ns.n, p.sessions, weight) })}
+              style={{ fontSize:10.5, color:C.muted, background:"none", border:"none", padding:0, textDecoration:"underline", cursor:"pointer" }}>
+              추천값 {busyKcalCut(ns.n, p.sessions, weight)}으로
+            </button>
+          )}
+        </div>
+        {realSurplus > 0 && (
+          <label style={{ display:"flex", alignItems:"center", gap:5, marginTop:4, cursor:"pointer" }}>
+            <input type="checkbox" checked={!!p.zeroSurplus} onChange={(e)=>patchActive(p.id, { zeroSurplus:e.target.checked })}
+              style={{ margin:0, accentColor:BUSY_COLOR }} />
+            잉여 칼로리(+{realSurplus}) 잠시 0으로 — 공부하면서 지방만 붙는 걸 막아요
+          </label>
+        )}
+        <div style={{ fontSize:10.5, color:C.muted, marginTop:4 }}>
+          무게는 평소대로, 세트만 줄이면 1~2주는 근육·근력이 거의 그대로 유지돼요. 단백질 목표는 그대로예요.
+        </div>
+        <button onClick={endNow} style={{ ...smallBtn(C.muted), marginTop:8 }}>지금 끝내기</button>
+        {usageLine}
+      </div>
+    );
+  }
+
+  // 예약됨
+  if (bs.upcoming) {
+    const p = bs.upcoming;
+    return (
+      <div style={box(BUSY_COLOR)}>
+        <b style={{ color:BUSY_COLOR }}>🛡️ 바쁜 주간 예약 · {fmtMD(p.start)}~{fmtMD(p.end)}</b>
+        <div>주 {p.sessions}회 목표 · 유지 칼로리 −{p.kcalCut}kcal/일{p.zeroSurplus ? " · 잉여 잠시 0" : ""} · {p.reason}</div>
+        <button onClick={()=>saveList((l)=>l.filter((x)=>x.id!==p.id))} style={{ ...smallBtn(C.muted), marginTop:8 }}>예약 취소</button>
+        {usageLine}
+      </div>
+    );
+  }
+
+  const recoveryBox = bs.recovery && (
+    <div style={box(TYPES.legs.color)}>
+      <b style={{ color:TYPES.legs.color }}>↩️ 복귀 주간</b>
+      <div>평소 무게의 90%, 세트는 2/3부터 시작하세요. 1~2주 쉬다 바로 풀볼륨을 하면 근육통이 크게 와요. 다음 주부터 평소 목표로 돌아가요.</div>
+    </div>
+  );
+
+  // 켜기 설정
+  const start = startOpt==="this" ? thisMon : addDaysKey(thisMon, 7);
+  const left = busyStatus(data, start).leftWeeks;
+  const maxW = Math.min(BUSY_MAX_WEEKS, left);
+  const w = Math.min(weeks, Math.max(1, maxW));
+  const end = addDaysKey(start, w*7-1);
+  const overlap = (data.busyWeeks||[]).some((p)=> p.start <= end && p.end >= start);
+  const can = maxW >= 1 && !overlap;
+  const turnOn = ()=> {
+    if (!can) return;
+    saveList((l)=>[...l, { id:uid(), start, end, reason, sessions,
+      kcalCut: cutEdit!=null ? cutEdit : autoCut, zeroSurplus: realSurplus>0 && zero }]);
+    setOpen(false); setCutEdit(null);
+  };
+  return (
+    <>
+      {recoveryBox}
+      {!open ? (
+        <div style={{ marginBottom:12 }}>
+          <button onClick={()=>setOpen(true)} style={{ ...smallBtn(BUSY_COLOR), width:"100%", padding:"8px 0" }}>
+            🛡️ 바쁜 주간 켜기 <span style={{ fontWeight:600, opacity:0.8 }}>· 이번 학기 {bs.leftWeeks}주 남음</span>
+          </button>
+          {usageLine}
+        </div>
+      ) : (
+        <div style={box(BUSY_COLOR)}>
+          <b style={{ color:BUSY_COLOR }}>🛡️ 바쁜 주간</b>
+          <div style={{ color:C.muted, fontSize:10.5 }}>목표를 낮출 뿐 면제는 아니에요. 그 주 목표를 못 채우면 주간 연속이 끊겨요.</div>
+          {[
+            ["시작", [["this",`이번 주 (${fmtMD(thisMon)}~)`],["next",`다음 주 (${fmtMD(addDaysKey(thisMon,7))}~)`]], startOpt, setStartOpt],
+            ["기간", [[1,"1주"],[2,"2주"]], w, setWeeks],
+            ["목표", [[2,"주 2회"],[3,"주 3회"]], sessions, (v)=>{ setSessions(v); setCutEdit(null); }],
+            ["사유", BUSY_REASONS.map((r)=>[r,r]), reason, setReason],
+          ].map(([label, opts, val, set])=>(
+            <div key={label} style={{ display:"flex", alignItems:"center", gap:5, marginTop:7 }}>
+              <span style={{ width:30, fontSize:11, color:C.muted, fontWeight:700 }}>{label}</span>
+              {opts.map(([k,l])=>{
+                const dis = label==="기간" && k > maxW;
+                return (
+                  <button key={k} disabled={dis} onClick={()=>set(k)}
+                    style={{ ...chip(val===k, BUSY_COLOR), padding:"5px 9px", fontSize:11.5, opacity:dis?0.35:1 }}>{l}</button>
+                );
+              })}
+            </div>
+          ))}
+          <div style={{ display:"flex", alignItems:"center", gap:5, marginTop:9, flexWrap:"wrap" }}>
+            <span style={{ fontWeight:700 }}>유지 칼로리 −</span>
+            <input value={cutEdit!=null ? cutEdit : autoCut} inputMode="numeric"
+              onChange={(e)=>setCutEdit(Math.min(600, num(e.target.value.replace(/[^0-9]/g,""))))}
+              style={{...inp, width:52, padding:"3px 5px", textAlign:"center", fontSize:12}} />
+            <span>kcal/일</span>
+            {cutEdit==null ? <span style={{ fontSize:10.5, color:BUSY_COLOR, fontWeight:700 }}>추천값</span>
+              : <button onClick={()=>setCutEdit(null)} style={{ fontSize:10.5, color:C.muted, background:"none", border:"none", padding:0, textDecoration:"underline", cursor:"pointer" }}>추천값 {autoCut}으로</button>}
+          </div>
+          {cutTable}
+          {realSurplus > 0 && (
+            <label style={{ display:"flex", alignItems:"center", gap:5, marginTop:7, cursor:"pointer" }}>
+              <input type="checkbox" checked={zero} onChange={(e)=>setZero(e.target.checked)} style={{ margin:0, accentColor:BUSY_COLOR }} />
+              잉여 칼로리(+{realSurplus}) 기간 동안 0으로
+            </label>
+          )}
+          {!can && (
+            <div style={{ fontSize:11, color:C.amber, fontWeight:700, marginTop:6 }}>
+              {overlap ? "이미 잡힌 바쁜 주간과 겹쳐요." : `이번 학기 바쁜 주간을 다 썼어요 (학기당 4주).`}
+            </div>
+          )}
+          <div style={{ display:"flex", gap:6, marginTop:9 }}>
+            <button onClick={turnOn} disabled={!can} style={{ ...primary(BUSY_COLOR), flex:1, padding:"8px 0", opacity:can?1:0.45 }}>
+              {fmtMD(start)}~{fmtMD(end)} 켜기
+            </button>
+            <button onClick={()=>{ setOpen(false); setCutEdit(null); }} style={{ ...ghost, padding:"8px 12px" }}>닫기</button>
+          </div>
+          {usageLine}
+        </div>
+      )}
+    </>
+  );
+}
+
+function RecoveryCard({ schedule, weekGoals, mutate, days, measurements, data, weight }) {
+  const bs = busyStatus(data);
+  const rec0 = recoveryState(schedule);
+  // 바쁜 주간엔 '볼륨이 적다'는 경고를 내지 않는다 (줄이는 게 계획이니까)
+  const rec = bs.active ? { ...rec0, flags: rec0.flags.filter((f)=>!f.msg.startsWith("이번 주 볼륨이 적어요")) } : rec0;
+  if (bs.active && rec.flags.length !== rec0.flags.length) rec.level = rec.flags.some(f=>f.tone==="bad") ? "bad" : rec.flags.length ? "warn" : "good";
   const dl = deloadState(schedule);
   const mr = measureReminder(measurements);
-  const goalW = num(weekGoals?.workouts);
-  const goalS = num(weekGoals?.sets);
+  const rawW = num(weekGoals?.workouts), rawS = num(weekGoals?.sets);
+  // 바쁜 주간: 횟수 = 그 기간 목표, 세트 = 평소의 1/3 / 복귀 주간: 횟수 3/4, 세트 2/3
+  const mode = bs.active ? "busy" : bs.recovery ? "recovery" : "normal";
+  const goalW = mode==="busy" ? num(bs.active.sessions)||2 : mode==="recovery" && rawW ? Math.max(1, Math.ceil(rawW*0.75)) : rawW;
+  const goalS = mode==="busy" && rawS ? Math.round(rawS/3) : mode==="recovery" && rawS ? Math.round(rawS*2/3) : rawS;
   const doneW = days.filter(kk=>didWorkout(schedule[kk])).length;
   const doneS = days.reduce((sm,kk)=> sm + partBreakdown(schedule[kk]?.partSets).total, 0);
   const setGoal = (patch)=> mutate((prev)=>({ ...prev, weekGoals:{ ...(prev.weekGoals||{}), ...patch } }));
@@ -1043,9 +1244,13 @@ function RecoveryCard({ schedule, weekGoals, mutate, days, measurements }) {
                 <div style={{ display:"flex", alignItems:"center", gap:5, fontSize:11.5, color:C.muted }}>
                   <b style={{ color: hit?TYPES.legs.color:b.color, fontSize:14 }}>{b.done}</b>
                   <span>/</span>
-                  <input value={b.goal||""} onChange={(e)=>b.onSet(e.target.value.replace(/[^0-9]/g,""))}
-                    inputMode="numeric" placeholder="목표"
-                    style={{...inp, width:44, padding:"4px 5px", textAlign:"center", fontSize:12}} />
+                  {mode==="normal" ? (
+                    <input value={b.goal||""} onChange={(e)=>b.onSet(e.target.value.replace(/[^0-9]/g,""))}
+                      inputMode="numeric" placeholder="목표"
+                      style={{...inp, width:44, padding:"4px 5px", textAlign:"center", fontSize:12}} />
+                  ) : (
+                    <b style={{ color: mode==="busy"?BUSY_COLOR:TYPES.legs.color, fontSize:13 }}>{b.goal||"—"}</b>
+                  )}
                   <span>{b.unit}</span>
                 </div>
               </div>
@@ -1058,6 +1263,11 @@ function RecoveryCard({ schedule, weekGoals, mutate, days, measurements }) {
             </div>
           );
         })}
+        {mode!=="normal" && (
+          <div style={{ fontSize:10.5, color:C.muted, lineHeight:1.5, marginTop:-4, marginBottom:6 }}>
+            {mode==="busy" ? "바쁜 주간 기준으로 낮춘 목표예요 (세트는 평소의 1/3)." : "복귀 주간 목표예요 (횟수 3/4 · 세트 2/3). 다음 주부터 평소대로."}
+          </div>
+        )}
         {(!goalW && !goalS) && (
           <div style={{ fontSize:10.5, color:C.muted, lineHeight:1.5, marginTop:-4 }}>
             목표 칸에 숫자를 넣으면 이번 주 진행률이 보여요. 린매스업이면 주 4회 · 부위당 10~20세트가 기준이에요.
@@ -1065,8 +1275,11 @@ function RecoveryCard({ schedule, weekGoals, mutate, days, measurements }) {
         )}
       </div>
 
-      {/* 최근 7일 부위별 균형 */}
+      <BusyPanel data={data} mutate={mutate} weight={weight} />
+
+      {/* 최근 7일 부위별 균형 — 바쁜 주간엔 줄이는 게 계획이라 숨긴다 */}
       {(()=>{
+        if (bs.active) return null;
         const pb = partBalance(schedule, days);
         if (!pb.total) return null;
         return (
@@ -1109,7 +1322,8 @@ function RecoveryCard({ schedule, weekGoals, mutate, days, measurements }) {
       {/* 경고 (회복 + 디로드 + 측정) */}
       {(()=>{
         const extra = [];
-        if (dl.due) extra.push({ tone:"bad",
+        if (bs.active) { /* 바쁜 주간엔 디로드 안내를 쉰다 */ }
+        else if (dl.due) extra.push({ tone:"bad",
           msg:`${dl.hardWeeks}주째 고강도예요. 이번 주는 볼륨을 절반 정도로 낮추면 다음 주에 더 강해져요.` });
         else if (dl.soon) extra.push({ tone:"warn",
           msg:`${dl.hardWeeks}주 연속 고강도 — 다음 주쯤 가볍게 가는 주를 넣어보세요.` });
