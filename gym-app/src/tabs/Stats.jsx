@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { TYPES, PARTS, CARDIO, isMastered, isOftenWrong, isStudying, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, tint, num, fmtMin, lastNDays, didWorkout, burnedKcal, rd1, macroTargets, LineChart, Card, GlassCard, useCountUp, Row, lbl, chip, cardioInfo, inp, ghost, primary, ConfirmX, weekStreak, weekGoalFor, mondayOf, addDaysKey, busyUsage, busyStatus } from "../shared.jsx";
+import { TYPES, PARTS, CARDIO, isMastered, isOftenWrong, isStudying, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, tint, num, fmtMin, lastNDays, didWorkout, burnedKcal, rd1, macroTargets, LineChart, Card, GlassCard, useCountUp, Row, lbl, chip, cardioInfo, inp, ghost, primary, ConfirmX, weekStreak, weekGoalFor, mondayOf, addDaysKey, busyUsage, busyStatus, proteinRangeKg } from "../shared.jsx";
 import { coachReport } from "../coach.js";
 import { findPatterns } from "../patterns.js";
 
@@ -527,7 +527,7 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
   const nDays = days.length;
   const surplus = num(data.profile.surplus);
   const studying = isStudying(data);
-  const mt = macroTargets(tdee, surplus, weight, target?target.high:null, data.profile.macroGoal || "lean");
+  const mt = macroTargets(tdee, surplus, weight, target?target.high:null, data.profile.macroGoal || "lean", proteinRangeKg(data.profile));
 
   // 하루별 지표 뽑기
   const perDay = days.map((dk) => {
