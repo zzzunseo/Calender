@@ -186,6 +186,12 @@ export const FOOD_DB = [
   { cat:"치킨", key:"또래오래 단짠치킨", aliases:["또래오래 단짠","또래오래단짠","단짠치킨","또래오래단짠치킨"], brand:"또래오래", unit:"count", baseQty:1, protein:105, carbs:121, sugar:55, fat:66, kcal:1500, gramsPerServing:550 },
   { cat:"치킨", key:"또래오래 단짠치킨 매운맛", aliases:["또래오래 맵단짠","맵단짠","매운단짠","단짠매운","또래오래 매운단짠","또래오래 고추단짠","고추단짠","단짠 매운맛"], brand:"또래오래", unit:"count", baseQty:1, protein:105, carbs:132, sugar:60, fat:66, kcal:1540, gramsPerServing:550 },
 
+  // ---- 신전떡볶이 ----
+  // 공식 표기: 떡볶이 1인분 약 190~200g, 261~278kcal. 1인세트는 매장마다 구성이 조금 달라
+  // 떡볶이 1인분 + 튀김(김말이·튀김오뎅 등) 기준 약 400g으로 잡았다.
+  { cat:"분식", key:"신전 떡볶이", aliases:["신전떡볶이","신전 기본떡볶이","신전 떡볶이 1인분"], brand:"신전", unit:"count", baseQty:1, protein:6, carbs:56, sugar:11, fat:2.5, kcal:270, gramsPerServing:200 },
+  { cat:"분식", key:"신전 1인세트", aliases:["신전 1인세트","신전세트","신전떡볶이 1인세트"], brand:"신전", unit:"count", baseQty:1, protein:13, carbs:105, sugar:18, fat:14, kcal:600, gramsPerServing:400 },
+
   // ---- 봉구스밥버거 (1개 기준) ----
   // 공식 영양성분 미공개. FatSecret 등록값(햄치즈 323g 698kcal · 닭갈비 265g 524kcal · 치킨마요 100g 231 ·
   // 제육 100g 198 · 기본 100g 189kcal)으로 열량을 맞추고, 밥 위주 구성에 맞춰 탄단지를 나눴다.
