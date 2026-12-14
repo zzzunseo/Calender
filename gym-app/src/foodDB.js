@@ -186,6 +186,15 @@ export const FOOD_DB = [
   { cat:"치킨", key:"또래오래 단짠치킨", aliases:["또래오래 단짠","또래오래단짠","단짠치킨","또래오래단짠치킨"], brand:"또래오래", unit:"count", baseQty:1, protein:105, carbs:121, sugar:55, fat:66, kcal:1500, gramsPerServing:550 },
   { cat:"치킨", key:"또래오래 단짠치킨 매운맛", aliases:["또래오래 맵단짠","맵단짠","매운단짠","단짠매운","또래오래 매운단짠","또래오래 고추단짠","고추단짠","단짠 매운맛"], brand:"또래오래", unit:"count", baseQty:1, protein:105, carbs:132, sugar:60, fat:66, kcal:1540, gramsPerServing:550 },
 
+  // ---- 봉구스밥버거 (1개 기준) ----
+  // 공식 영양성분 미공개. FatSecret 등록값(햄치즈 323g 698kcal · 닭갈비 265g 524kcal · 치킨마요 100g 231 ·
+  // 제육 100g 198 · 기본 100g 189kcal)으로 열량을 맞추고, 밥 위주 구성에 맞춰 탄단지를 나눴다.
+  { cat:"분식", key:"봉구스 햄치즈밥버거", aliases:["햄치즈밥버거","봉구스 햄치즈"], brand:"봉구스", unit:"count", baseQty:1, protein:22, carbs:88, sugar:7, fat:29, kcal:700, gramsPerServing:323 },
+  { cat:"분식", key:"봉구스밥버거", aliases:["봉구스 오리지널","오리지널 밥버거","봉구스"], brand:"봉구스", unit:"count", baseQty:1, protein:13, carbs:85, sugar:6, fat:15, kcal:530, gramsPerServing:280 },
+  { cat:"분식", key:"봉구스 치킨마요밥버거", aliases:["치킨마요밥버거","봉구스 치킨마요"], brand:"봉구스", unit:"count", baseQty:1, protein:22, carbs:88, sugar:9, fat:28, kcal:690, gramsPerServing:300 },
+  { cat:"분식", key:"봉구스 제육밥버거", aliases:["제육밥버거","봉구스 제육"], brand:"봉구스", unit:"count", baseQty:1, protein:22, carbs:85, sugar:10, fat:18, kcal:590, gramsPerServing:300 },
+  { cat:"분식", key:"봉구스 닭갈비밥버거", aliases:["닭갈비밥버거","봉구스 닭갈비"], brand:"봉구스", unit:"count", baseQty:1, protein:21, carbs:76, sugar:10, fat:15, kcal:520, gramsPerServing:265 },
+
   // ---- 호식이두마리치킨 (1마리 기준 · 주문 1건은 2마리) ----
   // 공개 영양성분은 100g 기준으로만 나와 있어(간장 327 / 후라이드 308 / 양념 248~286 kcal)
   // 1마리 가식부 약 550g으로 환산했다. 매장·닭 크기에 따라 편차가 있다.
