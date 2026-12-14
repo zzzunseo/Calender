@@ -187,13 +187,13 @@ export const FOOD_DB = [
   { cat:"치킨", key:"또래오래 단짠치킨 매운맛", aliases:["또래오래 맵단짠","맵단짠","매운단짠","단짠매운","또래오래 매운단짠","또래오래 고추단짠","고추단짠","단짠 매운맛"], brand:"또래오래", unit:"count", baseQty:1, protein:105, carbs:132, sugar:60, fat:66, kcal:1540, gramsPerServing:550 },
 
   // ---- 신전떡볶이 (필라이즈 등록값 기준) ----
-  // 떡볶이 1인분 300g 542kcal(탄105·단8·지10) ·
-  // 1인세트 400g 592kcal(탄120·단10·지8). 당류는 필라이즈에 공개되지 않아 소스 비율로 추정.
+  // 떡볶이 1인분 300g 542kcal(탄105·단8·지10). 당류는 필라이즈에 공개되지 않아 소스 비율로 추정.
   { cat:"분식", key:"신전 떡볶이", aliases:["신전떡볶이","신전 기본떡볶이","신전 떡볶이 1인분"], brand:"신전", unit:"count", baseQty:1, protein:8, carbs:105, sugar:20, fat:10, kcal:542, gramsPerServing:300 },
   // 모둠튀김 구성: 긴어묵 3 · 만두 3 · 어묵잡채 2 · 김말이 2 (약 320g). 필라이즈 개별값 합산
   //   오뎅튀김 35g 100kcal×3 + 튀김만두 약 25g 56kcal×3 + 잡채튀김 약 40g 72kcal×2 + 김말이 약 30g 75kcal×2
   { cat:"분식", key:"신전 모둠튀김", aliases:["신전 모둠튀김","신전모둠튀김","신전 모듬튀김","신전 튀김","모둠튀김 신전"], brand:"신전", unit:"count", baseQty:1, protein:22, carbs:88, sugar:5, fat:36, kcal:760, gramsPerServing:320 },
-  { cat:"분식", key:"신전 1인세트", aliases:["신전 1인세트","신전세트","신전떡볶이 1인세트"], brand:"신전", unit:"count", baseQty:1, protein:10, carbs:120, sugar:22, fat:8, kcal:592, gramsPerServing:400 },
+  // 1인세트 = 떡볶이 1인분(300g 542kcal) + 모둠튀김(긴어묵3·만두3·어묵잡채2·김말이2, 320g 760kcal)
+  { cat:"분식", key:"신전 1인세트", aliases:["신전 1인세트","신전세트","신전떡볶이 1인세트"], brand:"신전", unit:"count", baseQty:1, protein:30, carbs:193, sugar:25, fat:46, kcal:1300, gramsPerServing:620 },
 
   // ---- 봉구스밥버거 (1개 기준) ----
   // 공식 영양성분 미공개. FatSecret 등록값(햄치즈 323g 698kcal · 닭갈비 265g 524kcal · 치킨마요 100g 231 ·
