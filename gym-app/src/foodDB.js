@@ -319,6 +319,19 @@ export const FOOD_DB = [
   { cat:"버거", key:"맘스터치 언빌리버블버거", aliases:["언빌리버블버거","언빌리버블"], brand:"맘스터치", unit:"count", baseQty:1, gramsPerServing:327, protein:38, carbs:58, sugar:9, fat:35, kcal:700 },
   { cat:"버거", key:"맘스터치 인크레더블버거", aliases:["인크레더블버거","인크레더블"], brand:"맘스터치", unit:"count", baseQty:1, gramsPerServing:280, protein:34, carbs:52, sugar:9, fat:38, kcal:700 },
   { cat:"버거", key:"맘스터치 치킨택오버버거", aliases:["택오버버거","치킨택오버"], brand:"맘스터치", unit:"count", baseQty:1, gramsPerServing:225, protein:26, carbs:48, sugar:7, fat:28, kcal:560 },
+  // 맘스터치 추가 — 두잉랩 식단카메라 표기값(당류 포함). 쉬림프싸이·불고기는 필라이즈 값이고 당류는 비슷한 버거로 어림
+  { cat:"버거", key:"맘스터치 쉬림프싸이버거", aliases:["쉬림프싸이버거","쉬림프 싸이버거","슈림프싸이버거","새우싸이버거","맘스터치 쉬림프싸이"], brand:"맘스터치", unit:"count", baseQty:1, servingName:"1개", gramsPerServing:232, protein:20, carbs:46, sugar:9, fat:32, kcal:552 },
+  { cat:"버거", key:"맘스터치 불싸이버거", aliases:["불싸이버거","불싸이"], brand:"맘스터치", unit:"count", baseQty:1, servingName:"1개", gramsPerServing:230, protein:28, carbs:50, sugar:15, fat:25.7, kcal:543 },
+  { cat:"버거", key:"맘스터치 후덕죽싸이버거", aliases:["후덕죽싸이버거","후덕죽 싸이버거","후덕죽싸이"], brand:"맘스터치", unit:"count", baseQty:1, servingName:"1개", gramsPerServing:285, protein:32, carbs:45, sugar:10, fat:29.7, kcal:575 },
+  { cat:"버거", key:"맘스터치 내슈빌핫치킨버거", aliases:["내슈빌핫치킨버거","내슈빌 핫치킨버거","내슈빌버거","내슈빌"], brand:"맘스터치", unit:"count", baseQty:1, servingName:"1개", gramsPerServing:259, protein:31, carbs:45, sugar:10, fat:35, kcal:619 },
+  { cat:"버거", key:"맘스터치 햄치즈휠렛버거", aliases:["햄치즈휠렛버거","햄치즈휠렛"], brand:"맘스터치", unit:"count", baseQty:1, servingName:"1개", gramsPerServing:276, protein:36, carbs:45, sugar:10, fat:32.6, kcal:617 },
+  { cat:"버거", key:"맘스터치 새우불고기버거", aliases:["새우불고기버거","새불버거"], brand:"맘스터치", unit:"count", baseQty:1, servingName:"1개", gramsPerServing:252, protein:19, carbs:55, sugar:20, fat:33.9, kcal:601 },
+  { cat:"버거", key:"맘스터치 시그니처불고기버거", aliases:["시그니처불고기버거","시그니처 불고기버거"], brand:"맘스터치", unit:"count", baseQty:1, servingName:"1개", gramsPerServing:241, protein:19, carbs:47.5, sugar:18, fat:33.7, kcal:569 },
+  { cat:"버거", key:"맘스터치 디럭스불고기버거", aliases:["디럭스불고기버거","디럭스 불고기버거"], brand:"맘스터치", unit:"count", baseQty:1, servingName:"1개", gramsPerServing:236, protein:24, carbs:47.8, sugar:16, fat:36.3, kcal:614 },
+  { cat:"버거", key:"맘스터치 불고기버거", aliases:["맘스터치 불고기버거","맘스 불고기버거"], brand:"맘스터치", unit:"count", baseQty:1, servingName:"1개", gramsPerServing:230, protein:18, carbs:50, sugar:12, fat:21, kcal:461 },
+  { cat:"버거", key:"맘스터치 케이준양념감자", aliases:["케이준양념감자","케이준감자","맘스터치 감자","케이준 양념감자"], brand:"맘스터치", unit:"count", baseQty:1, servingName:"1봉", gramsPerServing:150, protein:7, carbs:62.3, sugar:1, fat:24, kcal:493 },
+  { cat:"버거", key:"맘스터치 케이준양념감자(중)", aliases:["케이준양념감자 중","케이준감자 중","케이준양념감자(중)"], brand:"맘스터치", unit:"count", baseQty:1, servingName:"1봉(중)", gramsPerServing:180, protein:8, carbs:74.4, sugar:6, fat:25.6, kcal:560 },
+  { cat:"버거", key:"맘스터치 할라피뇨너겟", aliases:["할라피뇨너겟","할라피뇨 너겟"], brand:"맘스터치", unit:"count", baseQty:1, servingName:"4조각", gramsPerServing:65, protein:8, carbs:15, sugar:1, fat:10.5, kcal:186 },
   { cat:"버거", key:"맘스터치 싸이순살", aliases:["싸이순살","맘스터치 싸이순살"], brand:"맘스터치", unit:"count", baseQty:1, gramsPerServing:180, protein:28, carbs:20, sugar:2, fat:22, kcal:390 },
 
   // 노브랜드버거
