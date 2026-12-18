@@ -357,7 +357,7 @@ export const FOOD_DB = [
   { cat:"피자", key:"쉬림프피자", aliases:["쉬림프피자","새우피자"], unit:"count", baseQty:1, protein:12, carbs:30, sugar:5, fat:9, kcal:250, gramsPerServing:120 },
   // 냉동피자 — 오뚜기·고메 등 콤비네이션/불고기류 평균 (100g당 약 250kcal, 1판 약 380g)
   { cat:"피자", key:"냉동피자", aliases:["냉동피자","냉동 피자","냉도피자","오뚜기피자","오뚜기 피자","고메피자","고메 피자","냉동피자 1판"], unit:"count", baseQty:1, gramsPerServing:380, servingName:"1판", protein:38, carbs:115, sugar:12, fat:37, kcal:945 },
-  { cat:"피자", key:"냉동피자 1조각", aliases:["냉동피자 1조각","냉동피자 한조각","냉동 피자 조각"], unit:"count", baseQty:1, gramsPerServing:95, servingName:"1조각(¼판)", protein:9.5, carbs:29, sugar:3, fat:9, kcal:235 },
+  { cat:"피자", key:"냉동피자 1조각", aliases:["냉동피자 1조각","냉동피자 한조각","냉동 피자 조각","냉동피자 2조각","냉동피자 3조각","냉동피자 4조각","냉동피자 5조각","냉동피자 6조각","냉동피자 7조각","냉동피자 8조각","냉동피자 두조각","냉동피자 세조각"], unit:"count", baseQty:1, gramsPerServing:95, servingName:"1조각(¼판)", protein:9.5, carbs:29, sugar:3, fat:9, kcal:235 },
   { cat:"피자", key:"시카고피자", aliases:["시카고피자","딥디쉬"], unit:"count", baseQty:1, protein:15, carbs:34, sugar:5, fat:16, kcal:340, gramsPerServing:150 },
 
   // ---- 서브웨이 (15cm 기준) ----
