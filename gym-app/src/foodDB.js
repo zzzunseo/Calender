@@ -636,7 +636,10 @@ export const FOOD_DB = [
   { cat:"반찬·야채", key:"두부부침", aliases:["두부부침","두부구이","부친두부"], unit:"count", baseQty:1, protein:11, carbs:5, sugar:1, fat:10, kcal:160, gramsPerServing:120 },
   { cat:"반찬·야채", key:"호박전", aliases:["호박전","애호박전"], unit:"count", baseQty:1, protein:3, carbs:12, sugar:3, fat:8, kcal:130, gramsPerServing:80 },
   { cat:"반찬·야채", key:"동그랑땡", aliases:["동그랑땡","완자전"], unit:"count", baseQty:1, protein:9, carbs:8, sugar:2, fat:11, kcal:165, gramsPerServing:70 },
-  { cat:"반찬·야채", key:"고등어구이", aliases:["고등어구이"], unit:"count", baseQty:1, protein:22, carbs:0, sugar:0, fat:15, kcal:230, gramsPerServing:100 },
+  // 고등어구이 — 구운 살 100g당 약 227kcal(P22 F15). 식당 정식 1토막은 반마리, 먹는 살 약 150g
+  { cat:"반찬·야채", key:"고등어구이", aliases:["고등어구이","고등어 구이","고등어구이 반마리","고등어구이 1토막","고갈비"], unit:"count", baseQty:1, gramsPerServing:150, servingName:"1토막(반마리)", protein:33, carbs:0, sugar:0, fat:23, kcal:340 },
+  { cat:"반찬·야채", key:"고등어구이 1마리", aliases:["고등어구이 1마리","고등어구이 한마리","고등어 한마리"], unit:"count", baseQty:1, gramsPerServing:300, servingName:"1마리", protein:66, carbs:0, sugar:0, fat:45, kcal:670 },
+  { cat:"반찬·야채", key:"순살고등어구이", aliases:["순살고등어구이","순살 고등어구이","순살고등어","순살 고등어"], unit:"count", baseQty:1, gramsPerServing:90, servingName:"1장", protein:20, carbs:0, sugar:0, fat:14, kcal:205 },
   { cat:"반찬·야채", key:"갈치구이", aliases:["갈치구이"], unit:"count", baseQty:1, protein:20, carbs:0, sugar:0, fat:9, kcal:165, gramsPerServing:100 },
   { cat:"반찬·야채", key:"조기구이", aliases:["조기구이","굴비"], unit:"count", baseQty:1, protein:20, carbs:0, sugar:0, fat:5, kcal:130, gramsPerServing:90 },
   { cat:"반찬·야채", key:"삼치구이", aliases:["삼치구이"], unit:"count", baseQty:1, protein:21, carbs:0, sugar:0, fat:12, kcal:195, gramsPerServing:100 },
