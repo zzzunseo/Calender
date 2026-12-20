@@ -115,7 +115,9 @@ export const FOOD_DB = [
   { cat:"한식", key:"설렁탕", aliases:["설렁탕"], unit:"count", baseQty:1, gramsPerServing:700, protein:25, carbs:50, sugar:1, fat:12, kcal:420 },
   { cat:"한식", key:"갈비탕", aliases:["갈비탕"], unit:"count", baseQty:1, gramsPerServing:700, protein:28, carbs:50, sugar:2, fat:18, kcal:500 },
   { cat:"한식", key:"부대찌개", aliases:["부대찌개"], unit:"count", baseQty:1, gramsPerServing:500, protein:20, carbs:35, sugar:6, fat:22, kcal:430 },
-  { cat:"한식", key:"감자탕", aliases:["감자탕","뼈해장국"], unit:"count", baseQty:1, gramsPerServing:600, protein:30, carbs:30, sugar:3, fat:20, kcal:450 },
+  // 뼈해장국 — 기본은 뼈 3조각 + 건더기 + 국물 다. 음식 탭에서 조각 수·국물 양을 고를 수 있다 (HAEJANG 참고)
+  { cat:"한식", key:"뼈해장국", aliases:["뼈해장국","뼈 해장국","해장국 뼈","뼈다귀해장국"], unit:"count", baseQty:1, gramsPerServing:790, servingName:"1그릇(뼈3)", protein:42, carbs:28, sugar:6, fat:36, kcal:610 },
+  { cat:"한식", key:"감자탕", aliases:["감자탕"], unit:"count", baseQty:1, gramsPerServing:600, protein:30, carbs:30, sugar:3, fat:20, kcal:450 },
   { cat:"한식", key:"닭갈비", aliases:["닭갈비"], unit:"count", baseQty:1, gramsPerServing:300, protein:30, carbs:30, sugar:12, fat:18, kcal:400 },
   { cat:"한식", key:"찜닭", aliases:["찜닭"], unit:"count", baseQty:1, gramsPerServing:450, protein:35, carbs:45, sugar:18, fat:15, kcal:470 },
   { cat:"한식", key:"족발", aliases:["족발"], unit:"count", baseQty:1, gramsPerServing:200, protein:40, carbs:5, sugar:3, fat:30, kcal:460 },
@@ -1339,6 +1341,8 @@ export function lookupLocalFoods(text, customEntries = []) {
     let segM = drained ? seg.replace(DRAIN_RE, " ") : seg;
     if (pk !== "normal") segM = segM.replace(PORTION_LARGE_RE, " ").replace(PORTION_SMALL_RE, " ");
     segM = segM.replace(/\s+/g, " ").trim();
+    const hj = /해장국/.test(segM) ? parseHaejang(segM) : null;
+    if (hj) segM = hj.rest;
     // 기름을 뺐다고 했으면 양념 메뉴(예: 양념 돼지갈비)보다 생고기 부위를 먼저 찾는다
     // 단, 더 정확히 맞는 일반 항목(예: 돼지안심)이 있으면 그쪽을 따른다.
     let entry0 = matchEntry(segM, all);
@@ -1349,7 +1353,8 @@ export function lookupLocalFoods(text, customEntries = []) {
       if (raw.entry && raw.len >= plain.len) entry0 = raw.entry;
     }
     if (!entry0) { unmatched.push(seg); continue; }
-    const entry = applyPortion(drained ? applyDrain(entry0, "drained") : entry0, pk);
+    let entry = applyPortion(drained ? applyDrain(entry0, "drained") : entry0, pk);
+    if (hj && canHaejang(entry)) entry = applyHaejang(entry, hj.bones, hj.broth);
     const mult = parseAmountForEntry(segM, entry);
     matched.push({
       name: seg,
@@ -1662,6 +1667,51 @@ export function applyPortion(e, k) {
            kcal:Math.round(Number(e.kcal || 0) * m), gramsPerServing:Math.round(gramsPerServing(e) * m) };
 }
 export const portionLabel = (k) => (k === "large" ? " (곱빼기)" : k === "small" ? " (적게)" : "");
+
+// ===== 뼈해장국 조각·국물 나누기 =====
+// 한 그릇을 세 덩어리로 본 어림값: 돼지등뼈 1조각(발라 먹는 살 약 40g),
+// 건더기(우거지·감자·들깨, 약 170g), 국물 1그릇(약 500ml — 뼈 기름·된장·들깨가 녹아 있음).
+export const HAEJANG = {
+  bone:   { g:40,  protein:10, carbs:0,  sugar:0, fat:6.5, kcal:100 },
+  solids: { g:170, protein:4,  carbs:18, sugar:3, fat:2.5, kcal:110 },
+  broth:  { g:500, protein:8,  carbs:10, sugar:3, fat:14,  kcal:200 },
+};
+export const HAEJANG_BONES = [2, 3, 4, 5, 6];
+export const HAEJANG_BROTH = [
+  { k:"all",    label:"국물 다", f:1 },
+  { k:"half",   label:"반",      f:0.5 },
+  { k:"little", label:"조금",    f:0.25 },
+  { k:"none",   label:"건더기만", f:0 },
+];
+export const canHaejang = (e) => !!e && e.key === "뼈해장국";
+export function applyHaejang(e, bones = 3, brothK = "all") {
+  if (!canHaejang(e)) return e;
+  const f = (HAEJANG_BROTH.find((x) => x.k === brothK) || HAEJANG_BROTH[0]).f;
+  const { bone, solids, broth } = HAEJANG;
+  const sum = (k) => Math.round((bone[k] * bones + solids[k] + broth[k] * f) * 10) / 10;
+  return { ...e, protein:sum("protein"), carbs:sum("carbs"), sugar:sum("sugar"), fat:sum("fat"),
+           kcal:Math.round(sum("kcal")), gramsPerServing:Math.round(sum("g")) };
+}
+export function haejangLabel(bones, brothK) {
+  const b = HAEJANG_BROTH.find((x) => x.k === brothK) || HAEJANG_BROTH[0];
+  if (bones === 3 && b.k === "all") return "";
+  return ` (뼈${bones}·${b.k === "all" ? "국물 다" : b.k === "none" ? "건더기만" : "국물 " + b.label})`;
+}
+// "뼈해장국 뼈4 국물반", "뼈해장국 4조각 건더기만" 같은 입력에서 조각 수·국물 양을 읽고 그 표현은 지운다
+const HJ_BONE_RE = /뼈\s*(\d+)\s*(?:개|조각|덩이)?|(\d+)\s*(?:조각|덩이)/;
+const HJ_BROTH_RE = /국물\s*(다|전부|반|조금|약간|안\s*먹음|안먹|x|X|없이|0)|건더기만/;
+export function parseHaejang(seg) {
+  let bones = 3, broth = "all", rest = seg;
+  const bm = rest.match(HJ_BONE_RE);
+  if (bm) { bones = Math.min(10, Math.max(1, Number(bm[1] || bm[2]))); rest = rest.replace(HJ_BONE_RE, " "); }
+  const rm = rest.match(HJ_BROTH_RE);
+  if (rm) {
+    const w = (rm[1] || "건더기만").replace(/\s/g, "");
+    broth = /반/.test(w) ? "half" : /조금|약간/.test(w) ? "little" : /다|전부/.test(w) ? "all" : "none";
+    rest = rest.replace(HJ_BROTH_RE, " ");
+  }
+  return { bones, broth, rest: rest.replace(/\s+/g, " ").trim(), hit: !!(bm || rm) };
+}
 
 export function applyDrain(e, k) {
   if (k !== "drained" || !canDrain(e)) return e;
