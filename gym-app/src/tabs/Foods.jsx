@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { TYPES, C, todayKey, uid, tint, num, extractJSON, Card, Row, SheetLayer, ConfirmX, lbl, inp, primary, ghost, xBtn, chip, sheet, grip, callClaudeAPI } from "../shared.jsx";
 import { BarcodeSheet } from "../BarcodeSheet.jsx";
-import { CHICKEN_PARTS, isChicken, applyChickenPart, DRAIN_OPTIONS, canDrain, applyDrain, drainFraction, PORTION_OPTIONS, canPortion, applyPortion, portionLabel, HAEJANG_BONES, HAEJANG_BROTH, canHaejang, applyHaejang, haejangLabel } from "../foodDB.js";
+import { CHICKEN_PARTS, isChicken, applyChickenPart, DRAIN_OPTIONS, canDrain, applyDrain, drainFraction, PORTION_OPTIONS, canPortion, applyPortion, portionLabel, SPLIT, BROTH_OPTIONS, canSplit, applySplit, splitLabel, splitDefault } from "../foodDB.js";
 import { localBrandSearch, makeCustomEntry, searchAllFoods, servingLabel, displayCat, CATEGORIES, gramsPerServing, portionHint, HAND_GUIDE, CONTAINER_GUIDE, CAT_PORTION_HINT, CATEGORY_GROUPS, catIcon, categoryCounts, NUTRI_FILTERS, proteinPer100kcal, categoryUsage } from "../foodDB.js";
 
 const MENU_PROMPT = `사용자는 린메스업(근육 늘리기) 중이라 단백질은 높고 칼로리는 과하지 않으며 비교적 건강한 메뉴를 선호해.
@@ -258,7 +258,9 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
   const [gramMode, setGramMode] = useState({}); // 항목별 g 직접입력값 (있으면 g 기준)
   const [partOf, setPartOf] = useState({});     // 치킨 항목별 부위 선택 (기본 전체)
   const [portionOf, setPortionOf] = useState({}); // 중국집 면 양 (적게/보통/곱빼기)
-  const [hjOf, setHjOf] = useState({ bones:3, broth:"all" }); // 뼈해장국 조각 수·국물 양
+  const [splitOf, setSplitOf] = useState({}); // 국물·조각 음식: key → { pieces, broth }
+  const spOf = (e) => splitOf[e.key] || splitDefault(e);
+  const setSp = (e, patch) => setSplitOf((m)=>({ ...m, [e.key]: { ...(m[e.key] || splitDefault(e)), ...patch } }));
   const [drainOf, setDrainOf] = useState({});   // 고기 항목별 기름 제거 여부 (이번 화면에서 고른 값)
   // 기름 뺌 기억 — 그 고기를 마지막으로 넣을 때 고른 값이 다음 기본값이 된다
   const savedDrain = (foodPrefs && foodPrefs.drain) || {};
@@ -276,12 +278,13 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
     const pk = partOf[e0.key] || "all";
     const dk = drainFor(e0.key);
     const pz = portionOf[e0.key] || "normal";
-    const e = applyHaejang(applyPortion(applyDrain(applyChickenPart(e0, pk), dk), pz), hjOf.bones, hjOf.broth);
+    const sp = spOf(e0);
+    const e = applySplit(applyPortion(applyDrain(applyChickenPart(e0, pk), dk), pz), sp.pieces, sp.broth);
     const partLabel = ((isChicken(e0) && pk!=="all")
       ? ` ${(CHICKEN_PARTS.find(x=>x.k===pk)||{}).label}` : "")
       + ((canDrain(e0) && dk==="drained") ? " (기름 뺌)" : "")
       + (canPortion(e0) ? portionLabel(pz) : "")
-      + (canHaejang(e0) ? haejangLabel(hjOf.bones, hjOf.broth) : "");
+      + (canSplit(e0) ? splitLabel(e0, sp.pieces, sp.broth) : "");
     const mult = multOf(e0);
     const g = gramMode[e0.key];
     const usingGram = g!=null && g!=="" && num(g)>0;
@@ -724,31 +727,36 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
             );
           })()}
 
-          {/* 뼈해장국 — 뼈 조각 수 · 국물 양 */}
-          {canHaejang(e) && (()=>{
-            const adj = applyHaejang(e, hjOf.bones, hjOf.broth);
+          {/* 국물·조각 음식 — 조각 수 · 국물 양 */}
+          {canSplit(e) && (()=>{
+            const cfg = SPLIT[e.key], sp = spOf(e);
+            const adj = applySplit(e, sp.pieces, sp.broth);
+            const full = applySplit(e, sp.pieces, "all"), none = applySplit(e, sp.pieces, "none");
+            const pieceName = cfg.piece ? (cfg.piece.unit === "대" ? "갈빗대" : cfg.piece.name.split("|")[0] + " 조각") : "";
             return (
               <div style={{ marginTop:10 }}>
-                <div style={{ fontSize:10.5, color:C.muted, marginBottom:4 }}>뼈 조각</div>
+                {cfg.piece && <>
+                  <div style={{ fontSize:10.5, color:C.muted, marginBottom:4 }}>{pieceName}</div>
+                  <div style={{ display:"flex", gap:5, marginBottom:8 }}>
+                    {cfg.piece.opts.map((n)=>(
+                      <button key={n} onClick={()=>setSp(e, { pieces:n })}
+                        style={{ ...chip(sp.pieces===n, TYPES.push.color), flex:1, textAlign:"center", padding:"7px 0", fontSize:11.5 }}>
+                        {n}{cfg.piece.unit}
+                      </button>
+                    ))}
+                  </div>
+                </>}
+                <div style={{ fontSize:10.5, color:C.muted, marginBottom:4 }}>국물</div>
                 <div style={{ display:"flex", gap:5 }}>
-                  {HAEJANG_BONES.map((n)=>(
-                    <button key={n} onClick={()=>setHjOf((h)=>({ ...h, bones:n }))}
-                      style={{ ...chip(hjOf.bones===n, TYPES.push.color), flex:1, textAlign:"center", padding:"7px 0", fontSize:11.5 }}>
-                      {n}조각
-                    </button>
-                  ))}
-                </div>
-                <div style={{ fontSize:10.5, color:C.muted, margin:"8px 0 4px" }}>국물</div>
-                <div style={{ display:"flex", gap:5 }}>
-                  {HAEJANG_BROTH.map((o)=>(
-                    <button key={o.k} onClick={()=>setHjOf((h)=>({ ...h, broth:o.k }))}
-                      style={{ ...chip(hjOf.broth===o.k, TYPES.push.color), flex:1, textAlign:"center", padding:"7px 0", fontSize:11.5 }}>
+                  {BROTH_OPTIONS.map((o)=>(
+                    <button key={o.k} onClick={()=>setSp(e, { broth:o.k })}
+                      style={{ ...chip(sp.broth===o.k, TYPES.push.color), flex:1, textAlign:"center", padding:"7px 0", fontSize:11.5 }}>
                       {o.label}
                     </button>
                   ))}
                 </div>
                 <div style={{ fontSize:10, color:C.muted, marginTop:5, lineHeight:1.5 }}>
-                  뼈 1조각 약 100kcal · 국물 1그릇 약 200kcal ·
+                  {cfg.piece && <>{cfg.piece.unit==="대"?"1대":"1조각"} 약 {cfg.piece.m.kcal}kcal · </>}국물 1그릇 약 {full.kcal - none.kcal}kcal ·
                   지금 <b style={{color:TYPES.push.color}}>{adj.kcal}</b>kcal · 단백질 {adj.protein}g · 당류 {adj.sugar}g
                 </div>
               </div>
@@ -770,7 +778,7 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
           {/* 이거 먹으면 오늘 목표가 어떻게 되는지 (3번) */}
           {(target || kcalGoal) && (()=>{
             const mult = multOf(e);
-            const ea = applyHaejang(applyPortion(applyDrain(applyChickenPart(e, partOf[e.key]||"all"), drainFor(e.key)), portionOf[e.key]||"normal"), hjOf.bones, hjOf.broth);
+            const ea = applySplit(applyPortion(applyDrain(applyChickenPart(e, partOf[e.key]||"all"), drainFor(e.key)), portionOf[e.key]||"normal"), spOf(e).pieces, spOf(e).broth);
             const addP = ea.protein * mult, addK = ea.kcal * mult;
             const pAfter = target ? Math.round((eaten.protein + addP) / target.low * 100) : null;
             const kAfter = kcalGoal ? Math.round((eaten.kcal + addK) / kcalGoal * 100) : null;

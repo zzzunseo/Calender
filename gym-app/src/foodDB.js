@@ -106,18 +106,18 @@ export const FOOD_DB = [
   { cat:"한식", key:"김밥", aliases:["김밥"], unit:"count", baseQty:1, gramsPerServing:230, protein:8, carbs:55, sugar:4, fat:8, kcal:320 },
   { cat:"한식", key:"라면", aliases:["라면"], unit:"count", baseQty:1, gramsPerServing:550, protein:10, carbs:78, sugar:5, fat:16, kcal:500 },
   { cat:"한식", key:"짜장면", aliases:["짜장면"], unit:"count", baseQty:1, gramsPerServing:650, protein:20, carbs:115, sugar:12, fat:28, kcal:797 },
-  { cat:"한식", key:"짬뽕", aliases:["짬뽕"], unit:"count", baseQty:1, gramsPerServing:800, protein:20, carbs:70, sugar:6, fat:15, kcal:550 },
+  { cat:"한식", key:"짬뽕", aliases:["짬뽕"], unit:"count", baseQty:1, gramsPerServing:800, protein:24, carbs:85, sugar:7, fat:26, kcal:670 },
   { cat:"한식", key:"돈까스", aliases:["돈까스","돈가스"], unit:"count", baseQty:1, gramsPerServing:300, protein:22, carbs:55, sugar:8, fat:30, kcal:650 },
   { cat:"한식", key:"냉면", aliases:["냉면"], unit:"count", baseQty:1, gramsPerServing:600, protein:12, carbs:80, sugar:15, fat:5, kcal:450 },
   { cat:"한식", key:"떡볶이", aliases:["떡볶이"], unit:"count", baseQty:1, gramsPerServing:300, protein:8, carbs:75, sugar:20, fat:6, kcal:400 },
   { cat:"한식", key:"순대", aliases:["순대"], unit:"count", baseQty:1, gramsPerServing:150, protein:12, carbs:25, sugar:2, fat:10, kcal:250 },
   { cat:"한식", key:"국밥", aliases:["국밥"], unit:"count", baseQty:1, gramsPerServing:700, protein:22, carbs:55, sugar:2, fat:14, kcal:450 },
   { cat:"한식", key:"설렁탕", aliases:["설렁탕"], unit:"count", baseQty:1, gramsPerServing:700, protein:25, carbs:50, sugar:1, fat:12, kcal:420 },
-  { cat:"한식", key:"갈비탕", aliases:["갈비탕"], unit:"count", baseQty:1, gramsPerServing:700, protein:28, carbs:50, sugar:2, fat:18, kcal:500 },
+  { cat:"한식", key:"갈비탕", aliases:["갈비탕"], unit:"count", baseQty:1, servingName:"1그릇(3대·밥 제외)", gramsPerServing:740, protein:37, carbs:15, sugar:2, fat:33.5, kcal:520 },
   { cat:"한식", key:"부대찌개", aliases:["부대찌개"], unit:"count", baseQty:1, gramsPerServing:500, protein:20, carbs:35, sugar:6, fat:22, kcal:430 },
-  // 뼈해장국 — 기본은 뼈 3조각 + 건더기 + 국물 다. 음식 탭에서 조각 수·국물 양을 고를 수 있다 (HAEJANG 참고)
+  // 뼈해장국 — 기본은 뼈 3조각 + 건더기 + 국물 다. 음식 탭에서 조각 수·국물 양을 고를 수 있다 (SPLIT 참고)
   { cat:"한식", key:"뼈해장국", aliases:["뼈해장국","뼈 해장국","해장국 뼈","뼈다귀해장국"], unit:"count", baseQty:1, gramsPerServing:790, servingName:"1그릇(뼈3)", protein:42, carbs:28, sugar:6, fat:36, kcal:610 },
-  { cat:"한식", key:"감자탕", aliases:["감자탕"], unit:"count", baseQty:1, gramsPerServing:600, protein:30, carbs:30, sugar:3, fat:20, kcal:450 },
+  { cat:"한식", key:"감자탕", aliases:["감자탕","감자탕 1인분"], unit:"count", baseQty:1, servingName:"1인분(뼈3)", gramsPerServing:820, protein:42, carbs:36, sugar:6, fat:37, kcal:650 },
   { cat:"한식", key:"닭갈비", aliases:["닭갈비"], unit:"count", baseQty:1, gramsPerServing:300, protein:30, carbs:30, sugar:12, fat:18, kcal:400 },
   { cat:"한식", key:"찜닭", aliases:["찜닭"], unit:"count", baseQty:1, gramsPerServing:450, protein:35, carbs:45, sugar:18, fat:15, kcal:470 },
   { cat:"한식", key:"족발", aliases:["족발"], unit:"count", baseQty:1, gramsPerServing:200, protein:40, carbs:5, sugar:3, fat:30, kcal:460 },
@@ -1341,8 +1341,6 @@ export function lookupLocalFoods(text, customEntries = []) {
     let segM = drained ? seg.replace(DRAIN_RE, " ") : seg;
     if (pk !== "normal") segM = segM.replace(PORTION_LARGE_RE, " ").replace(PORTION_SMALL_RE, " ");
     segM = segM.replace(/\s+/g, " ").trim();
-    const hj = /해장국/.test(segM) ? parseHaejang(segM) : null;
-    if (hj) segM = hj.rest;
     // 기름을 뺐다고 했으면 양념 메뉴(예: 양념 돼지갈비)보다 생고기 부위를 먼저 찾는다
     // 단, 더 정확히 맞는 일반 항목(예: 돼지안심)이 있으면 그쪽을 따른다.
     let entry0 = matchEntry(segM, all);
@@ -1354,7 +1352,11 @@ export function lookupLocalFoods(text, customEntries = []) {
     }
     if (!entry0) { unmatched.push(seg); continue; }
     let entry = applyPortion(drained ? applyDrain(entry0, "drained") : entry0, pk);
-    if (hj && canHaejang(entry)) entry = applyHaejang(entry, hj.bones, hj.broth);
+    if (canSplit(entry)) {
+      const sp = parseSplit(segM, entry0);
+      entry = applySplit(entry, sp.pieces, sp.broth);
+      segM = sp.rest;
+    }
     const mult = parseAmountForEntry(segM, entry);
     matched.push({
       name: seg,
@@ -1668,49 +1670,94 @@ export function applyPortion(e, k) {
 }
 export const portionLabel = (k) => (k === "large" ? " (곱빼기)" : k === "small" ? " (적게)" : "");
 
-// ===== 뼈해장국 조각·국물 나누기 =====
-// 한 그릇을 세 덩어리로 본 어림값: 돼지등뼈 1조각(발라 먹는 살 약 40g),
-// 건더기(우거지·감자·들깨, 약 170g), 국물 1그릇(약 500ml — 뼈 기름·된장·들깨가 녹아 있음).
-export const HAEJANG = {
-  bone:   { g:40,  protein:10, carbs:0,  sugar:0, fat:6.5, kcal:100 },
-  solids: { g:170, protein:4,  carbs:18, sugar:3, fat:2.5, kcal:110 },
-  broth:  { g:500, protein:8,  carbs:10, sugar:3, fat:14,  kcal:200 },
+// ===== 국물·조각 나누기 (뼈해장국·감자탕·갈비탕·라면·짬뽕·국밥 등) =====
+// 한 그릇 = 조각(뼈·갈빗대) × 개수 + 건더기 + 국물. 국물은 다/반/조금/안 먹음 중에서 고른다.
+// 건더기를 따로 적지 않은 음식은 "전체 − 국물 − 조각"을 건더기로 본다 (기본값이 원래 1그릇 값과 같게).
+// 모두 어림값: 국물 칼로리는 국물에 녹은 기름·수프·양념 기준.
+const M = (g, protein, carbs, sugar, fat, kcal) => ({ g, protein, carbs, sugar, fat, kcal });
+const BONE = M(40, 10, 0, 0, 6.5, 100);            // 돼지등뼈 1조각, 발라 먹는 살 약 40g
+const RIB  = M(40, 10, 0, 0, 7.5, 110);            // 소갈비 1대, 먹는 살 약 40g
+const RAMEN_BROTH = M(450, 2, 8, 2, 8, 110);       // 봉지라면 국물(수프·유성스프·면에서 빠진 기름)
+const BEEF_BROTH = M(450, 8, 2, 0, 8, 110);        // 설렁탕·곰탕 사골 국물
+export const SPLIT = {
+  "뼈해장국":   { piece:{ name:"뼈", unit:"조각", opts:[2,3,4,5,6], def:3, m:BONE },
+                 solids:M(170, 4, 18, 3, 2.5, 110), broth:M(500, 8, 10, 3, 14, 200) },
+  "감자탕":     { piece:{ name:"뼈", unit:"조각", opts:[2,3,4,5,6], def:3, m:BONE },
+                 solids:M(200, 4, 26, 3, 3.5, 150), broth:M(500, 8, 10, 3, 14, 200) },
+  "갈비탕":     { piece:{ name:"갈빗대|갈비대|갈비", unit:"대", opts:[2,3,4,5], def:3, m:RIB },
+                 solids:M(120, 1, 12, 2, 0.5, 60), broth:M(500, 6, 3, 0, 10.5, 130) },
+  "삼계탕":     { broth:M(400, 10, 2, 0, 11.5, 150) },
+  "라면":       { broth:RAMEN_BROTH },
+  "신라면":     { broth:RAMEN_BROTH },
+  "진라면 매운맛": { broth:RAMEN_BROTH },
+  "짬뽕라면":   { broth:RAMEN_BROTH },
+  "컵라면":     { broth:M(300, 1, 5, 1.5, 5, 70) },
+  "짬뽕":       { broth:M(500, 5, 10, 3, 14.5, 190) },
+  "마라탕":     { broth:M(400, 3, 6, 2, 20, 220) },
+  "부대찌개":   { broth:M(300, 5, 8, 3, 12, 160) },
+  "국밥":       { broth:M(450, 6, 3, 0.5, 12.5, 150) },
+  "돼지국밥":   { broth:M(450, 7, 3, 0.5, 14.5, 170) },
+  "순댓국":     { broth:M(450, 6, 4, 0.5, 13.5, 160) },
+  "콩나물국밥": { broth:M(450, 4, 5, 1.5, 2.5, 60) },
+  "설렁탕":     { broth:BEEF_BROTH },
+  "곰탕":       { broth:BEEF_BROTH },
+  "닭곰탕":     { broth:M(450, 7, 2, 0, 7, 100) },
 };
-export const HAEJANG_BONES = [2, 3, 4, 5, 6];
-export const HAEJANG_BROTH = [
+export const BROTH_OPTIONS = [
   { k:"all",    label:"국물 다", f:1 },
   { k:"half",   label:"반",      f:0.5 },
   { k:"little", label:"조금",    f:0.25 },
-  { k:"none",   label:"건더기만", f:0 },
+  { k:"none",   label:"안 먹음", f:0 },
 ];
-export const canHaejang = (e) => !!e && e.key === "뼈해장국";
-export function applyHaejang(e, bones = 3, brothK = "all") {
-  if (!canHaejang(e)) return e;
-  const f = (HAEJANG_BROTH.find((x) => x.k === brothK) || HAEJANG_BROTH[0]).f;
-  const { bone, solids, broth } = HAEJANG;
-  const sum = (k) => Math.round((bone[k] * bones + solids[k] + broth[k] * f) * 10) / 10;
+const NUT = ["g", "protein", "carbs", "sugar", "fat", "kcal"];
+export const canSplit = (e) => !!e && !!SPLIT[e.key];
+export const splitDefault = (e) => ({ pieces: SPLIT[e?.key]?.piece?.def ?? 0, broth: "all" });
+// 건더기 = 따로 적은 값, 없으면 원래 1그릇 − 국물 − 기본 조각
+function solidsOf(e, cfg) {
+  if (cfg.solids) return cfg.solids;
+  const base = { g: gramsPerServing(e), protein: e.protein, carbs: e.carbs, sugar: e.sugar, fat: e.fat, kcal: e.kcal };
+  const pc = cfg.piece ? cfg.piece.def : 0;
+  const o = {};
+  for (const k of NUT) o[k] = Math.max(0, base[k] - cfg.broth[k] - (cfg.piece ? cfg.piece.m[k] * pc : 0));
+  return o;
+}
+export function applySplit(e, pieces, brothK = "all") {
+  const cfg = SPLIT[e?.key];
+  if (!cfg) return e;
+  const n = cfg.piece ? (pieces ?? cfg.piece.def) : 0;
+  const f = (BROTH_OPTIONS.find((x) => x.k === brothK) || BROTH_OPTIONS[0]).f;
+  const sol = solidsOf(e, cfg);
+  const sum = (k) => Math.round(((cfg.piece ? cfg.piece.m[k] * n : 0) + sol[k] + cfg.broth[k] * f) * 10) / 10;
   return { ...e, protein:sum("protein"), carbs:sum("carbs"), sugar:sum("sugar"), fat:sum("fat"),
            kcal:Math.round(sum("kcal")), gramsPerServing:Math.round(sum("g")) };
 }
-export function haejangLabel(bones, brothK) {
-  const b = HAEJANG_BROTH.find((x) => x.k === brothK) || HAEJANG_BROTH[0];
-  if (bones === 3 && b.k === "all") return "";
-  return ` (뼈${bones}·${b.k === "all" ? "국물 다" : b.k === "none" ? "건더기만" : "국물 " + b.label})`;
+export function splitLabel(e, pieces, brothK) {
+  const cfg = SPLIT[e?.key];
+  if (!cfg) return "";
+  const parts = [];
+  if (cfg.piece && pieces != null && pieces !== cfg.piece.def)
+    parts.push(cfg.piece.unit === "대" ? `${pieces}대` : `${cfg.piece.name.split("|")[0]}${pieces}`);
+  if (brothK && brothK !== "all") parts.push(brothK === "none" ? "국물 X" : `국물 ${(BROTH_OPTIONS.find((x)=>x.k===brothK)||{}).label}`);
+  return parts.length ? ` (${parts.join("·")})` : "";
 }
-// "뼈해장국 뼈4 국물반", "뼈해장국 4조각 건더기만" 같은 입력에서 조각 수·국물 양을 읽고 그 표현은 지운다
-const HJ_BONE_RE = /뼈\s*(\d+)\s*(?:개|조각|덩이)?|(\d+)\s*(?:조각|덩이)/;
-const HJ_BROTH_RE = /국물\s*(다|전부|반|조금|약간|안\s*먹음|안먹|x|X|없이|0)|건더기만/;
-export function parseHaejang(seg) {
-  let bones = 3, broth = "all", rest = seg;
-  const bm = rest.match(HJ_BONE_RE);
-  if (bm) { bones = Math.min(10, Math.max(1, Number(bm[1] || bm[2]))); rest = rest.replace(HJ_BONE_RE, " "); }
-  const rm = rest.match(HJ_BROTH_RE);
+// "뼈해장국 뼈4 국물반", "갈비탕 4대 국물 조금", "라면 국물x", "감자탕 2조각 건더기만"
+const BROTH_RE = /국물\s*(다|전부|반|조금|약간|안\s*먹음|안먹|x|X|없이|0)|건더기만/;
+export function parseSplit(seg, e) {
+  const cfg = SPLIT[e?.key];
+  let pieces = cfg?.piece ? cfg.piece.def : 0, broth = "all", rest = seg;
+  if (!cfg) return { pieces, broth, rest };
+  if (cfg.piece) {
+    const re = new RegExp(`(?:${cfg.piece.name})\\s*(\\d+)\\s*(?:개|조각|대|덩이)?|(\\d+)\\s*(?:${cfg.piece.unit}|덩이)`);
+    const bm = rest.match(re);
+    if (bm) { pieces = Math.min(10, Math.max(1, Number(bm[1] || bm[2]))); rest = rest.replace(re, " "); }
+  }
+  const rm = rest.match(BROTH_RE);
   if (rm) {
     const w = (rm[1] || "건더기만").replace(/\s/g, "");
     broth = /반/.test(w) ? "half" : /조금|약간/.test(w) ? "little" : /다|전부/.test(w) ? "all" : "none";
-    rest = rest.replace(HJ_BROTH_RE, " ");
+    rest = rest.replace(BROTH_RE, " ");
   }
-  return { bones, broth, rest: rest.replace(/\s+/g, " ").trim(), hit: !!(bm || rm) };
+  return { pieces, broth, rest: rest.replace(/\s+/g, " ").trim() };
 }
 
 export function applyDrain(e, k) {
