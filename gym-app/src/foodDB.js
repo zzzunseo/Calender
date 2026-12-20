@@ -1703,6 +1703,9 @@ export const SPLIT = {
   "곰탕":       { broth:BEEF_BROTH },
   "닭곰탕":     { broth:M(450, 7, 2, 0, 7, 100) },
   // 국·찌개·면 — 국물 칩 (국물 1그릇 어림값)
+  "너구리": { broth:RAMEN_BROTH },
+  "울면": { broth:M(450, 4, 10, 2, 6, 110) },
+  "밀면": { broth:M(350, 2, 12, 8, 0.3, 56) },
   "김치찌개": { broth:M(200, 3, 4, 1.5, 5, 73) },
   "참치김치찌개": { broth:M(200, 3, 4, 1.5, 7, 91) },
   "된장찌개": { broth:M(200, 3, 4, 1.5, 2, 46) },
@@ -1749,8 +1752,24 @@ export const BROTH_OPTIONS = [
   { k:"none",   label:"안 먹음", f:0 },
 ];
 const NUT = ["g", "protein", "carbs", "sugar", "fat", "kcal"];
-export const canSplit = (e) => !!e && !!SPLIT[e.key];
-export const splitDefault = (e) => ({ pieces: SPLIT[e?.key]?.piece?.def ?? 0, broth: "all" });
+// 표에 없는 음식(내 음식 포함)은 이름으로 컵라면·봉지라면을 알아본다.
+// 국물 값은 그 음식 칼로리에 비례해 잡는다: 컵라면은 약 18%(390kcal에 70), 봉지라면은 약 22%(500kcal에 110).
+const NOT_SOUPY_RE = /볶음|비빔|짜장|짜파|볶이|스파게|까르보|불닭|쫄면|건면\s*비빔/;
+const CUP_RE = /사발면|컵라면|큰사발|왕뚜껑|컵누들|용기면|큰컵|소컵|컵\s*(?:신라면|진라면|너구리|짬뽕|라면)|(?:신라면|진라면|너구리|짬뽕|육개장|김치)\s*컵/;
+const BAG_RE = /라면|탕면|너구리|안성탕면|진짬뽕|짬뽕면|사리곰탕|육개장면|우육탕면/;
+const scaleM = (m, f) => M(Math.round(m.g * f), +(m.protein * f).toFixed(1), +(m.carbs * f).toFixed(1), +(m.sugar * f).toFixed(1), +(m.fat * f).toFixed(1), Math.round(m.kcal * f));
+const CUP_BROTH = M(300, 1, 5, 1.5, 5, 70);
+export function splitCfg(e) {
+  if (!e) return null;
+  if (SPLIT[e.key]) return SPLIT[e.key];
+  const name = `${e.key || ""} ${e.name || ""} ${(e.aliases || []).join(" ")}`;
+  if (NOT_SOUPY_RE.test(name) || !(Number(e.kcal) > 150)) return null;
+  if (CUP_RE.test(name)) return { broth: scaleM(CUP_BROTH, e.kcal / 390), inferred: true };
+  if (BAG_RE.test(name)) return { broth: scaleM(RAMEN_BROTH, e.kcal / 500), inferred: true };
+  return null;
+}
+export const canSplit = (e) => !!splitCfg(e);
+export const splitDefault = (e) => ({ pieces: splitCfg(e)?.piece?.def ?? 0, broth: "all" });
 // 건더기 = 따로 적은 값, 없으면 원래 1그릇 − 국물 − 기본 조각
 function solidsOf(e, cfg) {
   if (cfg.solids) return cfg.solids;
@@ -1761,17 +1780,19 @@ function solidsOf(e, cfg) {
   return o;
 }
 export function applySplit(e, pieces, brothK = "all") {
-  const cfg = SPLIT[e?.key];
+  const cfg = splitCfg(e);
   if (!cfg) return e;
   const n = cfg.piece ? (pieces ?? cfg.piece.def) : 0;
   const f = (BROTH_OPTIONS.find((x) => x.k === brothK) || BROTH_OPTIONS[0]).f;
   const sol = solidsOf(e, cfg);
   const sum = (k) => Math.round(((cfg.piece ? cfg.piece.m[k] * n : 0) + sol[k] + cfg.broth[k] * f) * 10) / 10;
   return { ...e, protein:sum("protein"), carbs:sum("carbs"), sugar:sum("sugar"), fat:sum("fat"),
-           kcal:Math.round(sum("kcal")), gramsPerServing:Math.round(sum("g")) };
+           kcal:Math.round(sum("kcal")),
+           // 건면 무게로 적힌 컵라면(예: 86g)은 국물 무게를 빼면 안 맞으니 원래 무게를 둔다
+           gramsPerServing: gramsPerServing(e) < cfg.broth.g ? gramsPerServing(e) : Math.round(sum("g")) };
 }
 export function splitLabel(e, pieces, brothK) {
-  const cfg = SPLIT[e?.key];
+  const cfg = splitCfg(e);
   if (!cfg) return "";
   const parts = [];
   if (cfg.piece && pieces != null && pieces !== cfg.piece.def)
@@ -1782,7 +1803,7 @@ export function splitLabel(e, pieces, brothK) {
 // "뼈해장국 뼈4 국물반", "갈비탕 4대 국물 조금", "라면 국물x", "감자탕 2조각 건더기만"
 const BROTH_RE = /국물\s*(다|전부|반|조금|약간|안\s*먹음|안먹|x|X|없이|0)|건더기만/;
 export function parseSplit(seg, e) {
-  const cfg = SPLIT[e?.key];
+  const cfg = splitCfg(e);
   let pieces = cfg?.piece ? cfg.piece.def : 0, broth = "all", rest = seg;
   if (!cfg) return { pieces, broth, rest };
   if (cfg.piece) {

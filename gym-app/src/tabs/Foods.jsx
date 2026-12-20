@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { TYPES, C, todayKey, uid, tint, num, extractJSON, Card, Row, SheetLayer, ConfirmX, lbl, inp, primary, ghost, xBtn, chip, sheet, grip, callClaudeAPI } from "../shared.jsx";
 import { BarcodeSheet } from "../BarcodeSheet.jsx";
-import { CHICKEN_PARTS, isChicken, applyChickenPart, DRAIN_OPTIONS, canDrain, applyDrain, drainFraction, PORTION_OPTIONS, canPortion, applyPortion, portionLabel, SPLIT, BROTH_OPTIONS, canSplit, applySplit, splitLabel, splitDefault } from "../foodDB.js";
+import { CHICKEN_PARTS, isChicken, applyChickenPart, DRAIN_OPTIONS, canDrain, applyDrain, drainFraction, PORTION_OPTIONS, canPortion, applyPortion, portionLabel, splitCfg, BROTH_OPTIONS, canSplit, applySplit, splitLabel, splitDefault } from "../foodDB.js";
 import { localBrandSearch, makeCustomEntry, searchAllFoods, servingLabel, displayCat, CATEGORIES, gramsPerServing, portionHint, HAND_GUIDE, CONTAINER_GUIDE, CAT_PORTION_HINT, CATEGORY_GROUPS, catIcon, categoryCounts, NUTRI_FILTERS, proteinPer100kcal, categoryUsage } from "../foodDB.js";
 
 const MENU_PROMPT = `사용자는 린메스업(근육 늘리기) 중이라 단백질은 높고 칼로리는 과하지 않으며 비교적 건강한 메뉴를 선호해.
@@ -729,7 +729,7 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
 
           {/* 국물·조각 음식 — 조각 수 · 국물 양 */}
           {canSplit(e) && (()=>{
-            const cfg = SPLIT[e.key], sp = spOf(e);
+            const cfg = splitCfg(e), sp = spOf(e);
             const adj = applySplit(e, sp.pieces, sp.broth);
             const full = applySplit(e, sp.pieces, "all"), none = applySplit(e, sp.pieces, "none");
             const pieceName = cfg.piece ? (cfg.piece.unit === "대" ? "갈빗대" : cfg.piece.name.split("|")[0] + " 조각") : "";
