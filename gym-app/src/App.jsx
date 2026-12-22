@@ -301,8 +301,9 @@ export default function App() {
     }, undoLabel);
   }, [mutate]);
 
-  const addFoodsToday = useCallback((items)=> mutate((prev)=>{
-    const k=todayKey(); const cur=prev.schedule[k]||emptyDay();
+  // dateKey를 주면 그 날에 기록 (어제 깜빡한 식단을 다음 날 넣을 때)
+  const addFoodsToday = useCallback((items, dateKey)=> mutate((prev)=>{
+    const k=dateKey||todayKey(); const cur=prev.schedule[k]||emptyDay();
     return { ...prev, schedule:{ ...prev.schedule, [k]:{ ...cur, foods:[...cur.foods, ...items], water:(cur.water||0)+extraWater(items) } } };
   }), [mutate]);
 
