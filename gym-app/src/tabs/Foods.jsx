@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { TYPES, C, todayKey, uid, tint, num, extractJSON, Card, Row, SheetLayer, ConfirmX, lbl, inp, primary, ghost, xBtn, chip, sheet, grip, callClaudeAPI } from "../shared.jsx";
+import { TYPES, C, WEEKDAYS, keyOf, todayKey, uid, tint, num, extractJSON, Card, Row, SheetLayer, ConfirmX, lbl, inp, primary, ghost, xBtn, chip, sheet, grip, callClaudeAPI } from "../shared.jsx";
 import { BarcodeSheet } from "../BarcodeSheet.jsx";
 import { modGroups, modDefaults, applyMods, modsLabel } from "../foodMods.js";
 import { CHICKEN_PARTS, isChicken, applyChickenPart, DRAIN_OPTIONS, canDrain, applyDrain, drainFraction, PORTION_OPTIONS, canPortion, applyPortion, portionLabel, splitCfg, BROTH_OPTIONS, canSplit, applySplit, splitLabel, splitDefault } from "../foodDB.js";
@@ -40,8 +40,13 @@ export default function Foods({ addFoodsToday, apiKey, customFoods, mutate, sche
 
 // 자주 쓰는 음식을 한 줄로 모아두고, 누르면 양을 정해 넣는다.
 // 화면이 길어지지 않게 기본 6개만 보여주고 나머지는 "더" 로 펼친다.
-function QuickPick({ favorites, recent, onAdd, onStar, onUnstar }) {
-  const [tab, setTab] = useState("fav");     // fav | recent
+// 날짜 키 n일 전 (로컬 기준)
+const daysAgoKey = (n)=>{ const d=new Date(); d.setDate(d.getDate()-n); return keyOf(d.getFullYear(), d.getMonth(), d.getDate()); };
+const normName = (t)=> String(t||"").replace(/\s+/g,"").toLowerCase();
+
+function QuickPick({ favorites, recent, onAdd, onStar, onUnstar, schedule, query }) {
+  const [tab, setTab] = useState("fav");     // fav | recent | day
+  const [dayKey, setDayKey] = useState(()=>daysAgoKey(1)); // 지난 식단 탭에서 보는 날 (기본 어제)
   const [expanded, setExpanded] = useState(false);
   const [picked, setPicked] = useState(null); // 양을 정하는 중인 항목
   const [amt, setAmt] = useState("1");
@@ -49,12 +54,28 @@ function QuickPick({ favorites, recent, onAdd, onStar, onUnstar }) {
 
   const favList = (favorites||[]).map(f=>({ item:f, fav:true }));
   const recList = (recent||[]).map(r=>({ item:r.item, count:r.count, fav:false }));
-  const list = tab==="fav" ? favList : recList;
+  const favNames = new Set(favList.map(x=>x.item.name));
+  // 지난 날 식단 — 그날 먹은 순서 그대로
+  const dayFoods = (schedule?.[dayKey]?.foods || []).filter(f=>f && f.name);
+  const dayList = dayFoods.map((f,i)=>({ item:f, fav:favNames.has(f.name), key:`${f.name}#${i}` }));
+  // 검색 중이면: 내가 기록했던 음식(별표 포함)에서 이름으로 찾기 — DB에 없는 이름("짜장면 (곱빼기)")도 그대로 다시 넣을 수 있게
+  const qn = normName(query);
+  const searchList = qn ? [...favList, ...recList.filter(r=>!favNames.has(r.item.name))]
+    .filter(x=>normName(x.item.name).includes(qn)).slice(0, 12) : null;
+  const list = searchList || (tab==="fav" ? favList : tab==="day" ? dayList : recList);
   const LIMIT = 6;
   const shown = expanded ? list : list.slice(0, LIMIT);
 
   // 즐겨찾기가 하나도 없으면 최근부터 보여준다
   useEffect(()=>{ if (favList.length===0 && tab==="fav") setTab("recent"); }, [favList.length]);
+  const [allFlash, setAllFlash] = useState("");
+  const addWholeDay = () => {
+    if (!dayFoods.length) return;
+    onAdd(dayFoods.map(f=>({ ...f, id:uid() })));
+    setAllFlash(`${dayFoods.length}개`); setTimeout(()=>setAllFlash(""), 1500);
+  };
+  const dayLabel = (kk)=>{ for (const [n,l] of [[1,"어제"],[2,"그저께"],[3,"3일 전"]]) if (kk===daysAgoKey(n)) return l;
+    return `${kk.slice(5).replace("-",".")} (${WEEKDAYS[new Date(kk+"T00:00:00").getDay()]})`; };
 
   const open = (it)=>{ setPicked(it); setAmt("1"); };
   // 빈칸이면 1인분, 숫자를 넣었으면 그 값(최소 0.1)을 쓴다.
@@ -77,19 +98,46 @@ function QuickPick({ favorites, recent, onAdd, onStar, onUnstar }) {
     setPicked(null);
   };
 
+  if (searchList && searchList.length===0) return null;
   if (favList.length===0 && recList.length===0) return null;
 
   return (
     <Card>
       <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}>
-        <span style={lbl}>빠른 추가</span>
-        <div style={{ display:"flex", gap:5 }}>
-          {[["fav",`⭐ ${favList.length}`],["recent",`최근 ${recList.length}`]].map(([k,label])=>(
+        <span style={lbl}>{searchList ? `🕘 내가 먹었던 것 · ${searchList.length}` : "빠른 추가"}</span>
+        {!searchList && <div style={{ display:"flex", gap:5 }}>
+          {[["fav",`⭐ ${favList.length}`],["recent",`최근 ${recList.length}`],["day","📅 지난 식단"]].map(([k,label])=>(
             <button key={k} onClick={()=>{ setTab(k); setExpanded(false); }}
-              style={{...chip(tab===k, k==="fav"?"#FFD24B":TYPES.push.color), padding:"5px 11px", fontSize:11.5}}>{label}</button>
+              style={{...chip(tab===k, k==="fav"?"#FFD24B":TYPES.push.color), padding:"5px 10px", fontSize:11.5}}>{label}</button>
           ))}
-        </div>
+        </div>}
       </div>
+
+      {/* 지난 식단 — 날짜 고르기 + 그날 통째로 추가 */}
+      {!searchList && tab==="day" && (
+        <div style={{ marginTop:10 }}>
+          <div style={{ display:"flex", gap:5, alignItems:"center" }}>
+            {[1,2,3].map(n=>{ const kk=daysAgoKey(n); return (
+              <button key={n} onClick={()=>{ setDayKey(kk); setExpanded(false); }}
+                style={{...chip(dayKey===kk, TYPES.push.color), padding:"6px 10px", fontSize:11.5}}>{dayLabel(kk)}</button>
+            ); })}
+            <input type="date" value={dayKey} max={daysAgoKey(0)} onChange={(e)=>{ if (e.target.value) { setDayKey(e.target.value); setExpanded(false); } }}
+              style={{...inp, flex:1, minWidth:0, padding:"6px 8px", fontSize:12, colorScheme:"dark"}} />
+          </div>
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginTop:9 }}>
+            <span style={{ fontSize:11, color:C.muted }}>
+              {dayLabel(dayKey)} · {dayFoods.length}개 · {Math.round(dayFoods.reduce((t,f)=>t+num(f.kcal),0))}kcal
+            </span>
+            {dayFoods.length>0 && (
+              <button onClick={addWholeDay}
+                style={{ background:tint(TYPES.legs.color,0.14), border:`1px solid ${tint(TYPES.legs.color,0.45)}`, color:TYPES.legs.color,
+                  borderRadius:999, padding:"5px 11px", fontSize:11, fontWeight:800, cursor:"pointer" }}>
+                {allFlash ? `✓ ${allFlash} 추가됨` : "전부 오늘에 추가"}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {flash && (
         <div style={{ fontSize:11.5, color:TYPES.legs.color, fontWeight:700, marginTop:8 }}>
@@ -101,19 +149,20 @@ function QuickPick({ favorites, recent, onAdd, onStar, onUnstar }) {
         <div style={{ fontSize:11.5, color:C.muted, marginTop:9, lineHeight:1.6 }}>
           {tab==="fav"
             ? "아직 별표한 음식이 없어요. 검색 결과나 식단 목록에서 ★을 누르면 여기 모여요."
+            : tab==="day" ? "이 날은 기록한 음식이 없어요."
             : "기록한 음식이 아직 없어요."}
         </div>
       ) : (
         <div style={{ display:"flex", gap:6, flexWrap:"wrap", marginTop:10 }}>
-          {shown.map(({item, count, fav})=>(
-            <span key={item.name} style={{ display:"inline-flex", alignItems:"center", borderRadius:999,
+          {shown.map(({item, count, fav, key})=>(
+            <span key={key || item.name} style={{ display:"inline-flex", alignItems:"center", borderRadius:999,
               border:`1px solid ${C.line}`, background:C.surface2, overflow:"hidden" }}>
               <button onClick={()=>open({item})}
                 style={{ background:"none", border:"none", cursor:"pointer", padding:"7px 10px",
                   color:C.text, fontSize:12.5, fontWeight:700, display:"flex", alignItems:"center", gap:5 }}>
                 {item.name}
                 <span style={{ fontSize:10, color:C.muted, fontWeight:600 }}>
-                  {Math.round(num(item.kcal))}{tab==="recent"&&count>1?` · ${count}회`:""}
+                  {Math.round(num(item.kcal))}{(searchList||tab==="recent")&&count>1?` · ${count}회`:""}
                 </span>
               </button>
               {/* 별표 켜고 끄기 — 목록을 직접 정리할 수 있게 */}
@@ -396,7 +445,12 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
       {/* 빠른 추가 — 별표·최근. 항목을 누르면 양을 정해서 넣는다 */}
       {!q && !cat && (
         <QuickPick favorites={favorites} recent={quickList} onAdd={addFoodsToday}
-          onUnstar={removeFavorite} onStar={addFavorite} />
+          onUnstar={removeFavorite} onStar={addFavorite} schedule={schedule} />
+      )}
+      {/* 검색 중 — 내가 기록했던 음식에서도 찾기 (곱빼기·국물 반 같은 이름 그대로) */}
+      {q.trim() && (
+        <QuickPick favorites={favorites} recent={quickFoods} onAdd={addFoodsToday}
+          onUnstar={removeFavorite} onStar={addFavorite} schedule={schedule} query={q} />
       )}
 
 

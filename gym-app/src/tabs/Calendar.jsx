@@ -489,36 +489,136 @@ function MonthNav({ view, setView, accent, right }) {
   );
 }
 
-// 계획 편집 시트 — 목록에서 누르면 수정, 동그라미로 완료 체크
+// 계획 편집 시트 — 입력칸이 맨 위, 아래는 그날 목록(누르면 수정, 동그라미로 완료)
 
 const EMPTY_DRAFT = { title:"", start:"09:00", end:"10:00", alarm:10, note:"", cat:"study", allDay:false };
+const START_CHIPS = ["09:00","12:00","14:00","19:00","21:00"];
+const DUR_CHIPS = [[30,"30분"],[60,"1시간"],[90,"1.5시간"],[120,"2시간"]];
+const toMinHM = (t)=>{ const [h,m]=String(t||"0:00").split(":").map(Number); return (h||0)*60+(m||0); };
+const fromMin = (m)=>{ m=Math.max(0,Math.min(23*60+59,m)); return `${pad2(Math.floor(m/60))}:${pad2(m%60)}`; };
+const keyPlus = (n)=>{ const d=new Date(); d.setDate(d.getDate()+n); return keyOf(d.getFullYear(), d.getMonth(), d.getDate()); };
+
+// 입력 폼 (편집 시트·빠른 추가 공용)
+function PlanForm({ draft, setDraft, onSubmit, editing, onCancel, dateKey, setDateKey }) {
+  const [more, setMore] = useState(!!(draft.note));
+  useEffect(()=>{ if (draft.note) setMore(true); }, [editing]);
+  const cat = planCat(draft);
+  const valid = draft.title.trim() && (draft.allDay || draft.start);
+  const dur = draft.end && draft.start ? toMinHM(draft.end) - toMinHM(draft.start) : null;
+  const setStart = (st)=>{ const d = dur && dur>0 ? dur : 60; setDraft({ ...draft, start:st, end:fromMin(toMinHM(st)+d) }); };
+  const setDur = (m)=> setDraft({ ...draft, end:fromMin(toMinHM(draft.start||"09:00")+m) });
+  const small = { fontSize:10, color:C.muted, marginBottom:5 };
+  return (
+    <div>
+      {/* 날짜 (빠른 추가에서만) */}
+      {setDateKey && (
+        <div style={{ display:"flex", gap:5, alignItems:"center", marginBottom:9 }}>
+          {[[0,"오늘"],[1,"내일"],[2,"모레"]].map(([n,l])=>{ const kk=keyPlus(n); return (
+            <button key={n} onClick={()=>setDateKey(kk)} style={{...chip(dateKey===kk, cat.color), padding:"7px 12px", fontSize:12}}>{l}</button>
+          ); })}
+          <input type="date" value={dateKey} onChange={(e)=>e.target.value && setDateKey(e.target.value)}
+            style={{...inp, flex:1, minWidth:0, padding:"7px 8px", fontSize:12.5, colorScheme:"dark"}} />
+        </div>
+      )}
+      {/* 종류 */}
+      <div style={{ display:"flex", gap:5, marginBottom:8 }}>
+        {PLAN_CATS.map((c)=>(
+          <button key={c.k} onClick={()=>setDraft({...draft, cat:c.k, ...(c.k==="exam" && !editing ? { allDay:true } : {})})}
+            style={{...chip(draft.cat===c.k, c.color), flex:1, padding:"7px 0", fontSize:11.5, textAlign:"center"}}>{c.icon} {c.label}</button>
+        ))}
+      </div>
+      <input value={draft.title} onChange={(e)=>setDraft({...draft, title:e.target.value})}
+        onKeyDown={(e)=>{ if (e.key==="Enter" && valid) onSubmit(); }}
+        placeholder={draft.cat==="exam" ? "어떤 시험인가요? (예: 정보보안 기말)" : draft.cat==="class" ? "수업 이름 (예: 컴퓨터구조)" : "무엇을 할 건가요? (예: 토익 RC 1세트)"}
+        style={{...inp, width:"100%", boxSizing:"border-box"}} />
+
+      {/* 시간 — 칩으로 빠르게, 세부는 직접 */}
+      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", margin:"11px 0 6px" }}>
+        <span style={small}>시간</span>
+        <button onClick={()=>setDraft({...draft, allDay:!draft.allDay})}
+          style={{ display:"flex", alignItems:"center", gap:6, background:"none", border:"none", cursor:"pointer", padding:0, color:C.text }}>
+          <span style={{ fontSize:11.5, fontWeight:700, color:draft.allDay?cat.color:C.muted }}>하루 종일</span>
+          <span style={{ width:30, height:18, borderRadius:99, position:"relative",
+            background:draft.allDay?cat.color:C.surface2, border:`1px solid ${draft.allDay?cat.color:C.line}` }}>
+            <span style={{ position:"absolute", top:2, left:draft.allDay?14:2, width:12, height:12, borderRadius:"50%",
+              background:draft.allDay?"#141519":C.muted, transition:"left .15s" }} />
+          </span>
+        </button>
+      </div>
+      {draft.allDay ? (
+        <div style={{ fontSize:11, color:C.muted, padding:"4px 0 2px" }}>시간 없이 날짜에만 표시돼요 (마감·시험 날 등)</div>
+      ) : (<>
+        <div style={{ display:"flex", gap:5 }}>
+          {START_CHIPS.map(t=>(
+            <button key={t} onClick={()=>setStart(t)} style={{...chip(draft.start===t, cat.color), flex:1, padding:"7px 0", fontSize:11.5, textAlign:"center"}}>{Number(t.slice(0,2))}시</button>
+          ))}
+        </div>
+        <div style={{ display:"flex", gap:5, marginTop:6 }}>
+          {DUR_CHIPS.map(([m,l])=>(
+            <button key={m} onClick={()=>setDur(m)} style={{...chip(dur===m, cat.color), flex:1, padding:"7px 0", fontSize:11.5, textAlign:"center"}}>{l}</button>
+          ))}
+        </div>
+        <div style={{ display:"flex", gap:6, alignItems:"center", marginTop:8 }}>
+          <input type="time" value={draft.start} onChange={(e)=>setStart(e.target.value)}
+            style={{...inp, flex:1, minWidth:0, boxSizing:"border-box", padding:"8px", fontSize:13, colorScheme:"dark"}} />
+          <span style={{ color:C.muted }}>~</span>
+          <input type="time" value={draft.end} onChange={(e)=>setDraft({...draft, end:e.target.value})}
+            style={{...inp, flex:1, minWidth:0, boxSizing:"border-box", padding:"8px", fontSize:13, colorScheme:"dark"}} />
+        </div>
+      </>)}
+
+      {/* 더보기 — 알림·메모 */}
+      <button onClick={()=>setMore(v=>!v)} style={{ background:"none", border:"none", color:C.muted, fontSize:11.5, fontWeight:700, cursor:"pointer", padding:"10px 0 0" }}>
+        {more ? "▴ 접기" : `▾ 더보기 (${draft.allDay ? "메모" : `알림 ${ALARM_OPTIONS.find(a=>a.v===num(draft.alarm))?.label||""} · 메모`})`}
+      </button>
+      {more && (<>
+        {!draft.allDay && (<>
+          <div style={{...small, margin:"8px 0 6px"}}>알림 (휴대폰 캘린더로 보낼 때)</div>
+          <div style={{ display:"flex", gap:5, flexWrap:"wrap" }}>
+            {ALARM_OPTIONS.map((a)=>(
+              <button key={a.v} onClick={()=>setDraft({...draft, alarm:a.v})}
+                style={{...chip(num(draft.alarm)===a.v, cat.color), padding:"6px 10px", fontSize:11.5}}>{a.label}</button>
+            ))}
+          </div>
+        </>)}
+        <input value={draft.note} onChange={(e)=>setDraft({...draft, note:e.target.value})}
+          placeholder={draft.cat==="exam" ? "시험 범위·장소 (선택)" : "메모 (선택)"} style={{...inp, width:"100%", boxSizing:"border-box", marginTop:9}} />
+      </>)}
+
+      <div style={{ display:"flex", gap:7, marginTop:11 }}>
+        {editing && <button onClick={onCancel} style={{...ghost, flex:1, padding:"12px 0"}}>취소</button>}
+        <button onClick={onSubmit} disabled={!valid}
+          style={{...primary(cat.color), flex:2, opacity:valid?1:0.45}}>{editing ? "✓ 수정 완료" : "+ 계획 추가"}</button>
+      </div>
+    </div>
+  );
+}
+
+const cleanDraft = (d)=>({ ...d, title:d.title.trim(), ...(d.allDay ? { start:"", end:"", alarm:-1 } : {}) });
+const nextDraft = (d)=>({ ...EMPTY_DRAFT, cat:d.cat, allDay:d.allDay, start:d.start||"09:00", end:d.end||"10:00", alarm:d.allDay?10:d.alarm });
 
 function PlanEditor({ dateKey, list, onSave, onClose, onShare }) {
   const [items, setItems] = useState(()=>list.map(p=>({...p})));
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [editId, setEditId] = useState(null);       // 수정 중인 계획 id (null이면 새로 추가)
-  const formRef = React.useRef(null);
-  const valid = draft.title.trim() && (draft.allDay || draft.start);
-  const clean = (d)=>({ ...d, title:d.title.trim(), ...(d.allDay ? { start:"", end:"", alarm:-1 } : {}) });
+  const topRef = React.useRef(null);
   const submit = () => {
-    if (!valid) return;
-    if (editId) setItems((l)=>sortPlans(l.map(p=>p.id===editId ? { ...p, ...clean(draft) } : p)));
-    else setItems((l)=>sortPlans([...l, { ...clean(draft), id:uid() }]));
-    // 종류·시간·알림은 다음 입력에도 그대로 (같은 종류 일정을 연달아 넣는 경우가 많음)
-    setDraft({ ...EMPTY_DRAFT, cat:draft.cat, allDay:draft.allDay, start:draft.start||"09:00", end:draft.end||"10:00", alarm:draft.allDay?10:draft.alarm });
+    if (!draft.title.trim()) return;
+    if (editId) setItems((l)=>sortPlans(l.map(p=>p.id===editId ? { ...p, ...cleanDraft(draft) } : p)));
+    else setItems((l)=>sortPlans([...l, { ...cleanDraft(draft), id:uid() }]));
+    setDraft(nextDraft(draft));
     setEditId(null);
   };
   const startEdit = (p) => {
     setEditId(p.id);
     setDraft({ ...EMPTY_DRAFT, ...p, cat:planCat(p).k, start:p.start||"09:00", end:p.end||"", alarm:p.alarm==null?-1:p.alarm, note:p.note||"" });
-    requestAnimationFrame(()=>formRef.current?.scrollIntoView({ behavior:"smooth", block:"start" }));
+    requestAnimationFrame(()=>topRef.current?.scrollIntoView({ behavior:"smooth", block:"start" }));
   };
-  const cancelEdit = () => { setEditId(null); setDraft({ ...EMPTY_DRAFT, cat:draft.cat }); };
+  const cancelEdit = () => { setEditId(null); setDraft(nextDraft(draft)); };
   const toggleDone = (id) => setItems((l)=>l.map(p=>p.id===id ? { ...p, done:!p.done } : p));
   const remove = (id)=> { setItems((l)=>l.filter(x=>x.id!==id)); if (editId===id) cancelEdit(); };
   const save = ()=>{ onSave(items); onClose(); };
   const dow = WEEKDAYS[new Date(dateKey+"T00:00:00").getDay()];
-  const cat = planCat(draft);
 
   return (
     <SheetLayer onClose={save}>
@@ -532,9 +632,13 @@ function PlanEditor({ dateKey, list, onSave, onClose, onShare }) {
         </div>
 
         <div style={{ flex:"1 1 auto", minHeight:0, overflowY:"auto", paddingRight:2, overscrollBehavior:"contain" }}>
-          {/* 등록된 계획 — 누르면 수정 */}
+          <div ref={topRef} style={{ fontSize:11.5, color:editId?planCat(draft).color:C.muted, fontWeight:800, marginBottom:8 }}>{editId?"계획 수정":"새 계획"}</div>
+          <PlanForm draft={draft} setDraft={setDraft} onSubmit={submit} editing={!!editId} onCancel={cancelEdit} />
+
+          {/* 이 날 계획 — 누르면 수정 */}
           {items.length>0 && (
-            <div style={{ display:"flex", flexDirection:"column", gap:7, marginBottom:16 }}>
+            <div style={{ display:"flex", flexDirection:"column", gap:7, marginTop:18 }}>
+              <div style={{ fontSize:11.5, color:C.muted, fontWeight:800 }}>이 날 계획 · 눌러서 수정</div>
               {items.map((p)=>{
                 const c = planCat(p), editing = editId===p.id;
                 return (
@@ -551,8 +655,8 @@ function PlanEditor({ dateKey, list, onSave, onClose, onShare }) {
                       </div>
                       <div style={{ fontSize:10.5, color:C.muted, marginTop:2 }}>
                         {c.label} · {planTimeLabel(p)}
-                        {!p.allDay && (p.alarm!=null && num(p.alarm)>=0 ? ` · 🔔 ${ALARM_OPTIONS.find(a=>a.v===num(p.alarm))?.label||""}` : " · 알림 없음")}
-                        {editing ? " · 수정 중" : " · 눌러서 수정"}
+                        {!p.allDay && (p.alarm!=null && num(p.alarm)>=0 ? ` · 🔔 ${ALARM_OPTIONS.find(a=>a.v===num(p.alarm))?.label||""}` : "")}
+                        {editing ? " · 수정 중" : ""}
                       </div>
                       {p.note && <div style={{ fontSize:10.5, color:C.muted, marginTop:3 }}>{p.note}</div>}
                     </div>
@@ -563,65 +667,9 @@ function PlanEditor({ dateKey, list, onSave, onClose, onShare }) {
                   </div>
                 );
               })}
+              <button onClick={()=>onShare(items.map(p=>({dateKey, plan:p})), `${dateKey.slice(5).replace("-",".")} 계획 ${items.length}개`)}
+                style={{...ghost, width:"100%", marginTop:4}}>📲 이 날 계획 휴대폰 캘린더에 넣기</button>
             </div>
-          )}
-
-          {/* 새 계획 / 수정 */}
-          <div ref={formRef} style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:8 }}>
-            <span style={{ fontSize:11.5, color:editId?cat.color:C.muted, fontWeight:800 }}>{editId?"계획 수정":"새 계획 추가"}</span>
-            {editId && <button onClick={cancelEdit} style={{ background:"none", border:"none", color:C.muted, fontSize:11.5, cursor:"pointer", fontWeight:700 }}>수정 취소</button>}
-          </div>
-          {/* 종류 */}
-          <div style={{ display:"flex", gap:5, marginBottom:8 }}>
-            {PLAN_CATS.map((c)=>(
-              <button key={c.k} onClick={()=>setDraft({...draft, cat:c.k})}
-                style={{...chip(draft.cat===c.k, c.color), flex:1, padding:"7px 0", fontSize:11.5, textAlign:"center"}}>{c.icon} {c.label}</button>
-            ))}
-          </div>
-          <input value={draft.title} onChange={(e)=>setDraft({...draft, title:e.target.value})}
-            onKeyDown={(e)=>{ if (e.key==="Enter") submit(); }}
-            placeholder={draft.cat==="exam" ? "어떤 시험인가요? (예: 정보보안 기말)" : draft.cat==="class" ? "수업 이름 (예: 컴퓨터구조)" : "무엇을 할 건가요? (예: 토익 RC 1세트)"}
-            style={{...inp, width:"100%", boxSizing:"border-box"}} />
-          {/* 하루 종일 */}
-          <button onClick={()=>setDraft({...draft, allDay:!draft.allDay})}
-            style={{ display:"flex", alignItems:"center", gap:8, background:"none", border:"none", cursor:"pointer", padding:"10px 0 2px", color:C.text }}>
-            <span style={{ width:34, height:20, borderRadius:99, position:"relative", transition:"all .15s",
-              background:draft.allDay?cat.color:C.surface2, border:`1px solid ${draft.allDay?cat.color:C.line}` }}>
-              <span style={{ position:"absolute", top:2, left:draft.allDay?16:2, width:14, height:14, borderRadius:"50%",
-                background:draft.allDay?"#141519":C.muted, transition:"all .15s" }} />
-            </span>
-            <span style={{ fontSize:12.5, fontWeight:700 }}>하루 종일</span>
-            <span style={{ fontSize:10.5, color:C.muted }}>시간 없이 날짜만 (마감·시험 날 등)</span>
-          </button>
-          {!draft.allDay && (<>
-            <div style={{ display:"flex", gap:7, marginTop:8, alignItems:"center" }}>
-              <div style={{ flex:1, minWidth:0 }}>
-                <div style={{ fontSize:10, color:C.muted, marginBottom:4 }}>시작</div>
-                <input type="time" value={draft.start} onChange={(e)=>setDraft({...draft, start:e.target.value})}
-                  style={{...inp, width:"100%", boxSizing:"border-box", padding:"10px", colorScheme:"dark"}} />
-              </div>
-              <div style={{ flex:1, minWidth:0 }}>
-                <div style={{ fontSize:10, color:C.muted, marginBottom:4 }}>종료</div>
-                <input type="time" value={draft.end} onChange={(e)=>setDraft({...draft, end:e.target.value})}
-                  style={{...inp, width:"100%", boxSizing:"border-box", padding:"10px", colorScheme:"dark"}} />
-              </div>
-            </div>
-            <div style={{ fontSize:10, color:C.muted, margin:"12px 0 6px" }}>알림</div>
-            <div style={{ display:"flex", gap:5, flexWrap:"wrap" }}>
-              {ALARM_OPTIONS.map((a)=>(
-                <button key={a.v} onClick={()=>setDraft({...draft, alarm:a.v})}
-                  style={{...chip(num(draft.alarm)===a.v, cat.color), padding:"6px 10px", fontSize:11.5}}>{a.label}</button>
-              ))}
-            </div>
-          </>)}
-          <input value={draft.note} onChange={(e)=>setDraft({...draft, note:e.target.value})}
-            placeholder={draft.cat==="exam" ? "시험 범위·장소 (선택)" : "메모 (선택)"} style={{...inp, width:"100%", boxSizing:"border-box", marginTop:10}} />
-          <button onClick={submit} disabled={!valid}
-            style={{...primary(cat.color), width:"100%", marginTop:10, opacity:valid?1:0.45}}>{editId ? "✓ 수정 완료" : "+ 계획 추가"}</button>
-
-          {items.length>0 && (
-            <button onClick={()=>onShare(items.map(p=>({dateKey, plan:p})), `${dateKey.slice(5).replace("-",".")} 계획 ${items.length}개`)}
-              style={{...ghost, width:"100%", marginTop:8}}>📲 이 날 계획 휴대폰 캘린더에 넣기</button>
           )}
           <div style={{ height:8 }} />
         </div>
@@ -629,6 +677,43 @@ function PlanEditor({ dateKey, list, onSave, onClose, onShare }) {
         <div style={{ flexShrink:0, display:"flex", gap:8, padding:"12px 0 calc(14px + env(safe-area-inset-bottom))",
           borderTop:`1px solid ${C.line}`, background:C.surface }}>
           <button onClick={save} style={{...primary(TYPES.legs.color), flex:1}}>저장</button>
+        </div>
+      </div>
+    </SheetLayer>
+  );
+}
+
+// 빠른 추가 시트 — 달력에서 날짜를 찾지 않고 바로 (오늘/내일/모레/날짜)
+function QuickPlanSheet({ onAdd, onClose, initialKey }) {
+  const [dateKey, setDateKey] = useState(initialKey || keyPlus(0));
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const [flash, setFlash] = useState("");
+  const submit = () => {
+    if (!draft.title.trim()) return;
+    onAdd(dateKey, { ...cleanDraft(draft), id:uid() });
+    const dk = dateKey;
+    setFlash(`${dk.slice(5).replace("-",".")} "${draft.title.trim()}" 추가됐어요`);
+    setTimeout(()=>setFlash(""), 1800);
+    setDraft(nextDraft(draft));
+  };
+  return (
+    <SheetLayer onClose={onClose}>
+      <div onClick={(e)=>e.stopPropagation()} style={sheet}>
+        <div style={{ flexShrink:0 }}>
+          <div style={grip} />
+          <div style={{ display:"flex", alignItems:"baseline", justifyContent:"space-between", marginBottom:12 }}>
+            <span style={{ fontSize:15, fontWeight:800 }}>계획 추가</span>
+            <span style={{ fontSize:11, color:C.muted }}>추가하고 이어서 더 넣을 수 있어요</span>
+          </div>
+        </div>
+        <div style={{ flex:"1 1 auto", minHeight:0, overflowY:"auto", paddingRight:2, overscrollBehavior:"contain" }}>
+          <PlanForm draft={draft} setDraft={setDraft} onSubmit={submit} editing={false} dateKey={dateKey} setDateKey={setDateKey} />
+          {flash && <div style={{ fontSize:12, color:TYPES.legs.color, fontWeight:700, marginTop:10 }}>✓ {flash}</div>}
+          <div style={{ height:8 }} />
+        </div>
+        <div style={{ flexShrink:0, display:"flex", gap:8, padding:"12px 0 calc(14px + env(safe-area-inset-bottom))",
+          borderTop:`1px solid ${C.line}`, background:C.surface }}>
+          <button onClick={onClose} style={{...ghost, flex:1}}>닫기</button>
         </div>
       </div>
     </SheetLayer>
@@ -826,6 +911,7 @@ function PlanCalendar({ data, mutate }) {
   const [weekAnchor, setWeekAnchor] = useState(()=>new Date()); // 주간 보기 기준일
   const [openKey, setOpenKey] = useState(null);   // 계획 편집 시트를 연 날짜
   const [shareTarget, setShareTarget] = useState(null); // {dateKey, plans[]}
+  const [quickOpen, setQuickOpen] = useState(false);   // 빠른 추가 시트
   const plans = data.plans || {};
 
   const firstDow = new Date(view.y,view.m,1).getDay();
@@ -834,6 +920,11 @@ function PlanCalendar({ data, mutate }) {
   const isToday = (d)=> d && view.y===today.getFullYear() && view.m===today.getMonth() && d===today.getDate();
   const dayPlans = (kk)=> sortPlans(plans[kk]);
 
+  const addPlan = (kk, plan) => mutate((prev)=>{
+    const np = { ...(prev.plans||{}) };
+    np[kk] = sortPlans([...(np[kk]||[]), plan]);
+    return { ...prev, plans: np };
+  });
   const savePlans = (kk, list) => mutate((prev)=>{
     const np = { ...(prev.plans||{}) };
     if (list && list.length) np[kk] = list; else delete np[kk];
@@ -856,6 +947,8 @@ function PlanCalendar({ data, mutate }) {
           <button key={k2} onClick={()=>setPlanView(k2)}
             style={{...chip(planView===k2, STUDY_ACCENT), padding:"7px 13px", fontSize:12}}>{label}</button>
         ))}
+        <button onClick={()=>setQuickOpen(true)}
+          style={{...primary(STUDY_ACCENT), marginLeft:"auto", padding:"7px 14px", fontSize:12.5, borderRadius:999}}>+ 계획 추가</button>
       </div>
 
       {planView==="month" && <MonthNav view={view} setView={setView} accent={STUDY_ACCENT} />}
@@ -957,6 +1050,7 @@ function PlanCalendar({ data, mutate }) {
       {openKey && <PlanEditor dateKey={openKey} list={dayPlans(openKey)}
         onSave={(l)=>savePlans(openKey,l)} onClose={()=>setOpenKey(null)}
         onShare={(items,label)=>setShareTarget({items,label})} />}
+      {quickOpen && <QuickPlanSheet onAdd={addPlan} onClose={()=>setQuickOpen(false)} />}
       {shareTarget && <PlanShareSheet target={shareTarget} onClose={()=>setShareTarget(null)} />}
     </div>
   );
