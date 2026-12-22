@@ -1,18 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { TYPES, C, WEEKDAYS, keyOf, todayKey, uid, tint, num, extractJSON, Card, Row, SheetLayer, ConfirmX, lbl, inp, primary, ghost, xBtn, chip, sheet, grip, callClaudeAPI } from "../shared.jsx";
+import { TYPES, C, WEEKDAYS, keyOf, todayKey, uid, tint, num, Card, Row, SheetLayer, ConfirmX, lbl, inp, primary, ghost, xBtn, chip, sheet, grip } from "../shared.jsx";
 import { BarcodeSheet } from "../BarcodeSheet.jsx";
 import { modGroups, modDefaults, applyMods, modsLabel } from "../foodMods.js";
 import { CHICKEN_PARTS, isChicken, applyChickenPart, DRAIN_OPTIONS, canDrain, applyDrain, drainFraction, PORTION_OPTIONS, canPortion, applyPortion, portionLabel, splitCfg, BROTH_OPTIONS, canSplit, applySplit, splitLabel, splitDefault } from "../foodDB.js";
-import { localBrandSearch, makeCustomEntry, searchAllFoods, servingLabel, displayCat, CATEGORIES, gramsPerServing, portionHint, HAND_GUIDE, CONTAINER_GUIDE, CAT_PORTION_HINT, CATEGORY_GROUPS, catIcon, categoryCounts, NUTRI_FILTERS, proteinPer100kcal, categoryUsage } from "../foodDB.js";
+import { makeCustomEntry, searchAllFoods, servingLabel, displayCat, CATEGORIES, gramsPerServing, portionHint, HAND_GUIDE, CONTAINER_GUIDE, CAT_PORTION_HINT, CATEGORY_GROUPS, catIcon, categoryCounts, NUTRI_FILTERS, proteinPer100kcal, categoryUsage } from "../foodDB.js";
 
-const MENU_PROMPT = `사용자는 린메스업(근육 늘리기) 중이라 단백질은 높고 칼로리는 과하지 않으며 비교적 건강한 메뉴를 선호해.
-음식점 이름이나 고민 중인 메뉴를 주면 그 안에서 목표에 더 나은 선택을 추천해줘.
-반드시 순수 JSON만 출력 (마크다운·설명 없이):
-{"picks":[{"name":"메뉴명","protein":숫자,"carbs":숫자,"sugar":숫자,"fat":숫자,"kcal":숫자,"rating":"best|good|caution","reason":"25자 내외"}],"tip":"한 줄 총평"}
-규칙: picks 3~5개 추천순 정렬(best 위), protein/carbs/sugar/fat는 g 정수, 음식점명만 주면 대표메뉴 중 선택.
-중요: 프랜차이즈·브랜드 메뉴는 web_search로 공식/실제 영양정보를 먼저 찾아 반영해. 검색 후에도 최종 답변은 JSON만 출력.
-입력:
-`;
 
 // n일 전 날짜 키 (로컬 기준)
 const daysAgoKey = (n)=>{ const d=new Date(); d.setDate(d.getDate()-n); return keyOf(d.getFullYear(), d.getMonth(), d.getDate()); };
@@ -22,7 +14,7 @@ const logDayLabel = (kk)=>{
 };
 
 export default function Foods({ addFoodsToday, apiKey, customFoods, mutate, schedule, favorites, mealSets, target, tdee, surplus, addFavorite, removeFavorite, barcodes, foodPrefs }) {
-  const [mode, setMode] = useState("search");
+  const [pickOpen, setPickOpen] = useState(false);
   // 기록할 날 — 기본 오늘. 어제 깜빡한 음식을 넣을 때만 바꾼다 (탭을 떠나면 다시 오늘로)
   const [logKey, setLogKey] = useState(()=>daysAgoKey(0));
   const isToday = logKey===daysAgoKey(0);
@@ -31,41 +23,42 @@ export default function Foods({ addFoodsToday, apiKey, customFoods, mutate, sche
   return (
     <div style={{ padding:"22px 18px 8px" }}>
       <div style={{ fontSize:11, letterSpacing:3, color:TYPES.push.color, fontWeight:800 }}>FOODS</div>
-      <div style={{ fontSize:30, fontWeight:800, letterSpacing:-1, marginTop:4 }}>음식</div>
-
-      {/* 기록할 날 */}
-      <div style={{ marginTop:12, padding:isToday?"0":"10px 12px", borderRadius:12,
-        background:isToday?"transparent":tint("#FFC24B",0.1), border:isToday?"none":`1px solid ${tint("#FFC24B",0.45)}` }}>
-        <div style={{ display:"flex", gap:5, alignItems:"center" }}>
-          <span style={{ fontSize:11, color:C.muted, fontWeight:700, marginRight:2, flexShrink:0 }}>기록할 날</span>
+      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:4, gap:8 }}>
+        <div style={{ fontSize:30, fontWeight:800, letterSpacing:-1 }}>음식</div>
+        {/* 기록할 날 — 평소엔 작은 버튼 하나, 눌러야 날짜 칩이 열림 */}
+        <div style={{ display:"flex", alignItems:"center", gap:4 }}>
+          <button onClick={()=>setPickOpen(v=>!v)}
+            style={{ display:"flex", alignItems:"center", gap:5, cursor:"pointer", borderRadius:999, padding:"6px 11px",
+              fontSize:12, fontWeight:800, whiteSpace:"nowrap",
+              background: isToday?C.surface2:tint("#FFC24B",0.18), border:`1px solid ${isToday?C.line:"#FFC24B"}`,
+              color: isToday?C.muted:"#FFC24B" }}>
+            📅 {isToday ? "오늘 기록" : `${logDayLabel(logKey)}${logDayLabel(logKey).includes("/")?"":` ${logKey.slice(5).replace("-",".")}`}에 기록`} {pickOpen?"▴":"▾"}
+          </button>
+          {!isToday && (
+            <button onClick={()=>{ setLogKey(daysAgoKey(0)); setPickOpen(false); }} title="오늘로"
+              style={{...xBtn, color:"#FFC24B"}}>✕</button>
+          )}
+        </div>
+      </div>
+      {pickOpen && (
+        <div style={{ display:"flex", gap:5, alignItems:"center", marginTop:9 }}>
           {[0,1,2].map(n=>{ const kk=daysAgoKey(n); return (
-            <button key={n} onClick={()=>setLogKey(kk)}
-              style={{...chip(logKey===kk, n===0?TYPES.legs.color:"#FFC24B"), padding:"5px 10px", fontSize:11.5}}>{logDayLabel(kk)}</button>
+            <button key={n} onClick={()=>{ setLogKey(kk); setPickOpen(false); }}
+              style={{...chip(logKey===kk, n===0?TYPES.legs.color:"#FFC24B"), padding:"5px 11px", fontSize:11.5}}>{logDayLabel(kk)}</button>
           ); })}
-          <input type="date" value={logKey} max={daysAgoKey(0)} onChange={(e)=>e.target.value && setLogKey(e.target.value)}
+          <input type="date" value={logKey} max={daysAgoKey(0)} onChange={(e)=>{ if (e.target.value) { setLogKey(e.target.value); setPickOpen(false); } }}
             style={{...inp, flex:1, minWidth:0, padding:"5px 6px", fontSize:11.5, colorScheme:"dark"}} />
         </div>
-        {!isToday && (
-          <div style={{ fontSize:11.5, marginTop:8, lineHeight:1.5 }}>
-            지금 추가하는 음식은 <b style={{color:"#FFC24B"}}>{logDayLabel(logKey)} ({logKey.slice(5).replace("-",".")})</b> 식단에 들어가요
-            <span style={{ color:C.muted }}> · 그날 {dayFoods.length}개 · {Math.round(dayFoods.reduce((t,f)=>t+num(f.kcal),0))}kcal</span>
-          </div>
-        )}
-      </div>
+      )}
+      {!isToday && !pickOpen && (
+        <div style={{ fontSize:10.5, color:C.muted, marginTop:5 }}>
+          그날 이미 {dayFoods.length}개 · {Math.round(dayFoods.reduce((t,f)=>t+num(f.kcal),0))}kcal · 다른 탭에 갔다 오면 오늘로 돌아가요
+        </div>
+      )}
 
-      <div style={{ display:"flex", gap:6, marginTop:12, background:C.surface2, padding:4, borderRadius:12 }}>
-        {[["search","음식 검색"],["dining","외식 추천"]].map(([k,label])=>(
-          <button key={k} onClick={()=>setMode(k)} style={{
-            flex:1, padding:"10px 0", borderRadius:9, border:"none", cursor:"pointer", fontSize:13, fontWeight:800,
-            background: mode===k ? C.surface : "transparent",
-            color: mode===k ? TYPES.push.color : C.muted,
-          }}>{label}</button>
-        ))}
+      <div style={{ marginTop:12 }}>
+        <FoodSearch addFoodsToday={addFoods} logKey={logKey} logLabel={logDayLabel(logKey)} customFoods={customFoods} mutate={mutate} schedule={schedule} favorites={favorites||[]} mealSets={mealSets||[]} target={target} tdee={tdee} surplus={surplus} addFavorite={addFavorite} removeFavorite={removeFavorite} barcodes={barcodes||{}} foodPrefs={foodPrefs||{}} />
       </div>
-
-      {mode==="search"
-        ? <FoodSearch addFoodsToday={addFoods} logKey={logKey} logLabel={logDayLabel(logKey)} customFoods={customFoods} mutate={mutate} schedule={schedule} favorites={favorites||[]} mealSets={mealSets||[]} target={target} tdee={tdee} surplus={surplus} addFavorite={addFavorite} removeFavorite={removeFavorite} barcodes={barcodes||{}} foodPrefs={foodPrefs||{}} />
-        : <Dining addFoodsToday={addFoods} apiKey={apiKey} customFoods={customFoods} embedded />}
     </div>
   );
 }
@@ -1009,67 +1002,6 @@ function DBFoodEdit({ entry, onSave, onCancel }) {
   );
 }
 
-// ================= 외식 =================
-
-const RATING = { best:{label:"추천",color:"#B6E34B"}, good:{label:"무난",color:"#35C4D8"}, caution:{label:"주의",color:"#FF7A7A"} };
-
-function Dining({ addFoodsToday, apiKey, customFoods, embedded }) {
-  const [text, setText] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [err, setErr] = useState("");
-  const [result, setResult] = useState(null);
-  const [added, setAdded] = useState({});
-
-  const ask = async () => {
-    if(!text.trim()||loading) return;
-    setLoading(true); setErr(""); setResult(null); setAdded({});
-    try {
-      if (!apiKey || !apiKey.trim()) {
-        const local = localBrandSearch(text.trim(), customFoods);
-        if (!local.length) throw new Error("API 키가 없어서 로컬 목록에서만 찾을 수 있어요. 이 메뉴/브랜드는 목록에 없어요. 키를 넣거나 다른 이름으로 검색해보세요.");
-        const ranked = [...local].sort((a,b)=> (b.protein/Math.max(b.kcal,1)) - (a.protein/Math.max(a.kcal,1))).slice(0,5)
-          .map((e,i)=>({ name:e.key, protein:e.protein, carbs:e.carbs, sugar:e.sugar, fat:e.fat, kcal:e.kcal, liquidMl:e.liquidMl||0, rating: i===0?"best":"good", reason:"로컬 추정치 · 단백질/칼로리 비율 기준" }));
-        setResult({ picks: ranked, tip: "API 키가 없어서 로컬 목록 기준으로 정렬했어요. 더 폭넓은 추천은 API 키를 등록하면 볼 수 있어요." });
-        return;
-      }
-      const raw = await callClaudeAPI(apiKey, MENU_PROMPT+text.trim());
-      const parsed = extractJSON(raw);
-      if(!parsed.picks||!parsed.picks.length) throw new Error("추천을 못 읽었어요");
-      setResult(parsed);
-    } catch(e){ setErr(`추천 실패: ${e.message}`); } finally { setLoading(false); }
-  };
-  const add = (p,idx)=>{ addFoodsToday([{ id:uid(), name:p.name, protein:num(p.protein), carbs:num(p.carbs), sugar:num(p.sugar), fat:num(p.fat), kcal:num(p.kcal), liquidMl:num(p.liquidMl) }]); setAdded((a)=>({ ...a, [idx]:true })); };
-
-  return (
-    <div style={{ padding: embedded ? "0" : "22px 18px 8px" }}>
-      {!embedded && <>
-        <div style={{ fontSize:11, letterSpacing:3, color:TYPES.push.color, fontWeight:800 }}>DINING</div>
-        <div style={{ fontSize:30, fontWeight:800, letterSpacing:-1, marginTop:4 }}>외식 메뉴 고르기</div>
-      </>}
-      <div style={{ fontSize:13, color:C.muted, marginTop:embedded?14:6, lineHeight:1.5 }}>음식점이나 고민 중인 메뉴를 적으면 단백질·건강 기준으로 추천해줘요. 유명 프랜차이즈는 API 키 없이도 무료로 바로 찾아져요.</div>
-      <Card>
-        <textarea value={text} onChange={(e)=>setText(e.target.value)} rows={3}
-          placeholder={"예: 맥도날드\n예: 빅맥이랑 맥치킨 중 뭐가 나아?\n예: 롯데리아 불고기버거, 새우버거"}
-          style={{...inp, width:"100%", boxSizing:"border-box", resize:"none", lineHeight:1.4, fontFamily:"inherit"}} />
-        <button onClick={ask} disabled={loading} style={{...primary(TYPES.push.color), width:"100%", marginTop:8, opacity:loading?0.6:1}}>{loading?"고르는 중…":"추천 받기"}</button>
-        {err && <div style={{ fontSize:12, color:C.danger, marginTop:8 }}>{err}</div>}
-      </Card>
-      {result && (<>
-        {result.tip && <div style={{ background:tint(TYPES.push.color,0.12), border:`1px solid ${tint(TYPES.push.color,0.4)}`, borderRadius:14, padding:"12px 14px", marginTop:12, fontSize:13, lineHeight:1.5 }}>{result.tip}</div>}
-        {result.picks.map((p,idx)=>{ const r=RATING[p.rating]||RATING.good;
-          return (<Card key={idx}>
-            <div style={{ display:"flex", alignItems:"center", gap:8 }}>
-              <span style={{ fontSize:15, fontWeight:800 }}>{p.name}</span>
-              <span style={{ fontSize:10.5, fontWeight:800, color:"#141519", background:r.color, borderRadius:6, padding:"2px 7px" }}>{r.label}</span>
-            </div>
-            <div style={{ fontSize:13, color:C.muted, marginTop:5 }}>단백질 <span style={{ color:TYPES.legs.color, fontWeight:700 }}>{num(p.protein)}g</span> · 탄수 {num(p.carbs)}g · 당 {num(p.sugar)}g · 지방 {num(p.fat)}g · {num(p.kcal)}kcal</div>
-            {p.reason && <div style={{ fontSize:12.5, color:C.muted, marginTop:5, lineHeight:1.45 }}>{p.reason}</div>}
-            <button onClick={()=>add(p,idx)} disabled={added[idx]} style={{...ghost, width:"100%", marginTop:10, color:added[idx]?TYPES.legs.color:C.muted, borderColor:added[idx]?TYPES.legs.color:C.line }}>{added[idx]?"오늘 식단에 추가됨 ✓":"오늘 식단에 추가"}</button>
-          </Card>); })}
-      </>)}
-    </div>
-  );
-}
 
 // ================= 공부 =================
 
