@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { TYPES, C, WEEKDAYS, keyOf, todayKey, uid, tint, num, Card, Row, SheetLayer, ConfirmX, lbl, inp, primary, ghost, xBtn, chip, sheet, grip } from "../shared.jsx";
 import { BarcodeSheet } from "../BarcodeSheet.jsx";
+// 영양성분표 인식 시트 — 누를 때만 불러온다 (인식 엔진 포함 덩치가 커서)
+const LabelScanSheet = React.lazy(()=>import("../ocr/LabelScanSheet.jsx"));
 import { modGroups, modDefaults, applyMods, modsLabel } from "../foodMods.js";
 import { CHICKEN_PARTS, isChicken, applyChickenPart, DRAIN_OPTIONS, canDrain, applyDrain, drainFraction, PORTION_OPTIONS, canPortion, applyPortion, portionLabel, splitCfg, BROTH_OPTIONS, canSplit, applySplit, splitLabel, splitDefault } from "../foodDB.js";
 import { makeCustomEntry, searchAllFoods, servingLabel, displayCat, CATEGORIES, gramsPerServing, portionHint, HAND_GUIDE, CONTAINER_GUIDE, CAT_PORTION_HINT, CATEGORY_GROUPS, catIcon, categoryCounts, NUTRI_FILTERS, proteinPer100kcal, categoryUsage } from "../foodDB.js";
@@ -196,6 +198,9 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
   const [q, setQ] = useState("");
   const [cat, setCat] = useState(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [labelOpen, setLabelOpen] = useState(false);   // 영양성분표 사진 인식
+  const [labelFilled, setLabelFilled] = useState(false);
+  const addCardRef = React.useRef(null);
   const [added, setAdded] = useState({});
   const [quickSort, setQuickSort] = useState("recent"); // recent | frequent
   const [quickAdded, setQuickAdded] = useState({});
@@ -338,7 +343,7 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
     if (!cf.name.trim()) return;
     const entry = makeCustomEntry({ name:cf.name.trim(), cat:cf.cat, protein:num(cf.protein), carbs:num(cf.carbs), sugar:num(cf.sugar), fat:num(cf.fat), kcal:num(cf.kcal), liquidMl:num(cf.liquidMl), fixedLiquid:cf.fixedLiquid, gramsPerServing:num(cf.gramsPerServing) });
     mutate((prev)=>({ ...prev, customFoods:[...prev.customFoods.filter(e=>e.key!==entry.key), entry] }));
-    setCf({ name:"", cat:"기타", protein:"", carbs:"", sugar:"", fat:"", kcal:"", liquidMl:"", fixedLiquid:false, gramsPerServing:"" });
+    setCf({ name:"", cat:"기타", protein:"", carbs:"", sugar:"", fat:"", kcal:"", liquidMl:"", fixedLiquid:false, gramsPerServing:"" }); setLabelFilled(false);
     setAddOpen(false);
   };
   const removeCustomFood = (key) => mutate((prev)=>({ ...prev, customFoods:prev.customFoods.filter(e=>e.key!==key) }), `"${key}"`);
@@ -431,13 +436,31 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
       )}
 
       {/* 내 음식 등록 */}
+      <div ref={addCardRef} />
       <Card>
-        <div onClick={()=>setAddOpen((v)=>!v)} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", cursor:"pointer" }}>
-          <span style={lbl}>+ 내 음식 등록</span>
-          <span style={{ fontSize:14, color:C.muted, transform:addOpen?"rotate(180deg)":"none", transition:"transform .2s" }}>▾</span>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:8 }}>
+          <span onClick={()=>setAddOpen((v)=>!v)} style={{...lbl, cursor:"pointer", flex:1}}>+ 내 음식 등록</span>
+          <button onClick={()=>setLabelOpen(true)}
+            style={{ background:tint("#6BC5F0",0.14), border:`1px solid ${tint("#6BC5F0",0.5)}`, color:"#6BC5F0", borderRadius:999,
+              padding:"5px 11px", fontSize:11.5, fontWeight:800, cursor:"pointer", whiteSpace:"nowrap" }}>📷 성분표 찍기</button>
+          <span onClick={()=>setAddOpen((v)=>!v)} style={{ fontSize:14, color:C.muted, cursor:"pointer", transform:addOpen?"rotate(180deg)":"none", transition:"transform .2s" }}>▾</span>
         </div>
+        {labelOpen && (
+          <React.Suspense fallback={null}>
+            <LabelScanSheet onClose={()=>setLabelOpen(false)} onFill={(v)=>{
+              setCf((c)=>({ ...c, ...Object.fromEntries(Object.entries(v).map(([k,x])=>[k, x==null?"":String(x)])) }));
+              setAddOpen(true); setLabelFilled(true);
+              requestAnimationFrame(()=>addCardRef.current?.scrollIntoView({ behavior:"smooth", block:"start" }));
+            }} />
+          </React.Suspense>
+        )}
         {addOpen && (
           <>
+            {labelFilled && (
+              <div style={{ fontSize:11.5, color:"#6BC5F0", background:tint("#6BC5F0",0.1), borderRadius:9, padding:"8px 11px", marginTop:10, lineHeight:1.5 }}>
+                📷 성분표에서 읽은 값이 채워졌어요. <b style={{color:C.text}}>이름</b>과 카테고리만 정하고 저장하세요.
+              </div>
+            )}
             <div style={{ fontSize:11.5, color:C.muted, marginTop:8, lineHeight:1.55 }}>
               <b style={{color:C.text}}>1인분</b> 기준 영양성분을 넣어주세요. 이름엔 수량을 빼고요 —
               "엄마표 닭갈비"로 저장하면 나중에 "엄마표 닭갈비 2인분"도 자동 계산돼요.
