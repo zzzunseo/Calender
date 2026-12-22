@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, Fragment } from "react";
 import { searchAll, searchFmtDate } from "../search.js";
-import { TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, stepsToKcal, burnedKcal, MACRO_GOALS, MEASURE_INTERVAL, isStudying, rd1, macroTargets, planDate, QuickWorkoutBlock, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, GlassCard, useCountUp, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList, busyStatus, weekStreak, normalSessions, busyKcalCut, sessionKcal, busyUsage, mondayOf, addDaysKey, BUSY_MAX_WEEKS, proteinRangeKg } from "../shared.jsx";
+import { TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, stepsToKcal, burnedKcal, MACRO_GOALS, MEASURE_INTERVAL, isStudying, rd1, macroTargets, planDate, QuickWorkoutBlock, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, GlassCard, useCountUp, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList, busyStatus, weekStreak, normalSessions, busyKcalCut, sessionKcal, busyUsage, mondayOf, addDaysKey, BUSY_MAX_WEEKS, proteinRangeKg, busyPeriodOn, sortPlans, upcomingExams, dDayLabel, planCat, planTimeLabel } from "../shared.jsx";
 
 
 // ================= 오늘 탭 화면 구성 =================
@@ -250,7 +250,10 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
     && !data.profile.height;
 
   // 오늘 계획 (계획 캘린더와 같은 데이터)
-  const todayPlans = [...((data.plans||{})[k]||[])].sort((a,b)=>String(a.start).localeCompare(String(b.start)));
+  const todayPlans = sortPlans((data.plans||{})[k]);
+  // 2주 안의 시험 (오늘 시험 포함) — 계획 카드 위쪽에 D-day로
+  const examsSoon = upcomingExams(data, k, 14);
+  const busyOn = !!busyPeriodOn(data, k);
   const planDoneCount = todayPlans.filter(p=>p.done).length;
   const togglePlanDone = (id) => mutate((prev)=>{
     const np = { ...(prev.plans||{}) };
@@ -348,8 +351,27 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
   const sectionNodes = {
     plan: (
         // 오늘 계획 
-        todayPlans.length>0 && (
+        (todayPlans.length>0 || examsSoon.length>0) && (
           <Card>
+            {examsSoon.length>0 && (
+              <div style={{ marginBottom: todayPlans.length?12:0 }}>
+                <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
+                  {examsSoon.slice(0,3).map(({dateKey,plan,d})=>(
+                    <div key={plan.id} style={{ display:"flex", alignItems:"center", gap:6, padding:"6px 10px", borderRadius:999,
+                      background:tint("#FF6B6B", d<=3?0.2:0.1), border:`1px solid ${tint("#FF6B6B", d<=3?0.6:0.35)}` }}>
+                      <span style={{ fontSize:12, fontWeight:900, color:"#FF6B6B" }}>{dDayLabel(d)}</span>
+                      <span style={{ fontSize:12, fontWeight:700, maxWidth:150, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{plan.title}</span>
+                    </div>
+                  ))}
+                </div>
+                {!busyOn && (
+                  <div style={{ fontSize:10.5, color:C.muted, marginTop:7, lineHeight:1.5 }}>
+                    시험이 2주 안이에요. 운동을 줄일 거면 이 탭의 <b style={{color:C.text}}>바쁜 주간</b>을 켜두면 연속 기록이 안 끊겨요.
+                  </div>
+                )}
+              </div>
+            )}
+            {todayPlans.length>0 && (<>
             <Row><span style={lbl}>오늘 계획</span>
               <span style={{ fontSize:11.5, color: planDoneCount===todayPlans.length?TYPES.legs.color:C.muted, fontWeight:700 }}>
                 {planDoneCount}/{todayPlans.length} 완료{planDoneCount===todayPlans.length?" 🎉":""}
@@ -360,8 +382,9 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
                 const done = !!p.done;
                 const now = new Date();
                 const st = planDate(k, p.start);
-                const soon = !done && st>now && (st-now) < 2*60*60*1000;
-                const past = !done && st<now;
+                const soon = !p.allDay && !done && st>now && (st-now) < 2*60*60*1000;
+                const past = !p.allDay && !done && st<now;
+                const pc = planCat(p);
                 return (
                   <div key={p.id} onClick={()=>togglePlanDone(p.id)}
                     style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 12px", borderRadius:11, cursor:"pointer",
@@ -374,13 +397,14 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
                       <div style={{ fontSize:13, fontWeight:800, color: done?C.muted:C.text,
                         textDecoration: done?"line-through":"none", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{p.title}</div>
                       <div style={{ fontSize:10.5, color: soon?STUDY_ACCENT:C.muted, marginTop:2, fontWeight: soon?700:400 }}>
-                        {p.start}{p.end?`~${p.end}`:""}{soon?" · 곧 시작":past?" · 지난 일정":""}
+                        {pc.icon} {pc.label} · {planTimeLabel(p)}{soon?" · 곧 시작":past?" · 지난 일정":""}
                       </div>
                     </div>
                   </div>
                 );
               })}
             </div>
+            </>)}
           </Card>
         )
     ),

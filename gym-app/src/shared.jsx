@@ -452,7 +452,7 @@ export const normalize = (d) => ({
   habits: d.habits || [],
   updatedAt: d.updatedAt || 0,
   lastBackupAt: d.lastBackupAt || 0,
-  plans: d.plans || {},   // { "YYYY-MM-DD": [{id,title,start,end,alarm,note}] }
+  plans: d.plans || {},   // { "YYYY-MM-DD": [{id,title,start,end,alarm,note,done,cat,allDay}] }
   vocab: d.vocab || [],   // 단어장: [{id,type,term,meaning,note,tag,level,lastReview,reviewCount,created}]
   targetScore: d.targetScore || {},  // { "토익": 800 }
   weekGoals: d.weekGoals || {},      // { workouts: 4, sets: 80 }
@@ -745,6 +745,34 @@ export const macroTargets = (tdee, surplus, weight, proteinG, goalKey, pKg) => {
 // ================= 계획 → 휴대폰 캘린더 연동 =================
 // 웹앱은 스스로 예약 알림을 띄울 수 없다(Notification Triggers API는 개발 중단, Push는 서버 필요).
 // 대신 휴대폰의 기본 캘린더에 일정을 넘겨서 OS가 알람을 울리게 한다.
+
+// ===== 계획 종류 · 하루 종일 · 시험 D-day =====
+// 종류가 없는 예전 계획은 "공부"로 본다 (예전 색이 STUDY_ACCENT였음)
+export const PLAN_CATS = [
+  { k:"study", label:"공부", icon:"📚", color:STUDY_ACCENT },
+  { k:"class", label:"수업", icon:"🏫", color:"#6BA8FF" },
+  { k:"exam",  label:"시험", icon:"📝", color:"#FF6B6B" },
+  { k:"meet",  label:"약속", icon:"🤝", color:"#FFC24B" },
+  { k:"etc",   label:"기타", icon:"📌", color:"#A0A6B4" },
+];
+export const planCat = (p) => PLAN_CATS.find((c) => c.k === p?.cat) || PLAN_CATS[0];
+export const planTimeLabel = (p) => p?.allDay ? "하루 종일" : `${p?.start || ""}${p?.end ? `~${p.end}` : ""}`;
+// 하루 종일 일정을 앞에, 나머지는 시작 시각 순
+export const sortPlans = (list) => [...(list || [])].sort((a, b) =>
+  (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || String(a.start || "").localeCompare(String(b.start || "")));
+// 오늘부터 within일 안의 시험 (가까운 순). d = 남은 날 수(0이면 오늘)
+export const upcomingExams = (data, fromKey, within = 60) => {
+  const out = [];
+  const base = new Date(fromKey + "T00:00:00");
+  for (const [kk, list] of Object.entries(data.plans || {})) {
+    if (kk < fromKey) continue;
+    const d = Math.round((new Date(kk + "T00:00:00") - base) / 86400000);
+    if (d > within) continue;
+    for (const p of list || []) if (p.cat === "exam" && !p.done) out.push({ dateKey: kk, plan: p, d });
+  }
+  return out.sort((a, b) => a.d - b.d || String(a.plan.start || "").localeCompare(String(b.plan.start || "")));
+};
+export const dDayLabel = (d) => d === 0 ? "D-DAY" : `D-${d}`;
 
 export const planDate = (dateKey, hhmm) => {
   const [y,m,d] = dateKey.split("-").map(Number);
