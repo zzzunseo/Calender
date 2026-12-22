@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { TYPES, C, todayKey, uid, tint, num, extractJSON, Card, Row, SheetLayer, ConfirmX, lbl, inp, primary, ghost, xBtn, chip, sheet, grip, callClaudeAPI } from "../shared.jsx";
 import { BarcodeSheet } from "../BarcodeSheet.jsx";
+import { modGroups, modDefaults, applyMods, modsLabel } from "../foodMods.js";
 import { CHICKEN_PARTS, isChicken, applyChickenPart, DRAIN_OPTIONS, canDrain, applyDrain, drainFraction, PORTION_OPTIONS, canPortion, applyPortion, portionLabel, splitCfg, BROTH_OPTIONS, canSplit, applySplit, splitLabel, splitDefault } from "../foodDB.js";
 import { localBrandSearch, makeCustomEntry, searchAllFoods, servingLabel, displayCat, CATEGORIES, gramsPerServing, portionHint, HAND_GUIDE, CONTAINER_GUIDE, CAT_PORTION_HINT, CATEGORY_GROUPS, catIcon, categoryCounts, NUTRI_FILTERS, proteinPer100kcal, categoryUsage } from "../foodDB.js";
 
@@ -258,6 +259,9 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
   const [gramMode, setGramMode] = useState({}); // 항목별 g 직접입력값 (있으면 g 기준)
   const [partOf, setPartOf] = useState({});     // 치킨 항목별 부위 선택 (기본 전체)
   const [portionOf, setPortionOf] = useState({}); // 중국집 면 양 (적게/보통/곱빼기)
+  const [modsOf, setModsOf] = useState({}); // 밥 양·토핑·세트·술 양·과일 크기·먹은 양: key → sel
+  const mdOf = (e) => modsOf[e.key] || modDefaults(e);
+  const setMd = (e, id, v) => setModsOf((m)=>({ ...m, [e.key]: { ...(m[e.key] || modDefaults(e)), [id]: v } }));
   const [splitOf, setSplitOf] = useState({}); // 국물·조각 음식: key → { pieces, broth }
   const spOf = (e) => splitOf[e.key] || splitDefault(e);
   const setSp = (e, patch) => setSplitOf((m)=>({ ...m, [e.key]: { ...(m[e.key] || splitDefault(e)), ...patch } }));
@@ -279,12 +283,14 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
     const dk = drainFor(e0.key);
     const pz = portionOf[e0.key] || "normal";
     const sp = spOf(e0);
-    const e = applySplit(applyPortion(applyDrain(applyChickenPart(e0, pk), dk), pz), sp.pieces, sp.broth);
+    const md = mdOf(e0);
+    const e = applyMods(applySplit(applyPortion(applyDrain(applyChickenPart(e0, pk), dk), pz), sp.pieces, sp.broth), md, e0);
     const partLabel = ((isChicken(e0) && pk!=="all")
       ? ` ${(CHICKEN_PARTS.find(x=>x.k===pk)||{}).label}` : "")
       + ((canDrain(e0) && dk==="drained") ? " (기름 뺌)" : "")
       + (canPortion(e0) ? portionLabel(pz) : "")
-      + (canSplit(e0) ? splitLabel(e0, sp.pieces, sp.broth) : "");
+      + (canSplit(e0) ? splitLabel(e0, sp.pieces, sp.broth) : "")
+      + modsLabel(e0, md);
     const mult = multOf(e0);
     const g = gramMode[e0.key];
     const usingGram = g!=null && g!=="" && num(g)>0;
@@ -763,6 +769,51 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
             );
           })()}
 
+          {/* 옵션 — 밥 양 · 토핑/사리 · 세트 · 술 양 · 과일 크기 · 먹은 양 */}
+          {(()=>{
+            const groups = modGroups(e);
+            if (!groups.length) return null;
+            const md = mdOf(e);
+            const base = applySplit(applyPortion(applyDrain(applyChickenPart(e, partOf[e.key]||"all"), drainFor(e.key)), portionOf[e.key]||"normal"), spOf(e).pieces, spOf(e).broth);
+            const adj = applyMods(base, md, e);
+            const changed = modsLabel(e, md) !== "";
+            return (
+              <div style={{ marginTop:10 }}>
+                {groups.map((g)=>(
+                  <div key={g.id} style={{ marginBottom:6 }}>
+                    <div style={{ fontSize:10.5, color:C.muted, marginBottom:4 }}>
+                      {g.label}{g.type==="multi" && <span style={{ fontSize:9.5 }}> · 누를 때마다 1개씩, 4번째에 해제</span>}
+                    </div>
+                    <div style={{ display:"flex", gap:5, flexWrap: g.type==="multi" ? "wrap" : "nowrap" }}>
+                      {g.opts.map((o)=>{
+                        if (g.type==="multi") {
+                          const n = (md[g.id]||{})[o.k] || 0;
+                          return (
+                            <button key={o.k} onClick={()=>setMd(e, g.id, { ...(md[g.id]||{}), [o.k]: (n+1)%4 })}
+                              style={{ ...chip(n>0, TYPES.push.color), padding:"6px 9px", fontSize:11.5 }}>
+                              +{o.label}{n>1?` ×${n}`:""}
+                            </button>
+                          );
+                        }
+                        return (
+                          <button key={o.k} onClick={()=>setMd(e, g.id, o.k)}
+                            style={{ ...chip(md[g.id]===o.k, TYPES.push.color), flex:1, textAlign:"center", padding:"7px 0", fontSize:11, whiteSpace:"nowrap" }}>
+                            {o.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+                {changed && (
+                  <div style={{ fontSize:10, color:C.muted, lineHeight:1.5 }}>
+                    옵션 반영 <b style={{color:TYPES.push.color}}>{adj.kcal}</b>kcal · 단백질 {adj.protein}g · 탄수 {adj.carbs}g · 당류 {adj.sugar}g · 지방 {adj.fat}g
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
           {/* 수량 선택 (인분 칩) */}
           <div style={{ display:"flex", gap:5, marginTop:10, alignItems:"center" }}>
             {[0.5,1,1.5,2].map((m)=>{
@@ -778,7 +829,7 @@ function FoodSearch({ addFoodsToday, customFoods, mutate, schedule, favorites, m
           {/* 이거 먹으면 오늘 목표가 어떻게 되는지 (3번) */}
           {(target || kcalGoal) && (()=>{
             const mult = multOf(e);
-            const ea = applySplit(applyPortion(applyDrain(applyChickenPart(e, partOf[e.key]||"all"), drainFor(e.key)), portionOf[e.key]||"normal"), spOf(e).pieces, spOf(e).broth);
+            const ea = applyMods(applySplit(applyPortion(applyDrain(applyChickenPart(e, partOf[e.key]||"all"), drainFor(e.key)), portionOf[e.key]||"normal"), spOf(e).pieces, spOf(e).broth), mdOf(e), e);
             const addP = ea.protein * mult, addK = ea.kcal * mult;
             const pAfter = target ? Math.round((eaten.protein + addP) / target.low * 100) : null;
             const kAfter = kcalGoal ? Math.round((eaten.kcal + addK) / kcalGoal * 100) : null;

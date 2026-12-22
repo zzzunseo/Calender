@@ -1,3 +1,4 @@
+import { parseMods, applyMods } from "./foodMods.js";
 // 자주 먹는 음식/프랜차이즈 메뉴의 대략적인 영양성분을 미리 담아둔 로컬 데이터베이스.
 // API 호출 없이 즉시, 무료로 계산 가능. 값은 Claude의 학습 데이터 기반 추정치라
 // 공식 수치와 약간 다를 수 있음. 여기 없는 음식만 AI(웹검색)나 직접입력으로 보완.
@@ -1327,6 +1328,7 @@ function matchEntryLen(segment, entries) {
 // 자연어 텍스트를 세그먼트로 나눠 로컬 DB에서 매칭되는 만큼 즉시(무료) 계산.
 // customEntries: 사용자가 직접 추가한 음식 목록 (기본 DB보다 우선 매칭)
 // 매칭 안 된 부분은 unmatched로 반환해서 AI 보완 또는 직접입력으로 유도.
+const TOPPING_ADD_RE = /\+?\s*[가-힣]+?\s*(?:사리)?\s*\d*\s*개?\s*추가|\+\s*[가-힣]+\s*\d*/g;
 export function lookupLocalFoods(text, customEntries = []) {
   const overrideKeys = new Set(customEntries.map((e)=>e.key));
   const all = [...customEntries, ...FOOD_DB.filter((e)=>!overrideKeys.has(e.key))];
@@ -1340,6 +1342,13 @@ export function lookupLocalFoods(text, customEntries = []) {
     const pk = PORTION_LARGE_RE.test(seg) ? "large" : PORTION_SMALL_RE.test(seg) ? "small" : "normal";
     let segM = drained ? seg.replace(DRAIN_RE, " ") : seg;
     if (pk !== "normal") segM = segM.replace(PORTION_LARGE_RE, " ").replace(PORTION_SMALL_RE, " ");
+    // "라면 계란 추가" — 토핑 표현은 음식 찾기 전에 떼어 둔다 (계란이 음식으로 잡히지 않게)
+    let held = "";
+    if (/라면|사발|너구리|탕면|떡볶이|마라/.test(segM)) {
+      segM = segM.replace(TOPPING_ADD_RE, (m) => { held += " " + m; return " "; });
+    }
+    // "빅맥 감자 L" — 감자 사이즈는 떼어 둔다 (감자가 음식으로 잡히지 않게)
+    segM = segM.replace(/(?:케이준\s*)?감자\s*(?:S|M|L|라지|중)(?![a-z])/gi, (m) => { held += " " + m; return " "; });
     segM = segM.replace(/\s+/g, " ").trim();
     // 기름을 뺐다고 했으면 양념 메뉴(예: 양념 돼지갈비)보다 생고기 부위를 먼저 찾는다
     // 단, 더 정확히 맞는 일반 항목(예: 돼지안심)이 있으면 그쪽을 따른다.
@@ -1356,6 +1365,12 @@ export function lookupLocalFoods(text, customEntries = []) {
       const sp = parseSplit(segM, entry0);
       entry = applySplit(entry, sp.pieces, sp.broth);
       segM = sp.rest;
+    }
+    // 밥 양·토핑·세트·술 양·과일 크기·남김 (foodMods.js)
+    {
+      const md = parseMods(`${segM} ${held}`, entry0);
+      if (Object.keys(md.sel).length) entry = applyMods(entry, md.sel, entry0);
+      segM = md.rest;
     }
     const mult = parseAmountForEntry(segM, entry);
     matched.push({
