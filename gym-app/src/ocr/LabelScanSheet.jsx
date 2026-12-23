@@ -63,6 +63,14 @@ function CropBox({ src, crop, setCrop }) {
   );
 }
 
+function basisText(r) {
+  const u = r.totalUnit || "g", pu = r.pieceUnit || "개";
+  if (r.basis === "piece") return `1${pu}${r.pieceAmt ? `(${r.pieceAmt}${u})` : ""}당`;
+  if (r.basis === "per100") return `100${u}당`;
+  if (r.basis === "serving") return `1회 제공량${r.servingAmt ? `(${r.servingAmt}${u})` : ""}당`;
+  return `총 내용량${r.pieceCount ? `(${r.pieceCount}${pu} 전부)` : ""}${r.totalAmt ? ` ${r.totalAmt}${u}` : ""}`;
+}
+
 export default function LabelScanSheet({ onClose, onFill }) {
   const [step, setStep] = useState("pick");      // pick | crop | read | check | error
   const [imgInfo, setImgInfo] = useState(null);  // { img, url }
@@ -216,7 +224,11 @@ export default function LabelScanSheet({ onClose, onFill }) {
               읽은 값이에요. <b style={{color:"#FFC24B"}}>노란 칸</b>은 확인이 필요해요. 틀린 숫자는 바로 고쳐주세요.
             </div>
             {opts.length>1 && (<>
-              <div style={{ fontSize:11, color:C.muted, fontWeight:700, marginBottom:6 }}>1인분으로 저장할 기준</div>
+              <div style={{ fontSize:11, color:C.muted, fontWeight:700, marginBottom:4 }}>1인분으로 저장할 기준</div>
+              <div style={{ fontSize:11, color:C.muted, lineHeight:1.5, marginBottom:6 }}>
+                성분표 숫자는 <b style={{color:C.text}}>{basisText(res)}</b> 기준이에요.
+                {res.pieceCount ? <> {res.pieceCount}{res.pieceUnit||"개"} 든 제품이라 1{res.pieceUnit||"개"}로 저장하면 나중에 "2{res.pieceUnit||"개"}"처럼 기록할 수 있어요.</> : null}
+              </div>
               <div style={{ display:"flex", gap:5, flexWrap:"wrap", marginBottom:10 }}>
                 {opts.map(o=>(
                   <button key={o.k} onClick={()=>chooseBasis(o)} style={{...chip(basisK===o.k, ACC), padding:"6px 11px", fontSize:11.5}}>{o.label}</button>

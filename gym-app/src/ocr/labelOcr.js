@@ -564,7 +564,7 @@ export function splitMultiItem(ln) {
 export function parseLabel(linesIn) {
   const lines = linesIn.flatMap(splitMultiItem);
   const r = { kcal: null, carbs: null, sugar: null, protein: null, fat: null, sodium: null,
-              totalAmt: null, totalUnit: null, servingAmt: null, basis: null, unsure: {}, raw: [], pctExp: {} };
+              totalAmt: null, totalUnit: null, servingAmt: null, pieceAmt: null, pieceCount: null, pieceUnit: null, basis: null, unsure: {}, raw: [], pctExp: {} };
   const itemRows = [];
   const kcalCands = [];
   for (const ln of lines) {
@@ -578,6 +578,9 @@ export function parseLabel(linesIn) {
     r.raw.push(kor.replace(/\s+/g, " ").trim() + "  |  " + [numLine, ...(ln.numWords || [])].join(" ").replace(/\s+/g, " ").trim());
     const all = kor + " " + numLine + " " + (ln.numWords || []).join(" ");
     // 머리말: 기준·내용량·열량
+    // 낱개 정보는 머리줄에서만 (항목 줄의 깨진 글자 '08 포' 같은 걸 개수로 오해하지 않게)
+    const footerLine = /기\s*준|비\s*율|필\s*요|2[.,]?000\s*k/i.test(kor + " " + numLine);
+    if (!footerLine && !KEYS.some((x) => !["kcal", "total", "serving"].includes(x.k) && x.re.test(kor))) readPieces(kor + " " + numLine, r);
     if (/100\s*(g|ml|그램|8|9)?\s*[당딩낭]/i.test(all)) r.basis = r.basis || "per100";   // "1008당" = 100g당 (g를 8로 읽음)
     if (/제\s*공\s*량\s*당|1\s*회\s*분\s*당/.test(all)) r.basis = r.basis || "serving";
     if (/총\s*내\s*용\s*량\s*당|내용량당/.test(all)) r.basis = r.basis || "total";
@@ -653,6 +656,7 @@ export function parseLabel(linesIn) {
     r.kcal = best.v;
     if (best.alt) r.unsure.kcal = "보정함";
   }
+  fixPieces(r);
   if (!r.basis) r.basis = r.servingAmt != null && r.totalAmt == null ? "serving" : r.totalAmt != null ? "total" : r.servingAmt != null ? "serving" : "total";
   return finalize(r);
 }
@@ -711,22 +715,143 @@ export function mergeLine(kor, numLine, numWordsPos, korWords) {
   return { kor: kor || "", numLine: numLine || "", numWords: nw.map((w) => w.text), numWordsPos: nw, korWords: korWords || [] };
 }
 
+
+// ---------- 여러 개 든 제품 (3개입, 40g×3봉, 1봉(40g)당) ----------
+const PU = "개입|개|봉지|봉|팩|조각|줄|병|캔|포|컵|스틱|바|장|알|입";
+// 'g'를 8·9로 읽는 실수까지 받는 무게 (예: 408 = 40g)
+const AMT = "(\\d+(?:[.,]\\d+)?)\\s*(g|ml|mL|그램|8|9)?";
+function amtOf(v, u) {
+  let x = parseFloat(String(v).replace(",", "."));
+  const unit = /ml/i.test(u || "") ? "ml" : "g";
+  if ((u === "8" || u === "9")) return { v: x, unit, glyph: true };
+  return { v: x, unit, glyph: false };
+}
+export function readPieces(text, r) {
+  const t = text.replace(/\s+/g, " ");
+  const unitName = (w) => (w === "개입" || w === "입" ? "개" : w === "봉지" ? "봉" : w);
+  // 1봉(40g)당 / 1개 40g당 / 1개당
+  let m = t.match(new RegExp(`(?:^|[^\\d])1\\s*(${PU})\\s*\\(?\\s*${AMT}\\s*\\)?\\s*[당딩낭]`));
+  if (m && !/회/.test(m[0])) {
+    r.basis = r.basis || "piece"; r.pieceUnit = r.pieceUnit || unitName(m[1]);
+    const a = amtOf(m[2], m[3]); if (a.v > 0 && r.pieceAmt == null) { r.pieceAmt = a.v; r.pieceGlyph = a.glyph || (!m[3] && a.v >= 18 && /[89]$/.test(m[2])); if (a.unit === "ml") r.totalUnit = r.totalUnit || "ml"; }
+  } else if ((m = t.match(new RegExp(`(?:^|[^\\d])1\\s*(${PU})\\s*[당딩낭]`)))) {
+    r.basis = r.basis || "piece"; r.pieceUnit = r.pieceUnit || unitName(m[1]);
+  }
+  // 40g × 3개 / 40g x 3봉
+  m = t.match(new RegExp(`${AMT}\\s*[xX×*ㅅ]\\s*(\\d{1,2})\\s*(${PU})?`));
+  if (m) {
+    const a = amtOf(m[1], m[2]), c = +m[3];
+    if (c >= 2 && c <= 60 && a.v > 0) {
+      if (r.pieceAmt == null) { r.pieceAmt = a.v; r.pieceGlyph = a.glyph; }
+      r.pieceCount = r.pieceCount || c; if (m[4]) r.pieceUnit = r.pieceUnit || unitName(m[4]);
+    }
+  }
+  // 단위 글자를 못 읽어도 숫자 모양으로: "125g(25g x 5)" (x를 %로 읽는 일이 많음)
+  m = t.match(/(\d+(?:\.\d+)?)\s*(?:g|ml|8)?\s*[(（]\s*(\d+(?:\.\d+)?)\s*(?:g|ml|8|9|¢)?\s*[xX×*%ㅅ]\s*(\d{1,2})(?!\d)/);
+  if (m) {
+    let T0 = +m[1], P0 = +m[2]; const n0 = +m[3];
+    const near = (a, b) => Math.abs(a - b) <= Math.max(1, b * 0.03);
+    if (!near(P0 * n0, T0) && P0 >= 10 && near(Math.floor(P0 / 10) * n0, T0)) P0 = Math.floor(P0 / 10);
+    if (!near(P0 * n0, T0) && T0 >= 100 && near(P0 * n0, Math.floor(T0 / 10))) T0 = Math.floor(T0 / 10);
+    if (n0 >= 2 && n0 <= 60 && near(P0 * n0, T0)) {
+      r.pieceAmt = r.pieceAmt ?? P0; r.pieceCount = r.pieceCount ?? n0; r.totalPieces = T0;
+    }
+  }
+  // "1봉(25g)당"이 "13(25¢)"처럼 읽혀도: 괄호 안에 무게 하나만 있으면 낱개 무게 후보 (전체와 맞는지는 나중에 확인)
+  for (const mm of t.matchAll(/[(（]\s*(\d+(?:\.\d+)?)\s*(g|ml|8|9|¢|9)?\s*[)）]/g)) {
+    const q = +mm[1];
+    if (q >= 5 && q <= 1000) { (r.parenAmts = r.parenAmts || []).push({ v: q, unit: mm[2] || "" }); }
+  }
+  // "(3봉)" "(5개입)"의 글자를 잘못 읽어도 괄호 속 작은 수 + 글자 → 개수 후보
+  for (const mm of t.matchAll(/[(（]\s*(\d{1,2})\s*([^\d\sg).,%]{1,3})\s*[)）]/g)) {
+    const c = +mm[1];
+    if (c >= 2 && c <= 60 && r.pieceCount == null) { r.pieceCountGuess = c; r.pieceUnit = r.pieceUnit || (new RegExp(`^(${PU})$`).test(mm[2]) ? unitName(mm[2]) : null); }
+  }
+  // "x 2)" 처럼 곱하기 뒤 개수만 읽힌 경우
+  if (r.pieceCount == null) { const mx = t.match(/[xX×*%ㅅ]\s*(\d{1,2})\s*[^\d\s]{0,2}\s*[)）]/); if (mx && +mx[1] >= 2) r.pieceCountGuess = r.pieceCountGuess ?? +mx[1]; }
+  // "1봉(40g)당 93kcal" 이 "18{40g 1 93keal"처럼 깨져도: 괄호(또는 {) 속 g 무게 바로 뒤에 열량이 오면 낱개 기준
+  const mp = t.match(/[({（]\s*(\d+(?:\.\d+)?)\s*(?:g|8|¢)\s*[)}）]?\s*[당딩낭]?\s*\S{0,2}\s*\d[\d,]*\s*k/);
+  if (mp) (r.parenAmts = r.parenAmts || []).push({ v: +mp[1], unit: "g", strong: true });
+  // 3개입 / (3봉) / 총 3개
+  if (r.pieceCount == null) {
+    const re = new RegExp(`(?:^|[(（]\\s*|총\\s*|[^\\d.,]\\s)(\\d{1,2})\\s*(${PU})(?![가-힣]*\\s*\\(?\\s*\\d+[^)]*\\)?\\s*[당딩낭])`, "g");
+    for (const mm of t.matchAll(re)) {
+      const c = +mm[1];
+      const strong = /개입|입/.test(mm[2]) || /[(（총]/.test(mm[0]);
+      if (c >= 2 && c <= 60 && strong) { r.pieceCount = c; r.pieceUnit = r.pieceUnit || unitName(mm[2]); break; }
+    }
+  }
+}
+// 낱개 무게·개수·전체 무게가 서로 맞게 (408 → 40g 같은 오독도 여기서 바로잡음)
+export function fixPieces(r) {
+  if (r.totalAmt == null && r.totalPieces) r.totalAmt = r.totalPieces;
+  if (r.pieceCount == null && r.pieceCountGuess && r.totalAmt) r.pieceCount = r.pieceCountGuess;
+  // 괄호 속 무게가 전체를 정수 개로 나누면 '1개(무게)당' 표시로 본다
+  if (r.totalAmt && r.parenAmts && (r.basis == null || r.basis === "piece")) {
+    const Tt = r.totalAmt;
+    for (const { v, unit } of r.parenAmts) {
+      const cands = [v]; if (v >= 10 && (unit === "" || unit === "8" || unit === "9") && /[89]$/.test(String(v))) cands.push(Math.floor(v / 10));
+      const q = cands.find((x) => { const c = Tt / x; return x < Tt && c >= 1.9 && c <= 60 && Math.abs(c - Math.round(c)) < 0.04 && (!r.pieceCount || Math.round(c) === r.pieceCount); });
+      if (q) { r.basis = "piece"; r.pieceAmt = r.pieceAmt ?? q; r.pieceCount = r.pieceCount ?? Math.round(Tt / q); break; }
+    }
+  }
+  if (r.basis == null && !r.totalAmt && r.parenAmts?.some((x) => x.strong) && (r.pieceCountGuess || r.pieceCount)) {
+    const q = r.parenAmts.find((x) => x.strong).v;
+    r.basis = "piece"; r.pieceAmt = r.pieceAmt ?? q; r.pieceCount = r.pieceCount ?? r.pieceCountGuess;
+  }
+  delete r.parenAmts; delete r.pieceCountGuess; delete r.totalPieces;
+  const T = r.totalAmt; let n = r.pieceCount;
+  let P = r.pieceAmt;
+  if (P != null && T && n) {
+    const near = (a, b) => Math.abs(a - b) <= Math.max(1, b * 0.03);
+    if (!near(P * n, T) && P >= 10 && near(Math.floor(P / 10) * n, T)) P = Math.floor(P / 10);
+    // 개수를 잘못 읽었으면(6 → 61) 전체÷낱개로 다시 센다
+    if (!near(P * n, T)) { const c = T / P; if (c >= 1.9 && c <= 60 && Math.abs(c - Math.round(c)) < 0.04) r.pieceCount = Math.round(c); }
+  } else if (P != null && r.pieceGlyph && P >= 10 && /[89]$/.test(String(P))) {
+    P = Math.floor(P / 10);
+  }
+  if (P != null && T && P >= T && r.pieceCount) P = Math.round((T / r.pieceCount) * 10) / 10;
+  n = r.pieceCount;
+  r.pieceAmt = P;
+  if (P != null && n && !T) r.totalAmt = Math.round(P * n * 10) / 10;
+  if (P == null && n && r.totalAmt) r.pieceAmt = Math.round((r.totalAmt / n) * 10) / 10;
+  if (r.pieceAmt != null && r.totalAmt && !n) {
+    const c = r.totalAmt / r.pieceAmt;
+    if (c >= 1.9 && Math.abs(c - Math.round(c)) < 0.05) r.pieceCount = Math.round(c);
+  }
+  delete r.pieceGlyph;
+  if (r.pieceCount === 1) r.pieceCount = null;
+  if (!r.pieceUnit) r.pieceUnit = "개";
+}
+
 // 저장 기준 고르기: 표가 어떤 기준(총 내용량/1회 제공량/100g)으로 적혀 있는지에 따라
 // "1인분"으로 저장할 수 있는 선택지와 환산 배율. amt = 그 기준의 무게(g 또는 ml)
 export function basisOptions(r) {
   const T = r.totalAmt, S = r.servingAmt, u = r.totalUnit || "g";
+  const P = r.pieceAmt, n = r.pieceCount, pu = r.pieceUnit || "개";
   const opts = [];
-  const add = (k, label, amt, factor) => { if (factor > 0 && Number.isFinite(factor)) opts.push({ k, label, amt, factor }); };
-  if (r.basis === "per100") {
+  const add = (k, label, amt, factor) => { if (factor > 0 && Number.isFinite(factor) && !opts.some((o) => o.k === k)) opts.push({ k, label, amt, factor }); };
+  const pieceLabel = `1${pu}${P ? ` ${P}${u}` : ""}`;
+  const totalLabel = `전체${n ? ` ${n}${pu}` : ""}${T ? ` ${T}${u}` : ""}`;
+  if (r.basis === "piece") {
+    // 표가 낱개 기준 → 1개가 기본, 전체는 개수만큼 곱하기
+    add("piece", pieceLabel, P || null, 1);
+    if (n) add("total", totalLabel, T || (P ? P * n : null), n);
+    if (P) add("per100", `100${u}`, 100, 100 / P);
+  } else if (r.basis === "per100") {
+    if (P) add("piece", pieceLabel, P, P / 100);
     add("per100", `100${u}`, 100, 1);
-    if (T) add("total", `전체 ${T}${u}`, T, T / 100);
+    if (T) add("total", totalLabel, T, T / 100);
     if (S) add("serving", `1회 ${S}${u}`, S, S / 100);
   } else if (r.basis === "serving") {
     add("serving", S ? `1회 제공량 ${S}${u}` : "1회 제공량", S || null, 1);
-    if (S && T && T !== S) add("total", `전체 ${T}${u}`, T, T / S);
+    if (S && P && P !== S) add("piece", pieceLabel, P, P / S);
+    if (S && T && T !== S) add("total", totalLabel, T, T / S);
     if (S) add("per100", `100${u}`, 100, 100 / S);
   } else {
-    add("total", T ? `전체 ${T}${u}` : "전체(1개)", T || null, 1);
+    // 표가 전체(여러 개 합친 양) 기준 → 개수를 알면 1개(나누기)를 먼저 보여준다
+    if (n) add("piece", `${pieceLabel} (전체÷${n})`, P || (T ? Math.round((T / n) * 10) / 10 : null), 1 / n);
+    add("total", T || n ? totalLabel : "전체(1개)", T || null, 1);
     if (T) add("per100", `100${u}`, 100, 100 / T);
   }
   return opts;
@@ -776,7 +901,11 @@ export function mergeResults(a, b) {
       out.unsure[k] = "두 방식 결과 다름";
     }
   }
-  for (const k of ["totalAmt", "totalUnit", "servingAmt"]) if (out[k] == null && q[k] != null) out[k] = q[k];
+  for (const k of ["totalAmt", "totalUnit", "servingAmt", "pieceAmt", "pieceCount"]) if (out[k] == null && q[k] != null) out[k] = q[k];
+  if (q.pieceCount && (!p.pieceCount || p.pieceUnit === "개") && q.pieceUnit) out.pieceUnit = q.pieceUnit;
+  // 한쪽에서만 '1개당' 표시를 읽었으면 그쪽을 믿는다 (전체 기준은 아무 표시가 없을 때 기본값이라)
+  if (q.basis === "piece" && (p.basis === "total" || !p.basis)) out.basis = "piece";
+  fixPieces(out);
   // 다시 검산 (열량·탄단지로 거꾸로 계산한 값은 지우고 새로 계산)
   for (const k of ["carbs", "protein", "fat", "kcal"]) if (/열량으로|탄단지로/.test(out.unsure[k] || "")) { out[k] = null; delete out.unsure[k]; }
   for (const k of Object.keys(out.unsure)) if (out.unsure[k] === "못 읽음") delete out.unsure[k];
