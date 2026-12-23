@@ -1,7 +1,7 @@
 // ===== 영양성분표 사진 인식 — 브라우저 실행부 =====
 // 인식 엔진(tesseract.js)은 처음 쓸 때만 불러온다(앱 첫 화면 용량에 영향 없음).
 // 엔진·한국어 데이터는 jsDelivr에서 처음 한 번 내려받고 이후엔 브라우저에 저장된 것을 쓴다.
-import { prepareLabel, parseLabel, cropBand, mergeLine } from "./labelOcr.js";
+import { prepareLabel, parseLabel, cropBand, mergeLine, findLabelBox, scoreResult, mergeResults } from "./labelOcr.js";
 
 const TARGET_W = 1400;          // 정리할 때 맞추는 가로 크기 (글자 높이가 인식하기 좋은 30~60px 정도가 됨)
 let workersP = null;            // { kor, num } — 시트를 여는 동안 재사용
@@ -41,6 +41,18 @@ export function loadImage(file) {
   });
 }
 
+// 사진에서 영양정보 표 자리 자동 찾기 → 자르기 상자 기본값 (못 찾으면 null)
+export function guessLabelBox(img) {
+  try {
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    const W = 240, H = Math.max(1, Math.round(ih * (W / iw)));
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const ctx = cv.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, W, H);
+    return findLabelBox(ctx.getImageData(0, 0, W, H).data, W, H);
+  } catch { return null; }
+}
+
 // crop: {x,y,w,h} 0~1 비율 (없으면 전체)
 function toGray(img, crop) {
   const iw = img.naturalWidth, ih = img.naturalHeight;
@@ -71,20 +83,14 @@ function grayCanvas({ img, w, h }) {
   return cv;
 }
 
-// 사진 → 영양값. onProgress({stage:"engine"|"prep"|"read", ratio, done, total})
-export async function readNutritionLabel(img, crop, onProgress) {
-  onProgress?.({ stage: "engine", ratio: 0 });
-  const { kor, num } = await getWorkers(onProgress);
-  onProgress?.({ stage: "prep", ratio: 0 });
-  await new Promise((r) => setTimeout(r, 30));          // 진행 표시가 먼저 그려지게
-  const { g, w, h } = toGray(img, crop);
-  const P = prepareLabel(g, w, h);
-  const preview = grayCanvas({ img: P.img, w: P.w, h: P.h }).toDataURL("image/jpeg", 0.7);
+// 띠(글자 줄)마다 한글 인식 + 숫자 전용 인식
+async function readBands(P, kor, num, onBand) {
   const lines = [];
   const total = P.bands.length;
   for (let i = 0; i < total; i++) {
-    onProgress?.({ stage: "read", done: i, total, ratio: i / Math.max(1, total) });
+    onBand?.(i, total);
     const c = cropBand(P, P.bands[i]);
+    if (c.w < 12 || c.h < 12) continue;
     const cv = grayCanvas(c);
     const kr = await kor.recognize(cv, {}, { blocks: true });
     const numLine = (await num.recognize(cv)).data.text;
@@ -102,9 +108,32 @@ export async function readNutritionLabel(img, crop, onProgress) {
     }
     lines.push(mergeLine(kr.data.text, numLine, numWords, words.map((wd) => ({ text: wd.text, x0: wd.bbox.x0 }))));
   }
-  onProgress?.({ stage: "read", done: total, total, ratio: 1 });
-  const result = parseLabel(lines);
+  return lines;
+}
+
+const FIVE = ["kcal", "carbs", "sugar", "protein", "fat"];
+
+// 사진 → 영양값. onProgress({stage:"engine"|"prep"|"read", ratio, done, total, pass})
+// 1차: 지역 흑백(그림자에 강함). 다 못 읽었거나 애매한 칸이 있으면 2차: 전체 흑백으로 한 번 더 → 합치기
+export async function readNutritionLabel(img, crop, onProgress) {
+  onProgress?.({ stage: "engine", ratio: 0 });
+  const { kor, num } = await getWorkers(onProgress);
+  onProgress?.({ stage: "prep", ratio: 0 });
+  await new Promise((r) => setTimeout(r, 30));          // 진행 표시가 먼저 그려지게
+  const { g, w, h } = toGray(img, crop);
+  let result = null, preview = null, bandCount = 0;
+  for (const [pass, mode] of [[1, "adaptive"], [2, "global"]]) {
+    if (pass === 2 && result && scoreResult(result) >= 56 && !FIVE.some((k) => result.unsure[k])) break;
+    const P = prepareLabel(g, w, h, mode);
+    if (!preview) preview = grayCanvas({ img: P.img, w: P.w, h: P.h }).toDataURL("image/jpeg", 0.7);
+    bandCount = Math.max(bandCount, P.bands.length);
+    const lines = await readBands(P, kor, num, (i, total) =>
+      onProgress?.({ stage: "read", pass, done: i, total, ratio: (pass - 1) * 0.5 + (i / Math.max(1, total)) * 0.5 }));
+    const r = parseLabel(lines);
+    result = result ? mergeResults(result, r) : r;
+  }
+  onProgress?.({ stage: "read", done: 1, total: 1, ratio: 1 });
   result.preview = preview;
-  result.bandCount = total;
+  result.bandCount = bandCount;
   return result;
 }

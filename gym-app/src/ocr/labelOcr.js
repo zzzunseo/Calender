@@ -53,6 +53,95 @@ function binarize(gray) {
   return bin;
 }
 
+// 지역 흑백(브래들리 방식): 주변 평균보다 확실히 어두우면 글자.
+// 그림자·조명 차이가 있어도 동네마다 기준이 달라서 표가 통째로 날아가지 않는다.
+export function adaptiveBinarize(gray, w, h) {
+  const S = Math.max(15, Math.round(Math.min(w, h) / 16)) | 1, r = S >> 1;
+  const T = 0.16;
+  const ii = new Float64Array((w + 1) * (h + 1));
+  for (let y = 0; y < h; y++) {
+    let row = 0;
+    for (let x = 0; x < w; x++) { row += gray[y * w + x]; ii[(y + 1) * (w + 1) + x + 1] = ii[y * (w + 1) + x + 1] + row; }
+  }
+  const bin = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
+      const sum = ii[y1 * (w + 1) + x1] - ii[y0 * (w + 1) + x1] - ii[y1 * (w + 1) + x0] + ii[y0 * (w + 1) + x0];
+      const mean = sum / ((x1 - x0) * (y1 - y0));
+      if (gray[y * w + x] < mean * (1 - T) && mean - gray[y * w + x] > 12) bin[y * w + x] = 1;
+    }
+  }
+  return bin;
+}
+
+// 사진에서 영양정보 표 자리 찾기 (자르기 상자 기본값용).
+// 표는 보통 흰/연한 바탕 + 검은 글자 → "채도 낮고 밝은" 큰 덩어리 중 글자가 많은 곳.
+// rgba: 작게 줄인 사진(가로 200~300px). 반환: {x,y,w,h} 0~1 비율 또는 null
+export function findLabelBox(rgba, w, h) {
+  const n = w * h, lum = new Uint8Array(n), sat = new Uint8Array(n);
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    const R = rgba[j], G = rgba[j + 1], B = rgba[j + 2];
+    const mx = Math.max(R, G, B), mn = Math.min(R, G, B);
+    lum[i] = (R * 299 + G * 587 + B * 114) / 1000; sat[i] = mx - mn;
+  }
+  const sorted = Array.from(lum).sort((a, b) => a - b);
+  const p40 = sorted[Math.floor(n * 0.4)];
+  // 밝고(사진의 하위 40% 밝기보다 밝음) 무채색에 가까운 점
+  const mask = new Uint8Array(n);
+  for (let i = 0; i < n; i++) if (lum[i] > Math.max(70, p40) && sat[i] < 60) mask[i] = 1;
+  // 글자·선 때문에 구멍이 숭숭 → 넓게 메운다(가로세로 최대값 필터 = 팽창 후 침식)
+  const k = Math.max(2, Math.round(w / 60));
+  const dil = (src, rad) => {
+    const tmp = new Uint8Array(n), out = new Uint8Array(n);
+    for (let y = 0; y < h; y++) { let run = -1e9; for (let x = 0; x < w; x++) { if (src[y * w + x]) run = x; tmp[y * w + x] = x - run <= rad ? 1 : 0; }
+      run = 1e9; for (let x = w - 1; x >= 0; x--) { if (src[y * w + x]) run = x; if (run - x <= rad) tmp[y * w + x] = 1; } }
+    for (let x = 0; x < w; x++) { let run = -1e9; for (let y = 0; y < h; y++) { if (tmp[y * w + x]) run = y; out[y * w + x] = y - run <= rad ? 1 : 0; }
+      run = 1e9; for (let y = h - 1; y >= 0; y--) { if (tmp[y * w + x]) run = y; if (run - y <= rad) out[y * w + x] = 1; } }
+    return out;
+  };
+  const inv = (a) => a.map((v) => (v ? 0 : 1));
+  const closed = inv(dil(inv(dil(mask, k)), k));          // 닫기: 글자 구멍 메우기
+  const opened = dil(inv(dil(inv(closed), k)), k);        // 열기: 가는 연결 끊기
+  // 가장 큰 덩어리 (화면의 6% 이상)
+  const seen = new Uint8Array(n), stack = new Int32Array(n);
+  let best = null;
+  for (let i = 0; i < n; i++) {
+    if (!opened[i] || seen[i]) continue;
+    let sp = 0; stack[sp++] = i; seen[i] = 1;
+    let area = 0, x0 = w, y0 = h, x1 = 0, y1 = 0;
+    while (sp) {
+      const j = stack[--sp]; area++;
+      const x = j % w, y = (j - x) / w;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (x > 0 && opened[j - 1] && !seen[j - 1]) { seen[j - 1] = 1; stack[sp++] = j - 1; }
+      if (x < w - 1 && opened[j + 1] && !seen[j + 1]) { seen[j + 1] = 1; stack[sp++] = j + 1; }
+      if (y > 0 && opened[j - w] && !seen[j - w]) { seen[j - w] = 1; stack[sp++] = j - w; }
+      if (y < h - 1 && opened[j + w] && !seen[j + w]) { seen[j + w] = 1; stack[sp++] = j + w; }
+    }
+    if (area < n * 0.06) continue;
+    // 상자 안에 어두운 글자 점이 적당히 있어야 표 (빈 흰 벽·하늘 제외)
+    // 어두움은 상자 안 밝기 기준으로 (흐리고 회색빛 사진에서도 글자가 잡히게)
+    const vals = [];
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (opened[y * w + x]) vals.push(lum[y * w + x]);
+    vals.sort((a, b) => a - b);
+    const bgL = vals[Math.floor(vals.length * 0.7)] || 200;
+    let dark = 0, tot = 0;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { tot++; if (lum[y * w + x] < bgL - Math.max(18, bgL * 0.18)) dark++; }
+    const ink = dark / tot;
+    if (ink < 0.03 || ink > 0.5) continue;
+    const score = area * (0.5 + Math.min(ink, 0.25));
+    if (!best || score > best.score) best = { score, x0, y0, x1, y1 };
+  }
+  if (!best) return null;
+  const m = 0.015;
+  const x = Math.max(0, best.x0 / w - m), y = Math.max(0, best.y0 / h - m);
+  const X = Math.min(1, (best.x1 + 1) / w + m), Y = Math.min(1, (best.y1 + 1) / h + m);
+  if ((X - x) * (Y - y) > 0.92) return null;   // 거의 전체면 굳이 안 자름
+  return { x, y, w: X - x, h: Y - y };
+}
+
 // 작은 각도 기울기 추정: 세로 기울임(shear)으로 바로 세웠을 때 줄별 글자량이 가장 "뾰족"한 각도
 function estimateSkew(bin, w, h) {
   const step = Math.max(1, Math.floor(w / 400));     // 계산량 줄이기
@@ -154,11 +243,47 @@ function despeckle(bin, w, h) {
   return bin;
 }
 
+// 덩어리 정리: 글자 크기를 기준으로 글자가 아닌 것(남은 선 조각, 큰 그림, 세로줄) 지우기.
+// 반환: 줄 찾기용 마스크 — 아주 작은 점·얇은 조각은 줄 판정에서 뺀다(소수점은 이미지엔 남김)
+function cleanComponents(bin, w, h) {
+  const n = w * h, lab = new Int32Array(n).fill(-1), stack = new Int32Array(n);
+  const comps = [];
+  for (let i = 0; i < n; i++) {
+    if (!bin[i] || lab[i] >= 0) continue;
+    const id = comps.length; let sp = 0; stack[sp++] = i; lab[i] = id;
+    let area = 0, x0 = w, y0 = h, x1 = 0, y1 = 0;
+    while (sp) {
+      const j = stack[--sp]; area++;
+      const x = j % w, y = (j - x) / w;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const X = x + dx, Y = y + dy;
+        if ((dx || dy) && X >= 0 && Y >= 0 && X < w && Y < h) { const k = Y * w + X; if (bin[k] && lab[k] < 0) { lab[k] = id; stack[sp++] = k; } }
+      }
+    }
+    comps.push({ area, bw: x1 - x0 + 1, bh: y1 - y0 + 1 });
+  }
+  const hs = comps.filter((c) => c.area >= 20 && c.bh >= 6 && c.bh <= h * 0.2 && c.bw <= w * 0.2).map((c) => c.bh).sort((a, b) => a - b);
+  const med = hs.length ? hs[Math.floor(hs.length * 0.6)] : 30;   // 글자 높이 대표값 (60% 지점 — 작은 획 조각에 덜 끌려가게)
+  const kill = comps.map((c) =>
+    (c.bh <= Math.max(3, med * 0.15) && c.bw >= med * 1.5) ||   // 얇고 긴 조각 = 선
+    c.bw >= med * 7 ||                                         // 아주 긴 것 = 선·테두리
+    c.bh >= med * 2.4 ||                                       // 글자보다 훨씬 큰 것 = 세로줄·그림
+    (c.bh >= med * 1.5 && c.bw <= Math.max(4, med * 0.25)));   // 가늘고 긴 막대 = 표 세로줄 조각
+  const tiny = comps.map((c) => c.bh < med * 0.3);
+  const mask = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const id = lab[i]; if (id < 0) continue;
+    if (kill[id]) bin[i] = 0; else if (!tiny[id]) mask[i] = 1;
+  }
+  return { mask, med };
+}
+
 // 글자 줄(띠) 찾기: 줄마다 글자 점 개수 → 연속 구간
-export function findBands(bin, w, h) {
+export function findBands(bin, w, h, mask = bin) {
   const prof = new Uint32Array(h);
-  for (let y = 0; y < h; y++) { let n = 0; const row = y * w; for (let x = 0; x < w; x++) n += bin[row + x]; prof[y] = n; }
-  const th = Math.max(3, Math.round(w * 0.004));
+  for (let y = 0; y < h; y++) { let n = 0; const row = y * w; for (let x = 0; x < w; x++) n += mask[row + x]; prof[y] = n; }
+  const th = Math.max(4, Math.round(w * 0.006));
   const raw = [];
   let s = -1;
   for (let y = 0; y <= h; y++) {
@@ -196,20 +321,21 @@ export function findBands(bin, w, h) {
     const pad = Math.round(Math.max(4, (b - a) * 0.25));
     // 가로 범위: 글자가 있는 첫 열~마지막 열
     let x0 = w, x1 = 0;
-    for (let y = a; y < b; y++) { const row = y * w; for (let x = 0; x < w; x++) if (bin[row + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; } }
+    for (let y = a; y < b; y++) { const row = y * w; for (let x = 0; x < w; x++) if (mask[row + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; } }
     return { top: Math.max(0, a - pad), bottom: Math.min(h, b + pad), left: Math.max(0, x0 - pad), right: Math.min(w, x1 + pad + 1), coreTop: a, coreBottom: b };
   });
 }
 
 // 회색조 입력 → 정리된 흑백(0/255, 흰 바탕 검은 글자) + 글자 줄 목록
-export function prepareLabel(grayIn, w, h) {
+export function prepareLabel(grayIn, w, h, mode = "adaptive") {
   const gray = stretch(grayIn);
-  let bin = binarize(gray);
+  let bin = mode === "global" ? binarize(gray) : adaptiveBinarize(gray, w, h);
   const angle = estimateSkew(bin, w, h);
   let r = rotateBin(bin, w, h, angle);
   bin = removeRules(r.bin, r.w, r.h);
   bin = despeckle(bin, r.w, r.h);
-  const bands = findBands(bin, r.w, r.h);
+  const { mask } = cleanComponents(bin, r.w, r.h);
+  const bands = findBands(bin, r.w, r.h, mask);
   const img = new Uint8ClampedArray(bin.length);
   for (let i = 0; i < bin.length; i++) img[i] = bin[i] ? 0 : 255;
   return { img, w: r.w, h: r.h, angle, bands };
@@ -308,6 +434,8 @@ export function pickValue(key, nums, korFb) {
   const byV = new Map();
   for (const c of cands) if (!c.pctAsVal) { const e = byV.get(c.v) || new Set(); e.add(c.src); byV.set(c.v, e); }
   for (const [v, srcs] of byV) if (srcs.size >= 2 && fitsPct(v) && (exp != null || cands.find((c) => c.v === v)?.unit === want)) return { v, note: null };
+  // 줄 전체·단어별로 둘 다 단위까지 똑같이 읽었으면(6g, 6g) % 가 안 맞아도 이 값 (% 쪽이 잘못 읽혔을 가능성)
+  for (const [v, srcs] of byV) if (srcs.size >= 2 && cands.some((c) => c.v === v && c.unit === want)) return { v, note: fitsPct(v) ? null : "% 와 안 맞음" };
 
   const all = cands.map((c) => ({ ...c, how: c.pctAsVal ? "%→값" : "" }));
   if (kv) all.push({ v: kv.v, unit: kv.unit === "g?" ? "" : kv.unit, src: "K", how: "" });
@@ -358,7 +486,7 @@ export function splitMultiItem(ln) {
 export function parseLabel(linesIn) {
   const lines = linesIn.flatMap(splitMultiItem);
   const r = { kcal: null, carbs: null, sugar: null, protein: null, fat: null, sodium: null,
-              totalAmt: null, totalUnit: null, servingAmt: null, basis: null, unsure: {}, raw: [] };
+              totalAmt: null, totalUnit: null, servingAmt: null, basis: null, unsure: {}, raw: [], pctExp: {} };
   const itemRows = [];
   const kcalCands = [];
   for (const ln of lines) {
@@ -410,6 +538,8 @@ export function parseLabel(linesIn) {
     if (r[key] != null) continue;
     const pick = pickValue(key, nums, korFallback(kor.replace(/^[^\dA-Za-z|]*/, "")));
     if (pick) { r[key] = pick.v; if (pick.note) r.unsure[key] = pick.note; }
+    const pt = [...nums].reverse().find((t) => t.unit === "%");
+    if (pt && DV[key]) r.pctExp[key] = (pt.v * DV[key]) / 100;
   }
   // 표 순서(나트륨→탄수화물→당류→지방→트랜스→포화→콜레스테롤→단백질)로 이름 못 읽은 줄 채우기:
   // 앞뒤 줄의 항목 사이에 빠진 항목이 딱 하나면 그것으로 본다
@@ -521,4 +651,46 @@ export function basisOptions(r) {
 export function scaleNutri(r, f) {
   const s = (v, d = 1) => (v == null ? null : Math.round(v * f * 10 ** d) / 10 ** d);
   return { kcal: r.kcal == null ? null : Math.round(r.kcal * f), carbs: s(r.carbs), sugar: s(r.sugar), protein: s(r.protein), fat: s(r.fat) };
+}
+
+// 결과 믿을 만한 정도: 읽은 칸 수, 확인 필요 칸, 열량 검산 일치
+export function scoreResult(r) {
+  if (!r) return -1;
+  const ks = ["kcal", "carbs", "sugar", "protein", "fat"];
+  let s = 0;
+  for (const k of ks) if (r[k] != null) s += r.unsure[k] ? 4 : 10;
+  if (r.mismatch) s -= 8;
+  if (r.kcal != null && r.carbs != null && r.protein != null && r.fat != null && !r.mismatch && !r.unsure.kcal) s += 6;
+  if (r.sugar != null && r.carbs != null && r.sugar > r.carbs + 0.5) s -= 6;
+  return s;
+}
+
+// 두 번 시도한 결과 합치기: 점수 높은 쪽을 기본으로, 그쪽이 못 읽었거나 '확인 필요'인 칸은
+// 다른 쪽이 확실히 읽었으면 가져온다. 그 뒤 검산을 다시 한다.
+export function mergeResults(a, b) {
+  if (!a) return b; if (!b) return a;
+  const [p, q] = scoreResult(a) >= scoreResult(b) ? [a, b] : [b, a];
+  const out = { ...p, unsure: { ...p.unsure }, raw: [...p.raw, "— 다른 방식으로 읽은 글자 —", ...q.raw] };
+  const derived = (x, k) => /열량으로|탄단지로/.test(x.unsure[k] || "");
+  for (const k of ["kcal", "carbs", "sugar", "protein", "fat"]) {
+    const pv = derived(p, k) ? null : p[k], qv = derived(q, k) ? null : q[k];
+    if (pv != null && qv != null && pv === qv) { out[k] = pv; delete out.unsure[k]; continue; }   // 두 방식이 같게 읽음 → 확실
+    if (pv == null && qv != null) { out[k] = qv; if (q.unsure[k]) out.unsure[k] = q.unsure[k]; else delete out.unsure[k]; continue; }
+    if (pv != null && qv != null) {
+      const pw = !!p.unsure[k], qw = !!q.unsure[k];
+      let pick = pw && !qw ? "q" : !pw && qw ? "p" : null;
+      if (!pick) {   // 둘 다 확실하거나 둘 다 애매 → % 기준치에 더 가까운 쪽
+        const e = p.pctExp?.[k] ?? q.pctExp?.[k];
+        pick = e != null && Math.abs(qv - e) < Math.abs(pv - e) ? "q" : "p";
+      }
+      out[k] = pick === "q" ? qv : pv;
+      out.unsure[k] = "두 방식 결과 다름";
+    }
+  }
+  for (const k of ["totalAmt", "totalUnit", "servingAmt"]) if (out[k] == null && q[k] != null) out[k] = q[k];
+  // 다시 검산 (열량·탄단지로 거꾸로 계산한 값은 지우고 새로 계산)
+  for (const k of ["carbs", "protein", "fat", "kcal"]) if (/열량으로|탄단지로/.test(out.unsure[k] || "")) { out[k] = null; delete out.unsure[k]; }
+  for (const k of Object.keys(out.unsure)) if (out.unsure[k] === "못 읽음") delete out.unsure[k];
+  delete out.mismatch;
+  return finalize(out);
 }

@@ -74,6 +74,8 @@ export default function LabelScanSheet({ onClose, onFill }) {
   const [amt, setAmt] = useState("");
   const [err, setErr] = useState("");
   const [showRaw, setShowRaw] = useState(false);
+  const [autoBox, setAutoBox] = useState(false);
+  const [lastRes, setLastRes] = useState(null);   // 실패했을 때도 읽은 글자 보여주기
   const camRef = useRef(null), albRef = useRef(null);
   const alive = useRef(true);
 
@@ -85,10 +87,13 @@ export default function LabelScanSheet({ onClose, onFill }) {
     e.target.value = "";
     if (!f) return;
     try {
-      const { loadImage } = await import("./runLabelOcr.js");
+      const { loadImage, guessLabelBox } = await import("./runLabelOcr.js");
       if (imgInfo?.url) URL.revokeObjectURL(imgInfo.url);
       const info = await loadImage(f);
-      setImgInfo(info); setCrop({ x:0.03, y:0.03, w:0.94, h:0.94 }); setStep("crop"); setErr("");
+      // 표 자리를 찾으면 자르기 상자를 거기에 맞춰 둔다
+      const box = guessLabelBox(info.img);
+      setAutoBox(!!box);
+      setImgInfo(info); setCrop(box || { x:0.03, y:0.03, w:0.94, h:0.94 }); setStep("crop"); setErr("");
     } catch (ex) { setErr(ex.message || "사진을 열 수 없어요"); setStep("error"); }
   };
 
@@ -98,13 +103,14 @@ export default function LabelScanSheet({ onClose, onFill }) {
       const { readNutritionLabel } = await import("./runLabelOcr.js");
       const r = await readNutritionLabel(imgInfo.img, crop, (p)=>{ if (alive.current) setProg(p); });
       if (!alive.current) return;
+      setLastRes(r);
       const opts = basisOptions(r);
       const first = opts[0];
       setRes(r); setBasisK(first?.k || null);
       setVals(scaleNutri(r, first ? first.factor : 1));
       setAmt(first && first.amt ? String(first.amt) : "");
       const found = ["kcal","carbs","protein","fat"].filter(k=>r[k]!=null).length;
-      if (found===0) { setErr("영양성분 숫자를 찾지 못했어요. 표가 화면을 꽉 채우게 다시 찍거나, 자르기 상자를 표에 맞춰 주세요."); setStep("error"); return; }
+      if (found===0) { setErr("영양성분 숫자를 찾지 못했어요."); setStep("error"); return; }
       setStep("check");
     } catch (ex) {
       setErr(/fetch|network|Failed|load/i.test(String(ex?.message||ex))
@@ -130,7 +136,8 @@ export default function LabelScanSheet({ onClose, onFill }) {
   };
 
   const stageText = prog.stage==="engine" ? `인식 엔진 준비 중… ${prog.ratio?Math.round(prog.ratio*100)+"%":""}`
-    : prog.stage==="prep" ? "사진 정리 중 (기울기·표 선 지우기)…"
+    : prog.stage==="prep" ? "사진 정리 중 (기울기·그림자·표 선)…"
+    : prog.pass===2 ? `확인을 위해 다른 방식으로 한 번 더 읽는 중… ${prog.done||0}/${prog.total||0}줄`
     : `글자 읽는 중… ${prog.done||0}/${prog.total||0}줄`;
 
   return (
@@ -160,7 +167,10 @@ export default function LabelScanSheet({ onClose, onFill }) {
           </>)}
 
           {step==="crop" && imgInfo && (<>
-            <div style={{ fontSize:12, color:C.muted, marginBottom:8 }}>모서리를 끌어서 <b style={{color:C.text}}>영양정보 표만</b> 들어오게 맞춰주세요.</div>
+            <div style={{ fontSize:12, color:C.muted, marginBottom:8, lineHeight:1.5 }}>
+              {autoBox ? <>표 자리를 찾아서 맞춰뒀어요. 다르면 모서리를 끌어 <b style={{color:C.text}}>영양정보 표만</b> 들어오게 고쳐주세요.</>
+                : <>모서리를 끌어서 <b style={{color:C.text}}>영양정보 표만</b> 들어오게 맞춰주세요. 포장지 그림이 들어가면 잘 못 읽어요.</>}
+            </div>
             <CropBox src={imgInfo.url} crop={crop} setCrop={setCrop} />
             <div style={{ display:"flex", gap:7, marginTop:12 }}>
               <button onClick={()=>setStep("pick")} style={{...ghost, flex:1}}>다시 고르기</button>
@@ -172,15 +182,28 @@ export default function LabelScanSheet({ onClose, onFill }) {
             <div style={{ padding:"30px 4px" }}>
               <div style={{ fontSize:13, fontWeight:700, marginBottom:10 }}>{stageText}</div>
               <div style={{ height:8, borderRadius:99, background:C.surface2, overflow:"hidden" }}>
-                <div style={{ height:"100%", width:`${Math.round((prog.stage==="read" ? 0.15 + 0.85*(prog.ratio||0) : prog.stage==="prep" ? 0.12 : 0.1*(prog.ratio||0))*100)}%`,
+                <div style={{ height:"100%", width:`${Math.round((prog.stage==="read" ? 0.15 + 0.85*Math.min(1, prog.ratio||0) : prog.stage==="prep" ? 0.12 : 0.1*(prog.ratio||0))*100)}%`,
                   background:ACC, transition:"width .3s" }} />
               </div>
-              <div style={{ fontSize:10.5, color:C.muted, marginTop:10, lineHeight:1.5 }}>보통 5~15초 걸려요. 처음엔 엔진을 내려받느라 조금 더 걸려요.</div>
+              <div style={{ fontSize:10.5, color:C.muted, marginTop:10, lineHeight:1.5 }}>보통 5~20초 걸려요. 처음엔 엔진을 내려받느라 조금 더 걸려요.</div>
             </div>
           )}
 
           {step==="error" && (<>
-            <div style={{ fontSize:12.5, color:C.danger || "#FF6B6B", lineHeight:1.6, padding:"10px 0" }}>{err}</div>
+            <div style={{ fontSize:12.5, color:C.danger || "#FF6B6B", lineHeight:1.6, padding:"10px 0 4px", fontWeight:700 }}>{err}</div>
+            <div style={{ fontSize:11.5, color:C.muted, lineHeight:1.65, marginBottom:10 }}>
+              이렇게 해보세요:<br/>
+              · 자르기 상자를 <b style={{color:C.text}}>표 테두리에 딱 맞게</b> (제목 "영양정보"부터 마지막 줄까지)<br/>
+              · 휴대폰을 포장지와 <b style={{color:C.text}}>평행하게</b>, 가까이서 초점 맞춰 찍기<br/>
+              · 비닐 반사가 생기면 각도를 살짝 바꾸기
+            </div>
+            {lastRes?.preview && (
+              <details style={{ marginBottom:10 }}>
+                <summary style={{ fontSize:11, color:C.muted, cursor:"pointer", fontWeight:700 }}>앱이 본 화면·읽은 글자</summary>
+                <img src={lastRes.preview} alt="" style={{ width:"100%", borderRadius:8, border:`1px solid ${C.line}`, marginTop:6 }} />
+                <pre style={{ fontSize:10, color:C.muted, whiteSpace:"pre-wrap", lineHeight:1.45, background:C.surface2, borderRadius:8, padding:8, marginTop:6 }}>{(lastRes.raw||[]).join("\n") || "(읽은 글자 없음)"}</pre>
+              </details>
+            )}
             <div style={{ display:"flex", gap:7 }}>
               {imgInfo && <button onClick={()=>setStep("crop")} style={{...ghost, flex:1}}>표 다시 맞추기</button>}
               <button onClick={()=>setStep("pick")} style={{...primary(ACC), flex:1}}>다시 찍기</button>
