@@ -315,6 +315,21 @@ export function findBands(bin, w, h, mask = bin) {
     while (segs.length > 1 && thin(segs[0])) segs.shift();
     m[0] = segs[0][0]; m[1] = segs[segs.length - 1][1];
   }
+  // 사진이 비스듬하면(원근) 위아래 두 줄이 한 띠로 붙는다 → 보통 줄의 1.7배가 넘는 띠는 가장 옅은 행에서 나눈다
+  const hs2 = merged.map(([a, b]) => b - a).sort((a, b) => a - b);
+  const med2 = hs2.length ? hs2[Math.floor(hs2.length / 2)] : med;
+  for (let i = 0; i < merged.length; i++) {
+    const [a, b] = merged[i];
+    if (b - a < med2 * 1.7 || med2 < 8) continue;
+    let peak = 0; for (let y = a; y < b; y++) peak = Math.max(peak, prof[y]);
+    const lo = a + Math.round(med2 * 0.6), hi = b - Math.round(med2 * 0.6);
+    let best = -1, bv = Infinity;
+    for (let y = lo; y < hi; y++) {
+      const v = prof[y - 1] + prof[y] + prof[y + 1];
+      if (v < bv) { bv = v; best = y; }
+    }
+    if (best > 0 && bv / 3 < peak * 0.3) { merged.splice(i, 1, [a, best], [best + 1, b]); i--; }
+  }
   // 너무 얇은 띠(남은 선·잡티)는 버리고, 위아래 여유를 준다
   const minH = Math.max(8, med * 0.35);
   return merged.filter(([a, b]) => b - a >= minH).map(([a, b]) => {
@@ -327,18 +342,78 @@ export function findBands(bin, w, h, mask = bin) {
 }
 
 // 회색조 입력 → 정리된 흑백(0/255, 흰 바탕 검은 글자) + 글자 줄 목록
+// 검은 띠에 흰 글씨(요즘 성분표 머리말): 가로로 어두운 줄이 이어지는 띠를 찾아, 그 안은 '밝은 것 = 글자'로 다시 나눈다.
+// 띠가 표 테두리와 붙어 있어 덩어리로는 못 찾으니 줄(행) 단위로 본다.
+function fixInverted(bin, gray, w, h) {
+  const th = otsu(gray);
+  const rowDark = new Float32Array(h);
+  for (let y = 0; y < h; y++) { let n = 0; const row = y * w; for (let x = 0; x < w; x++) if (gray[row + x] <= th) n++; rowDark[y] = n / w; }
+  let y = 0;
+  while (y < h) {
+    if (rowDark[y] < 0.55) { y++; continue; }
+    let e = y; while (e < h && rowDark[e] >= 0.45) e++;
+    const bh = e - y;
+    if (bh >= 14 && bh <= h * 0.45) {
+      // 띠의 가로 범위: 열마다 어두운 비율이 높은 구간
+      let x0 = w, x1 = -1;
+      for (let x = 0; x < w; x++) { let n = 0; for (let yy = y; yy < e; yy++) if (gray[yy * w + x] <= th) n++; if (n / bh > 0.5) { if (x < x0) x0 = x; x1 = x; } }
+      if (x1 - x0 > w * 0.3) {
+        const vals = [];
+        for (let yy = y; yy < e; yy++) for (let x = x0; x <= x1; x++) vals.push(gray[yy * w + x]);
+        const t2 = otsu(Uint8ClampedArray.from(vals));
+        const pad = 3;
+        for (let yy = y; yy < e; yy++) for (let x = x0; x <= x1; x++) {
+          const k = yy * w + x;
+          bin[k] = (x - x0 < pad || x1 - x < pad || yy - y < pad || e - 1 - yy < pad) ? 0 : (gray[k] > t2 ? 1 : 0);
+        }
+      }
+    }
+    y = e;
+  }
+  return bin;
+}
+
 export function prepareLabel(grayIn, w, h, mode = "adaptive") {
   const gray = stretch(grayIn);
-  let bin = mode === "global" ? binarize(gray) : adaptiveBinarize(gray, w, h);
+  let bin = mode === "global" ? binarize(gray) : adaptiveBinarize(gray, w, h);   // "gray"도 줄 찾기는 지역 흑백
+  bin = fixInverted(bin, gray, w, h);
   const angle = estimateSkew(bin, w, h);
   let r = rotateBin(bin, w, h, angle);
   bin = removeRules(r.bin, r.w, r.h);
   bin = despeckle(bin, r.w, r.h);
   const { mask } = cleanComponents(bin, r.w, r.h);
   const bands = findBands(bin, r.w, r.h, mask);
-  const img = new Uint8ClampedArray(bin.length);
-  for (let i = 0; i < bin.length; i++) img[i] = bin[i] ? 0 : 255;
+  let img;
+  if (mode === "gray") {
+    // 흔들리거나 아주 흐린 사진: 흑백으로 나누면 획이 사라진다 → 줄 찾기만 흑백으로 하고,
+    // 인식에는 대비만 늘린 회색조를 그대로 넘긴다(인식 엔진이 스스로 나눔)
+    img = rotateGrayFree(gray, w, h, angle);
+    // 흑백에서 사라진 숫자 쪽도 들어오게 줄은 표 전체 폭으로
+    if (bands.length) {
+      const L = Math.min(...bands.map((b) => b.left)), R = Math.max(...bands.map((b) => b.right));
+      const pad = Math.round(r.w * 0.02);
+      for (const b of bands) { b.left = Math.max(0, Math.min(L, b.left) - pad); b.right = Math.min(r.w, Math.max(R, r.w - pad)); }
+    }
+  } else {
+    img = new Uint8ClampedArray(bin.length);
+    for (let i = 0; i < bin.length; i++) img[i] = bin[i] ? 0 : 255;
+  }
   return { img, w: r.w, h: r.h, angle, bands };
+}
+
+// 회색조를 rotateBin과 같은 크기·방식으로 돌린다 (바깥은 흰색)
+function rotateGrayFree(g, w, h, deg) {
+  if (!deg) return Uint8ClampedArray.from(g);
+  const rr = -deg * Math.PI / 180, c = Math.cos(rr), s = Math.sin(rr);
+  const W = Math.ceil(Math.abs(w * c) + Math.abs(h * s)), H = Math.ceil(Math.abs(w * s) + Math.abs(h * c));
+  const out = new Uint8ClampedArray(W * H).fill(255);
+  const cx = w / 2, cy = h / 2, CX = W / 2, CY = H / 2;
+  for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+    const dx = X - CX, dy = Y - CY;
+    const x = Math.round(dx * c + dy * s + cx), y = Math.round(-dx * s + dy * c + cy);
+    if (x >= 0 && y >= 0 && x < w && y < h) out[Y * W + X] = g[y * w + x];
+  }
+  return out;
 }
 
 // ---------- 글자 해석 ----------
@@ -362,6 +437,7 @@ const KEYS = [
 export function numTokens(t) {
   const s = String(t || "")
     .replace(/[Oo](?=\s*(?:mg|g|kcal|ml)\b)/g, "0")   // "Omg" → "0mg"
+    .replace(/(\d),(\d{3})(?![\d.])/g, "$1$2")            // "1,250kcal" → "1250kcal" (천 단위 쉼표)
     .replace(/(\d),(\d)/g, "$1.$2")                    // "4,1g" → "4.1g"
     .replace(/(\d+\.\d)8(?![\d.]|\s*(?:g|mg|kcal|ml))/g, "$1g")  // "3.58" → "3.5g" (표의 소수는 한 자리, 끝 8은 g)
     .replace(/(\d)\s+(?=\.\d)/g, "$1")
@@ -505,7 +581,9 @@ export function parseLabel(linesIn) {
     if (/100\s*(g|ml|그램|8|9)?\s*[당딩낭]/i.test(all)) r.basis = r.basis || "per100";   // "1008당" = 100g당 (g를 8로 읽음)
     if (/제\s*공\s*량\s*당|1\s*회\s*분\s*당/.test(all)) r.basis = r.basis || "serving";
     if (/총\s*내\s*용\s*량\s*당|내용량당/.test(all)) r.basis = r.basis || "total";
-    for (const t of [...nums, ...korNums]) if (t.unit === "kcal" && t.v >= 5 && t.v <= 3000) kcalCands.push(t);
+    // "1일 영양성분 기준치(2,000kcal 기준)" 같은 안내 문구의 kcal는 제품 열량이 아님
+    const footer = /기\s*준|비\s*율|필\s*요|2[.,]?000\s*kcal/.test(all);
+    if (!footer) for (const t of [...nums, ...korNums]) if (t.unit === "kcal" && t.v >= 5 && t.v <= 5000) kcalCands.push(t);
     const isTotal = KEYS.find((x) => x.k === "total").re.test(kor);
     const isServing = KEYS.find((x) => x.k === "serving").re.test(kor);
     if (isTotal && r.totalAmt == null) {
@@ -583,6 +661,11 @@ export function parseLabel(linesIn) {
 export function finalize(r) {
   const n = (v) => (v == null || Number.isNaN(v) ? null : v);
   for (const k of ["kcal", "carbs", "sugar", "protein", "fat"]) r[k] = n(r[k]);
+  // 당류가 탄수보다 큰데 끝자리가 8/9면 'g'를 숫자로 읽은 것 → 끝자리를 떼면 맞는 경우 고친다(확인 표시)
+  if (r.sugar != null && r.carbs != null && r.sugar > r.carbs + 0.5 && Number.isInteger(r.sugar) && r.sugar >= 10 && /[89]$/.test(String(r.sugar))) {
+    const v = Math.floor(r.sugar / 10);
+    if (v <= r.carbs + 0.5) { r.sugar = v; r.unsure.sugar = "g를 숫자로 읽었을 수 있음"; }
+  }
   // 당류가 탄수보다 크면 둘 중 하나가 틀림 → 둘 다 확인 표시
   if (r.sugar != null && r.carbs != null && r.sugar > r.carbs + 0.5) { r.unsure.sugar = "탄수보다 큼"; r.unsure.carbs = r.unsure.carbs || "당류보다 작음"; }
   // 탄·단·지 중 하나만 못 읽었고 열량이 있으면 열량에서 거꾸로 계산 (확인 표시)
@@ -791,13 +874,20 @@ export async function runPipeline(g0, w0, h0, rec, onStage, regray) {
 
   async function readAt(img) {
     let result = null, preview = null;
-    for (const [pass, mode] of [[1, "adaptive"], [2, "global"]]) {
-      if (pass === 2 && result && scoreResult(result) >= 56 && !["kcal", "carbs", "sugar", "protein", "fat"].some((k) => result.unsure[k])) break;
+    // 1차 지역 흑백 → 부족하면 2차 전체 흑백 → 그래도 부족하면 3차 회색조 그대로(흔들림·심한 흐림)
+    for (const [pass, mode] of [[1, "adaptive"], [2, "global"], [3, "gray"]]) {
+      if (pass === 3 && result && score4(result) >= 4 && scoreResult(result) >= 40) break;
+      if (pass >= 2 && result && scoreResult(result) >= 56 && !["kcal", "carbs", "sugar", "protein", "fat"].some((k) => result.unsure[k])) break;
       onStage?.({ stage: "prep", pass });
       const P = prepareLabel(img.g, img.w, img.h, mode);
       if (!preview) preview = P;
       const r = parseLabel(await rec.readBands(P, pass));
+      const prev = result;
       result = result ? mergeResults(result, r) : r;
+      // 회색조로만 읽힌 값은 흐린 사진에서 나온 것 → 앞 단계와 다르면 꼭 확인하게
+      if (mode === "gray" && prev) for (const k of ["kcal", "carbs", "sugar", "protein", "fat"]) {
+        if (result[k] != null && result[k] === r[k] && prev[k] !== result[k] && !result.unsure[k]) result.unsure[k] = "흐린 사진에서 읽음";
+      }
     }
     return { result, P: preview };
   }
