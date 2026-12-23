@@ -261,7 +261,7 @@ function cleanComponents(bin, w, h) {
         if ((dx || dy) && X >= 0 && Y >= 0 && X < w && Y < h) { const k = Y * w + X; if (bin[k] && lab[k] < 0) { lab[k] = id; stack[sp++] = k; } }
       }
     }
-    comps.push({ area, bw: x1 - x0 + 1, bh: y1 - y0 + 1 });
+    comps.push({ area, bw: x1 - x0 + 1, bh: y1 - y0 + 1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 });
   }
   const hs = comps.filter((c) => c.area >= 20 && c.bh >= 6 && c.bh <= h * 0.2 && c.bw <= w * 0.2).map((c) => c.bh).sort((a, b) => a - b);
   const med = hs.length ? hs[Math.floor(hs.length * 0.6)] : 30;   // 글자 높이 대표값 (60% 지점 — 작은 획 조각에 덜 끌려가게)
@@ -276,7 +276,7 @@ function cleanComponents(bin, w, h) {
     const id = lab[i]; if (id < 0) continue;
     if (kill[id]) bin[i] = 0; else if (!tiny[id]) mask[i] = 1;
   }
-  return { mask, med };
+  return { mask, med, comps: comps.filter((c, i) => !kill[i] && !tiny[i]) };
 }
 
 // 글자 줄(띠) 찾기: 줄마다 글자 점 개수 → 연속 구간
@@ -353,7 +353,7 @@ const KEYS = [
   { k: "sat",     re: /포\s*[화하]|[포]\s*화\s*지/ },
   { k: "fat",     re: /지\s*방|지방/ },
   { k: "chol",    re: /콜\s*레|레\s*스\s*테|스\s*테\s*롤/ },
-  { k: "protein", re: /단\s*백|백\s*질|단\s*벽/ },
+  { k: "protein", re: /단\s*[백박벡벽뱩]|[백박벡]\s*[질짐칠]/ },
   { k: "total",   re: /총\s*내\s*용\s*량|내\s*용\s*량|총\s*중\s*량|중\s*량/ },
   { k: "serving", re: /1\s*회\s*제\s*공\s*량|제\s*공\s*량|1회\s*분/ },
 ];
@@ -397,6 +397,8 @@ function variantsOf(v, unit) {
   const str = String(v);
   if (Number.isInteger(v) && v >= 10 && unit !== "mg") out.push(v / 10);
   if (/8$/.test(str) && str.length >= 2 && !str.includes(".")) out.push(Number(str.slice(0, -1)));
+  // g를 9·6으로 읽는 경우도 드물게 있음 (3g → 39) — % 검산에서만 쓰이고 우선순위는 낮다
+  if (/[96]$/.test(str) && str.length >= 2 && !str.includes(".")) out.push(Number(str.slice(0, -1)));
   return out;
 }
 
@@ -679,8 +681,12 @@ export function mergeResults(a, b) {
     if (pv != null && qv != null) {
       const pw = !!p.unsure[k], qw = !!q.unsure[k];
       let pick = pw && !qw ? "q" : !pw && qw ? "p" : null;
-      if (!pick) {   // 둘 다 확실하거나 둘 다 애매 → % 기준치에 더 가까운 쪽
-        const e = p.pctExp?.[k] ?? q.pctExp?.[k];
+      if (!pick) {   // 둘 다 확실하거나 둘 다 애매 → 열량은 탄단지 계산에, 나머지는 % 기준치에 더 가까운 쪽
+        let e = p.pctExp?.[k] ?? q.pctExp?.[k];
+        if (k === "kcal") {
+          const v = (kk) => (p[kk] != null && !derived(p, kk) ? p[kk] : q[kk]);
+          if (v("carbs") != null && v("protein") != null && v("fat") != null) e = v("carbs") * 4 + v("protein") * 4 + v("fat") * 9;
+        }
         pick = e != null && Math.abs(qv - e) < Math.abs(pv - e) ? "q" : "p";
       }
       out[k] = pick === "q" ? qv : pv;
@@ -693,4 +699,199 @@ export function mergeResults(a, b) {
   for (const k of Object.keys(out.unsure)) if (out.unsure[k] === "못 읽음") delete out.unsure[k];
   delete out.mismatch;
   return finalize(out);
+}
+
+// ---------- 방향·글자 크기 맞추기 + 전체 실행 순서 ----------
+
+// 회색조 회전 (90 = 시계 방향)
+export function rotateGray(g, w, h, deg) {
+  const d = ((deg % 360) + 360) % 360;
+  if (!d) return { g, w, h };
+  if (d === 180) { const o = new Uint8ClampedArray(g.length); for (let i = 0; i < g.length; i++) o[i] = g[g.length - 1 - i]; return { g: o, w, h }; }
+  const o = new Uint8ClampedArray(g.length), W = h, H = w;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const v = g[y * w + x];
+    if (d === 90) o[x * W + (h - 1 - y)] = v; else o[(w - 1 - x) * W + y] = v;
+  }
+  return { g: o, w: W, h: H };
+}
+
+// 양선형 크기 바꾸기
+export function resizeGray(g, w, h, W, H) {
+  const o = new Uint8ClampedArray(W * H), sx = w / W, sy = h / H;
+  if (sx > 1.2 || sy > 1.2) {
+    // 줄일 때는 칸 평균 (그냥 점을 고르면 가는 획이 끊긴다)
+    for (let y = 0; y < H; y++) {
+      const ya = Math.floor(y * sy), yb = Math.max(ya + 1, Math.min(h, Math.floor((y + 1) * sy)));
+      for (let x = 0; x < W; x++) {
+        const xa = Math.floor(x * sx), xb = Math.max(xa + 1, Math.min(w, Math.floor((x + 1) * sx)));
+        let sum = 0; for (let yy = ya; yy < yb; yy++) { const row = yy * w; for (let xx = xa; xx < xb; xx++) sum += g[row + xx]; }
+        o[y * W + x] = sum / ((yb - ya) * (xb - xa));
+      }
+    }
+    return o;
+  }
+  for (let y = 0; y < H; y++) {
+    const fy = Math.min(h - 1, (y + 0.5) * sy - 0.5), y0 = Math.max(0, Math.floor(fy)), y1 = Math.min(h - 1, y0 + 1), ay = Math.max(0, fy - y0);
+    for (let x = 0; x < W; x++) {
+      const fx = Math.min(w - 1, (x + 0.5) * sx - 0.5), x0 = Math.max(0, Math.floor(fx)), x1 = Math.min(w - 1, x0 + 1), ax = Math.max(0, fx - x0);
+      o[y * W + x] = (g[y0 * w + x0] * (1 - ax) + g[y0 * w + x1] * ax) * (1 - ay) + (g[y1 * w + x0] * (1 - ax) + g[y1 * w + x1] * ax) * ay;
+    }
+  }
+  return o;
+}
+
+// 글자 높이(대표값, px)와 글자 줄 방향 점수. 작게 줄여서 빠르게 계산
+export function textStats(g, w, h) {
+  const sc = Math.min(1, 700 / Math.max(w, h));
+  const W = Math.max(1, Math.round(w * sc)), H = Math.max(1, Math.round(h * sc));
+  const s = sc < 1 ? resizeGray(g, w, h, W, H) : g;
+  const bin = adaptiveBinarize(stretch(s), W, H);
+  const { med, comps } = cleanComponents(bin, W, H);
+  // 줄 방향: 글자(덩어리)마다 가장 가까운 이웃이 옆(가로)에 있는지 위아래(세로)에 있는지 투표.
+  // 가로쓰기는 같은 줄 글자 사이가 줄 간격보다 훨씬 좁아서 이웃이 대부분 옆에 있다.
+  const cs = comps.filter((c) => c.bh >= med * 0.4 && c.bh <= med * 1.8 && c.bw <= med * 2.5);
+  let rowScore = 0, colScore = 0;
+  for (let i = 0; i < cs.length; i++) {
+    let bd = Infinity, bdx = 0, bdy = 0;
+    for (let j = 0; j < cs.length; j++) {
+      if (i === j) continue;
+      const dx = cs[j].cx - cs[i].cx, dy = cs[j].cy - cs[i].cy, d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; bdx = dx; bdy = dy; }
+    }
+    if (bd === Infinity || bd > (med * 3) * (med * 3)) continue;
+    if (Math.abs(bdx) > Math.abs(bdy) * 1.5) rowScore++; else if (Math.abs(bdy) > Math.abs(bdx) * 1.5) colScore++;
+  }
+  return { med: med / sc, rowScore, colScore };
+}
+
+// 한글 인식 결과에서 영양성분표 낱말이 몇 개 나오는지 (방향 고르기용)
+const KW = /탄\s*수|당\s*류|단\s*백|지\s*방|나\s*트|열\s*량|영\s*양|kcal|내\s*용\s*량|제\s*공\s*량|콜\s*레|포\s*화/g;
+export const keywordHits = (t) => (String(t || "").match(KW) || []).length;
+
+// 전체 실행. rec: { readBands(P, pass) → lines[], readKor(P, idxs) → string }
+// 1) 글자 줄 방향으로 90° 돌아간 사진인지 판단(애매하면 두 방향을 한글 낱말 수로 비교)
+// 2) 글자 높이가 40px 안팎이 되게 크기 맞춤 (가로로 긴 표의 작은 글씨 대비)
+// 3) 지역 흑백으로 읽고, 부족하면 전체 흑백으로 한 번 더 읽어 합침
+// 4) 하나도 못 읽었으면 180° 뒤집어 한 번 더
+// regray(f): (선택) 원본 사진에서 지금보다 f배 크기로 다시 그려 회색조를 돌려줌 — 늘리고 줄일 때 화질이 낫다
+export async function runPipeline(g0, w0, h0, rec, onStage, regray) {
+  const TARGET_TEXT = 40, MAX_SIDE = 2600, MAX_PIX = 5.5e6;
+  // 글자 높이를 TARGET_TEXT 근처로. rot: 이미 돌린 각도(원본에서 다시 그릴 때 같은 회전 적용)
+  const fitText = (g, w, h, rot = 0) => {
+    const st = textStats(g, w, h);
+    let f = st.med > 4 ? TARGET_TEXT / st.med : 1;
+    f = Math.min(f, MAX_SIDE / Math.max(w, h), Math.sqrt(MAX_PIX / (w * h)));
+    if (f > 0.8 && f < 1.25) return { g, w, h };
+    if (regray) { const r = regray(f); if (r) return rot ? rotateGray(r.g, r.w, r.h, rot) : r; }
+    const W = Math.max(40, Math.round(w * f)), H = Math.max(40, Math.round(h * f));
+    return { g: resizeGray(g, w, h, W, H), w: W, h: H };
+  };
+  const score4 = (r) => (r ? ["kcal", "carbs", "protein", "fat"].filter((k) => r[k] != null && !/못 읽음/.test(r.unsure[k] || "")).length : 0);
+
+  async function readAt(img) {
+    let result = null, preview = null;
+    for (const [pass, mode] of [[1, "adaptive"], [2, "global"]]) {
+      if (pass === 2 && result && scoreResult(result) >= 56 && !["kcal", "carbs", "sugar", "protein", "fat"].some((k) => result.unsure[k])) break;
+      onStage?.({ stage: "prep", pass });
+      const P = prepareLabel(img.g, img.w, img.h, mode);
+      if (!preview) preview = P;
+      const r = parseLabel(await rec.readBands(P, pass));
+      result = result ? mergeResults(result, r) : r;
+    }
+    return { result, P: preview };
+  }
+
+  // 1) 방향
+  const st0 = textStats(g0, w0, h0);
+  let orient = [0];
+  if (st0.colScore > st0.rowScore * 1.25) orient = [90, 270];
+  let base = { g: g0, w: w0, h: h0 };
+  if (orient.length === 2) {
+    onStage?.({ stage: "orient" });
+    let best = null;
+    for (const d of orient) {
+      const r0 = rotateGray(g0, w0, h0, d);
+      const rg = fitText(r0.g, r0.w, r0.h, d);
+      const P = prepareLabel(rg.g, rg.w, rg.h, "adaptive");
+      // 글자가 많은 줄 몇 개만 읽어 낱말 수 비교
+      const idxs = P.bands.map((b, i) => [i, (b.right - b.left) * (b.coreBottom - b.coreTop)]).sort((a, b) => b[1] - a[1]).slice(0, 4).map((x) => x[0]);
+      const hits = keywordHits(await rec.readKor(P, idxs));
+      if (!best || hits > best.hits) best = { d, hits, rg };
+    }
+    base = best.rg; base.rot = best.d;
+  } else {
+    base = fitText(g0, w0, h0); base.rot = 0;
+  }
+  // 2~3) 읽기
+  let { result, P } = await readAt(base);
+  // 4) 하나도 못 읽었으면 뒤집어서
+  if (score4(result) <= 1) {
+    onStage?.({ stage: "orient" });
+    const flipped = rotateGray(base.g, base.w, base.h, 180);
+    const again = await readAt(flipped);
+    if (score4(again.result) > score4(result)) { result = again.result; P = again.P; base.rot = (base.rot + 180) % 360; }
+  }
+  result.rotation = base.rot;
+  result.prepared = P;
+  return result;
+}
+
+// 한 줄(띠) 안에서 글자 사이가 아주 넓게 벌어진 곳(글자 높이 2배 이상)으로 조각 나누기.
+// 가로로 긴 표("나트륨 … 탄수화물 … 당류 …")를 통째로 읽으면 앞뒤 낱말을 빠뜨리는 일이 있어
+// 조각마다 따로 읽고 위치(x)를 붙여 다시 한 줄로 합친다.
+export function bandSegments(P, b) {
+  const y0 = b.coreTop ?? b.top, y1 = b.coreBottom ?? b.bottom, hgt = Math.max(1, y1 - y0);
+  const col = new Uint16Array(P.w);
+  for (let y = y0; y < y1; y++) { const row = y * P.w; for (let x = b.left; x < b.right; x++) if (P.img[row + x] === 0) col[x]++; }
+  const gapMin = Math.round(hgt * 2), segs = [];
+  let st = -1, lastInk = -1;
+  for (let x = b.left; x < b.right; x++) {
+    if (col[x]) {
+      if (st < 0) st = x;
+      else if (x - lastInk > gapMin) { segs.push([st, lastInk + 1]); st = x; }
+      lastInk = x;
+    }
+  }
+  if (st >= 0) segs.push([st, lastInk + 1]);
+  const pad = Math.round(hgt * 0.3);
+  const out = segs.filter(([a, c]) => c - a >= 4).map(([a, c]) => ({ ...b, left: Math.max(0, a - pad), right: Math.min(P.w, c + pad) }));
+  return out.length ? out : [b];
+}
+
+// 띠마다 읽기 (브라우저·테스트 공용). ocr: { kor(img) → {text, words:[{text,x0,x1}]}, num(img, rect?) → text }
+// img = cropBand 결과 {img,w,h}
+export async function readBandsWith(P, ocr, onBand) {
+  const lines = [];
+  for (let i = 0; i < P.bands.length; i++) {
+    onBand?.(i, P.bands.length);
+    const b = P.bands[i];
+    const segs = bandSegments(P, b);
+    const korTexts = [], numTexts = [], korWords = [], numWords = [];
+    for (const sg of segs) {
+      const c = cropBand(P, sg);
+      if (c.w < 12 || c.h < 12) continue;
+      const off = sg.left - b.left - 16;          // cropBand 여백(16px) 보정 → 띠 기준 x
+      const k = await ocr.kor(c);
+      korTexts.push(k.text.trim());
+      numTexts.push((await ocr.num(c)).trim());
+      for (const wd of k.words) {
+        korWords.push({ text: wd.text, x0: wd.x0 + off });
+        const t = (wd.text || "").trim();
+        if (!/[0-9]/.test(t) && !/^[A-Za-z%.,]{1,5}$/.test(t)) continue;
+        const pad = Math.round(c.h * 0.15);
+        const left = Math.max(0, wd.x0 - pad), right = Math.min(c.w, wd.x1 + pad);
+        if (right - left < 8) continue;
+        numWords.push({ text: (await ocr.num(c, { left, top: 0, width: right - left, height: c.h })).trim(), x0: wd.x0 + off });
+      }
+    }
+    lines.push(mergeLine(korTexts.join("  "), numTexts.join("  "), numWords, korWords));
+  }
+  return lines;
+}
+
+export async function readKorWith(P, idxs, ocr) {
+  let t = "";
+  for (const i of idxs) { const c = cropBand(P, P.bands[i]); if (c.w >= 12 && c.h >= 12) t += " " + (await ocr.kor(c)).text; }
+  return t;
 }

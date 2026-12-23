@@ -66,7 +66,7 @@ function CropBox({ src, crop, setCrop }) {
 export default function LabelScanSheet({ onClose, onFill }) {
   const [step, setStep] = useState("pick");      // pick | crop | read | check | error
   const [imgInfo, setImgInfo] = useState(null);  // { img, url }
-  const [crop, setCrop] = useState({ x:0.03, y:0.03, w:0.94, h:0.94 });
+  const [crop, setCrop] = useState({ x:0, y:0, w:1, h:1 });
   const [prog, setProg] = useState({ stage:"engine", ratio:0 });
   const [res, setRes] = useState(null);
   const [basisK, setBasisK] = useState(null);
@@ -93,7 +93,7 @@ export default function LabelScanSheet({ onClose, onFill }) {
       // 표 자리를 찾으면 자르기 상자를 거기에 맞춰 둔다
       const box = guessLabelBox(info.img);
       setAutoBox(!!box);
-      setImgInfo(info); setCrop(box || { x:0.03, y:0.03, w:0.94, h:0.94 }); setStep("crop"); setErr("");
+      setImgInfo(info); setCrop(box || { x:0, y:0, w:1, h:1 }); setStep("crop"); setErr("");
     } catch (ex) { setErr(ex.message || "사진을 열 수 없어요"); setStep("error"); }
   };
 
@@ -137,6 +137,7 @@ export default function LabelScanSheet({ onClose, onFill }) {
 
   const stageText = prog.stage==="engine" ? `인식 엔진 준비 중… ${prog.ratio?Math.round(prog.ratio*100)+"%":""}`
     : prog.stage==="prep" ? "사진 정리 중 (기울기·그림자·표 선)…"
+    : prog.stage==="orient" ? "사진 방향 맞추는 중…"
     : prog.pass===2 ? `확인을 위해 다른 방식으로 한 번 더 읽는 중… ${prog.done||0}/${prog.total||0}줄`
     : `글자 읽는 중… ${prog.done||0}/${prog.total||0}줄`;
 
