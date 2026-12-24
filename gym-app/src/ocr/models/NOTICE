@@ -1,0 +1,5 @@
+korean_PP-OCRv5_rec_mobile.onnx: a text recognition model of PaddleOCR
+(https://github.com/PaddlePaddle/PaddleOCR), Copyright (c) PaddlePaddle Authors, in the ONNX
+conversion published by the RapidOCR project (https://github.com/RapidAI/RapidOCR), Copyright
+RapidAI. Both are licensed under the Apache License, Version 2.0 (LICENSE). The file is unchanged.
+det.onnx: PP-OCRv3 detection (PaddleOCR, Apache-2.0), ONNX conversion from npm paddle-ocr-onnx-models.

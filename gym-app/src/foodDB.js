@@ -268,6 +268,8 @@ export const FOOD_DB = [
   { cat:"치킨", key:"네네 스노윙치킨", aliases:["스노윙","네네치킨"], brand:"네네", unit:"count", baseQty:1, protein:115, carbs:110, sugar:35, fat:120, kcal:2050 },
   { cat:"치킨", key:"지코바 양념치킨", aliases:["지코바"], brand:"지코바", unit:"count", baseQty:1, protein:110, carbs:90, sugar:45, fat:80, kcal:1600 },
   { cat:"치킨", key:"맘스터치 간장치킨", aliases:["간장치킨"], brand:"맘스터치", unit:"count", baseQty:1, protein:115, carbs:100, sugar:45, fat:95, kcal:1850 },
+  { cat:"치킨", key:"애슐리 오리지널 통살치킨", aliases:["애슐리 통살치킨","애슐리 오리지널 통살 치킨","애슐리 통살 치킨","애슐리 치킨","애슐리치킨","통살치킨"], brand:"애슐리", unit:"gram", baseQty:100, gramsPerServing:200, protein:12, carbs:9, sugar:1, fat:14, kcal:210 },
+  { cat:"치킨", key:"마늘간장 닭강정(냉동)", aliases:["마늘간장 닭강정","마늘간장닭강정","냉동 닭강정","냉동닭강정","간장 닭강정","간장닭강정"], unit:"gram", baseQty:100, gramsPerServing:200, protein:12, carbs:29, sugar:11, fat:13, kcal:280 },
   { cat:"치킨", key:"닭강정", aliases:["닭강정"], unit:"count", baseQty:1, gramsPerServing:350, protein:45, carbs:70, sugar:35, fat:40, kcal:850 },
 
   // ---- 버거 프랜차이즈 (1개 기준) ----

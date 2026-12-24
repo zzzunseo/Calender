@@ -82,8 +82,7 @@ export default function LabelScanSheet({ onClose, onFill }) {
   const [amt, setAmt] = useState("");
   const [err, setErr] = useState("");
   const [showRaw, setShowRaw] = useState(false);
-  const [autoBox, setAutoBox] = useState(false);
-  const [lastRes, setLastRes] = useState(null);   // 실패했을 때도 읽은 글자 보여주기
+    const [lastRes, setLastRes] = useState(null);   // 실패했을 때도 읽은 글자 보여주기
   const camRef = useRef(null), albRef = useRef(null);
   const alive = useRef(true);
 
@@ -95,13 +94,10 @@ export default function LabelScanSheet({ onClose, onFill }) {
     e.target.value = "";
     if (!f) return;
     try {
-      const { loadImage, guessLabelBox } = await import("./runLabelOcr.js");
+      const { loadImage } = await import("./runLabelOcr.js");
       if (imgInfo?.url) URL.revokeObjectURL(imgInfo.url);
       const info = await loadImage(f);
-      // 표 자리를 찾으면 자르기 상자를 거기에 맞춰 둔다
-      const box = guessLabelBox(info.img);
-      setAutoBox(!!box);
-      setImgInfo(info); setCrop(box || { x:0, y:0, w:1, h:1 }); setStep("crop"); setErr("");
+      setImgInfo(info); setCrop({ x:0, y:0, w:1, h:1 }); setStep("crop"); setErr("");
     } catch (ex) { setErr(ex.message || "사진을 열 수 없어요"); setStep("error"); }
   };
 
@@ -144,10 +140,9 @@ export default function LabelScanSheet({ onClose, onFill }) {
   };
 
   const stageText = prog.stage==="engine" ? `인식 엔진 준비 중… ${prog.ratio?Math.round(prog.ratio*100)+"%":""}`
-    : prog.stage==="prep" ? "사진 정리 중 (기울기·그림자·표 선)…"
-    : prog.stage==="orient" ? "사진 방향 맞추는 중…"
-    : prog.pass===2 ? `확인을 위해 다른 방식으로 한 번 더 읽는 중… ${prog.done||0}/${prog.total||0}줄`
-    : `글자 읽는 중… ${prog.done||0}/${prog.total||0}줄`;
+    : prog.stage==="find" ? "사진에서 글자 찾는 중…"
+    : prog.stage==="zoom" ? "표 부분을 크게 다시 보는 중…"
+    : `글자 읽는 중… ${prog.done||0}/${prog.total||0}`;
 
   return (
     <SheetLayer onClose={onClose}>
@@ -167,9 +162,9 @@ export default function LabelScanSheet({ onClose, onFill }) {
           {step==="pick" && (<>
             <div style={{ fontSize:12, color:C.muted, lineHeight:1.65, marginBottom:12 }}>
               포장지 뒷면 <b style={{color:C.text}}>영양정보 표</b>를 찍어주세요.<br/>
-              · 표가 화면을 꽉 채우게, 정면에서, 반사 없이<br/>
+              · 숫자가 또렷하게만 나오면 돼요 (기울거나 옆으로 찍혀도 괜찮아요)<br/>
               · 인식은 휴대폰 안에서만 해요 (사진이 밖으로 나가지 않아요)<br/>
-              · 처음 한 번은 인식 엔진을 내려받아요 (몇 MB)
+              · 처음 한 번은 인식 엔진을 내려받아요 (약 30MB, 와이파이 추천)
             </div>
             <button onClick={()=>camRef.current?.click()} style={{...primary(ACC), width:"100%"}}>📷 사진 찍기</button>
             <button onClick={()=>albRef.current?.click()} style={{...ghost, width:"100%", marginTop:8}}>🖼️ 앨범에서 고르기</button>
@@ -177,8 +172,7 @@ export default function LabelScanSheet({ onClose, onFill }) {
 
           {step==="crop" && imgInfo && (<>
             <div style={{ fontSize:12, color:C.muted, marginBottom:8, lineHeight:1.5 }}>
-              {autoBox ? <>표 자리를 찾아서 맞춰뒀어요. 다르면 모서리를 끌어 <b style={{color:C.text}}>영양정보 표만</b> 들어오게 고쳐주세요.</>
-                : <>모서리를 끌어서 <b style={{color:C.text}}>영양정보 표만</b> 들어오게 맞춰주세요. 포장지 그림이 들어가면 잘 못 읽어요.</>}
+              그대로 <b style={{color:C.text}}>인식하기</b>를 누르면 표를 알아서 찾아요. 다른 제품 표가 같이 찍혔을 때만 모서리를 끌어 잘라주세요.
             </div>
             <CropBox src={imgInfo.url} crop={crop} setCrop={setCrop} />
             <div style={{ display:"flex", gap:7, marginTop:12 }}>
@@ -191,10 +185,10 @@ export default function LabelScanSheet({ onClose, onFill }) {
             <div style={{ padding:"30px 4px" }}>
               <div style={{ fontSize:13, fontWeight:700, marginBottom:10 }}>{stageText}</div>
               <div style={{ height:8, borderRadius:99, background:C.surface2, overflow:"hidden" }}>
-                <div style={{ height:"100%", width:`${Math.round((prog.stage==="read" ? 0.15 + 0.85*Math.min(1, prog.ratio||0) : prog.stage==="prep" ? 0.12 : 0.1*(prog.ratio||0))*100)}%`,
+                <div style={{ height:"100%", width:`${Math.round((prog.stage==="read" ? 0.4 + 0.6*Math.min(1, (prog.done||0)/Math.max(1,prog.total||1)) : prog.stage==="engine" ? 0.3*(prog.ratio||0) : 0.35)*100)}%`,
                   background:ACC, transition:"width .3s" }} />
               </div>
-              <div style={{ fontSize:10.5, color:C.muted, marginTop:10, lineHeight:1.5 }}>보통 5~20초 걸려요. 처음엔 엔진을 내려받느라 조금 더 걸려요.</div>
+              <div style={{ fontSize:10.5, color:C.muted, marginTop:10, lineHeight:1.5 }}>보통 5~20초 걸려요. 처음 한 번은 엔진을 내려받느라 더 걸려요.</div>
             </div>
           )}
 
@@ -202,8 +196,8 @@ export default function LabelScanSheet({ onClose, onFill }) {
             <div style={{ fontSize:12.5, color:C.danger || "#FF6B6B", lineHeight:1.6, padding:"10px 0 4px", fontWeight:700 }}>{err}</div>
             <div style={{ fontSize:11.5, color:C.muted, lineHeight:1.65, marginBottom:10 }}>
               이렇게 해보세요:<br/>
-              · 자르기 상자를 <b style={{color:C.text}}>표 테두리에 딱 맞게</b> (제목 "영양정보"부터 마지막 줄까지)<br/>
-              · 휴대폰을 포장지와 <b style={{color:C.text}}>평행하게</b>, 가까이서 초점 맞춰 찍기<br/>
+              · <b style={{color:C.text}}>영양정보 표 전체</b>가 사진에 들어왔는지 확인하기<br/>
+              · 숫자를 눈으로 읽을 수 있을 만큼 가까이서 초점 맞춰 찍기<br/>
               · 비닐 반사가 생기면 각도를 살짝 바꾸기
             </div>
             {lastRes?.preview && (
