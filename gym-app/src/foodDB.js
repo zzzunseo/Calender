@@ -997,6 +997,10 @@ export const FOOD_DB = [
   { cat:"음료", key:"밀키스", aliases:["밀키스"], unit:"count", baseQty:1, gramsPerServing:250, servingName:"1캔", protein:0.5, carbs:31, sugar:31, fat:0, kcal:130, liquidMl:250 },
   { cat:"빵류", key:"머핀", aliases:["머핀"], unit:"count", baseQty:1, gramsPerServing:110, protein:6, carbs:52, sugar:28, fat:20, kcal:420 },
   { cat:"디저트", key:"호떡", aliases:["호떡"], unit:"count", baseQty:1, gramsPerServing:100, protein:4, carbs:48, sugar:18, fat:9, kcal:290 },
+  { cat:"카페", key:"딸기라떼", aliases:["딸기라떼","딸기 라떼","생딸기라떼","스트로베리라떼"], unit:"count", baseQty:1, gramsPerServing:355, protein:6, carbs:38, sugar:35, fat:6, kcal:230, liquidMl:355 },
+  { cat:"카페", key:"스타벅스 딸기라떼(그란데)", aliases:["스타벅스 딸기라떼","스타벅스 딸기 라떼","스벅 딸기라떼"], brand:"스타벅스", unit:"count", baseQty:1, gramsPerServing:473, protein:5, carbs:39, sugar:37, fat:5, kcal:225, liquidMl:473 },
+  { cat:"카페", key:"컴포즈 딸기라떼", aliases:["컴포즈 딸기라떼","컴포즈커피 딸기라떼"], brand:"컴포즈", unit:"count", baseQty:1, gramsPerServing:300, protein:5, carbs:30, sugar:28, fat:6, kcal:194, liquidMl:300 },
+  { cat:"카페", key:"빽다방 딸기라떼", aliases:["빽다방 딸기라떼","빽다방 딸기 라떼"], brand:"빽다방", unit:"count", baseQty:1, gramsPerServing:590, protein:8, carbs:54, sugar:50, fat:5, kcal:331, liquidMl:590 },
   { cat:"카페", key:"초코라떼", aliases:["초코라떼","초콜릿라떼"], unit:"count", baseQty:1, gramsPerServing:355, protein:10, carbs:42, sugar:36, fat:11, kcal:310, liquidMl:355 },
   { cat:"카페", key:"흑당버블티", aliases:["흑당버블티","흑당밀크티"], unit:"count", baseQty:1, gramsPerServing:500, protein:6, carbs:80, sugar:50, fat:11, kcal:450, liquidMl:500 },
   { cat:"카페", key:"레몬에이드", aliases:["레몬에이드"], unit:"count", baseQty:1, gramsPerServing:400, protein:0, carbs:45, sugar:43, fat:0, kcal:180, liquidMl:400 },
@@ -1276,7 +1280,27 @@ export function effectiveCat(entry) {
   return entry.cat;
 }
 
+// 1인분이 '여러 알'이거나 '반 개'인 음식 — "딸기 10알"을 10인분으로 세지 않게 낱개 무게(g)로 계산한다
+const PIECE_G = {
+  "딸기": { "알|개": 15 }, "포도": { "알|개": 6.7, "송이": 400 }, "샤인머스캣": { "알|개": 13, "송이": 500 },
+  "블루베리": { "알|개": 1.4 }, "체리": { "알|개": 8.3 }, "방울토마토": { "알|개": 15, only: /방울/ },
+  "배": { "개": 600 }, "망고": { "개": 330 }, "자몽": { "개": 246 }, "석류": { "개": 300 },
+  "파인애플": { "조각": 18.75 }, "멜론": { "조각": 100 }, "유부초밥": { "개|알": 200 / 6 }, "맘스터치 할라피뇨너겟": { "조각|개": 65 / 4 },
+};
+function pieceFactor(segment, entry) {
+  const P = !entry.custom && PIECE_G[entry.key];
+  if (!P || (P.only && !P.only.test(segment)) || /\d\s*(?:k?g|그램)/i.test(segment)) return null;
+  for (const [u, g] of Object.entries(P)) {
+    if (u === "only" || !new RegExp(`(?:${u})`).test(segment.replace(entry.key, ""))) continue;
+    const n = extractQty(segment, u);
+    if (n > 0) return (n * g) / (entry.gramsPerServing || entry.baseQty) * (entry.unit === "gram" ? (entry.gramsPerServing || entry.baseQty) / entry.baseQty : 1);
+  }
+  return null;
+}
+
 function parseAmountForEntry(segment, entry) {
+  const pf = pieceFactor(segment, entry);
+  if (pf != null) return pf;
   if (entry.unit === "gram") {
     // 그램 단위: kg → g 순으로, 분수도 지원 ("1/2kg")
     let m = segment.match(/(\d+)\s*\/\s*(\d+)\s*kg/i);
