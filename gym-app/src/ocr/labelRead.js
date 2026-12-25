@@ -2,10 +2,11 @@
 // 사진에서 글자 상자 찾기 → 방향 맞추기 → 표 근처 글자부터 읽기 → 같은 줄끼리 잇기 → parseLabel로 해석
 // (표 선·배경색·흰 글씨·휘어진 봉지에 영향받지 않게, 줄은 '상자 위치와 기울기'로 잇는다)
 import { detect, recognize, rotateRGBA } from "./paddleOcr.js";
-import { parseLabel, scoreResult } from "./labelOcr.js";
+import { parseLabel, scoreResult, finalize } from "./labelOcr.js";
+import { readTable, readHead } from "./labelTable.js";
 
 const ITEM = /트\s*[랜렌]\s*스\s*지?\s*방?|포\s*화\s*지?\s*방?|[가-힣]{1,3}지\s*방|콜\s*레\s*스?\s*테?\s*롤?|탄\s*수\s*화?\s*물?|당\s*류(?!\s*가\s*공)|나\s*트\s*[륨룸룹]|단?\s*백\s*질|지\s*방/g;
-const NEAR = /영양\s*[정성]|나트[륨룸룹]|탄수화|당류|지방|콜레스|단백질|kcal|내용량|제공량/;
+const NEAR = /영양\s*[정성]|나트[륨룸룹]|탄수화|당류|지방|콜레스|단백질|kcal|내용량|제공량|protein|carbohydr|\bfat\b|sugars|sodium|nutrition|calorie|kohlenhydr|glucides|eiwei/i;
 const KEYOF = [["trans", /^트/], ["sat", /^포/], ["chol", /^콜/], ["carbs", /^탄/], ["sugar", /^당/], ["sodium", /^나/], ["protein", /^[단백]/], ["fat", /^지\s*방/]];
 const keyOf = (s) => { for (const [k, re] of KEYOF) if (re.test(s)) return k; return null; };
 
@@ -74,11 +75,20 @@ export function rowsToLines(rows) {
   return lines;
 }
 
+// 머리줄(총 내용량·기준·개수)은 parseLabel, 표 숫자는 readTable 이 맡는다
 export function readLayout(boxes) {
-  const lines = rowsToLines(buildRows(boxes));
-  const r = parseLabel(lines);
-  for (const l of lines) if (l.key && l.low < 0.6 && r[l.key] != null && !r.unsure[l.key]) r.unsure[l.key] = "흐리게 읽힘";
-  r.raw = lines.map((l) => l.kor);
+  const rows = buildRows(boxes), lines = rowsToLines(rows);
+  const old = parseLabel(lines), T = readTable(boxes.filter((b) => b.text.trim()), rows), b = T.best;
+  const r = { ...old, unsure: {} }; for (const k of ["kcal", "carbs", "sugar", "protein", "fat", "sodium"]) r[k] = b?.[k] ?? null;
+  delete r.mismatch; Object.assign(r.unsure, b?.unsure || {}); r.how = b?.how; r.q = b?.q ?? 0;
+  const H = readHead(rows); if (H.total) { r.totalAmt = H.total.v; r.totalUnit = H.total.u; } else if (r.totalAmt === 0) r.totalAmt = null;
+  if (H.serving) { r.servingAmt = H.serving.v; r.totalUnit = H.serving.u; }
+  if (H.serving && H.serving.v < (H.total?.v ?? Infinity) && lines.some((l) => /1\s*회\s*제\s*공\s*량?\s*당/.test(l.kor))) r.basis = "serving";
+  if (H.en) r.basis = "serving";
+  if (/(?:per|pro|pour)\s*100\s*(?:g|ml)/i.test(T.text) && !/[가-힣]/.test(T.names)) r.basis = "per100";
+  if (b?.basis) r.basis = b.basis;
+  finalize(r);
+  r.raw = rows.map((q) => q.map((x) => x.text).join(" "));
   return r;
 }
 
