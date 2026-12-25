@@ -1033,7 +1033,12 @@ export const FOOD_DB = [
   { cat:"간식", key:"자유시간", aliases:["자유시간","해태 자유시간"], unit:"count", baseQty:1, gramsPerServing:36, servingName:"1개", protein:3, carbs:22, sugar:15, fat:8, kcal:172 },
   { cat:"간식", key:"스니커즈", aliases:["스니커즈","스니커즈 땅콩"], unit:"count", baseQty:1, gramsPerServing:51, servingName:"1개", protein:4, carbs:32, sugar:27, fat:12, kcal:250 },
   { cat:"간식", key:"칸쵸", aliases:["칸쵸"], unit:"count", baseQty:1, gramsPerServing:49, servingName:"1봉", protein:3, carbs:34, sugar:16, fat:9.5, kcal:234 },
-  { cat:"간식", key:"에이스", aliases:["에이스","에이스크래커"], unit:"count", baseQty:1, gramsPerServing:30, servingName:"6조각", protein:2, carbs:19, sugar:2.5, fat:7.5, kcal:150 },
+  { cat:"간식", key:"크래커", aliases:["크래커","크레커","비스킷","비스켓"], unit:"count", baseQty:1, gramsPerServing:30, servingName:"7장쯤", protein:2.5, carbs:20, sugar:2, fat:6.5, kcal:150 },
+  { cat:"간식", key:"에이스", aliases:["에이스","에이스크래커","에이스크레커","에이스 크래커"], brand:"해태", unit:"count", baseQty:1, gramsPerServing:30, servingName:"6조각", protein:2, carbs:18, sugar:3, fat:9, kcal:160 },
+  { cat:"간식", key:"참크래커", aliases:["참크래커","참크레커","참 크래커","참 크레커"], brand:"크라운", unit:"count", baseQty:1, gramsPerServing:18.7, servingName:"1봉", protein:1.7, carbs:13.3, sugar:0.5, fat:2.7, kcal:84 },
+  { cat:"간식", key:"리츠 크래커", aliases:["리츠","리츠크래커","리츠 크래커","리츠크레커"], brand:"동서", unit:"count", baseQty:1, gramsPerServing:40, servingName:"1봉", protein:2, carbs:23, sugar:3, fat:12, kcal:210 },
+  { cat:"간식", key:"제크", aliases:["제크","제크크래커","제크 크래커"], brand:"롯데", unit:"count", baseQty:1, gramsPerServing:50, servingName:"1봉", protein:3, carbs:33, sugar:4, fat:12, kcal:255 },
+  { cat:"간식", key:"야채크래커", aliases:["야채크래커","야채크레커","야채 크래커"], brand:"롯데", unit:"count", baseQty:1, gramsPerServing:28, servingName:"1봉", protein:1.8, carbs:17.7, sugar:3, fat:7, kcal:141 },
   { cat:"간식", key:"마이쮸", aliases:["마이쮸"], unit:"count", baseQty:1, gramsPerServing:4.3, servingName:"1개", protein:0, carbs:3.7, sugar:2.8, fat:0.3, kcal:18 },
   { cat:"간식", key:"하리보 골드베렌", aliases:["하리보","골드베렌"], unit:"count", baseQty:1, gramsPerServing:100, servingName:"1봉", protein:6.9, carbs:77.4, sugar:45.6, fat:0.1, kcal:338 },
   { cat:"간식", key:"캐슈넛", aliases:["캐슈넛","캐슈너트"], unit:"gram", baseQty:100, protein:18, carbs:30, sugar:6, fat:44, kcal:570 },
@@ -1286,6 +1291,8 @@ const PIECE_G = {
   "블루베리": { "알|개": 1.4 }, "체리": { "알|개": 8.3 }, "방울토마토": { "알|개": 15, only: /방울/ },
   "배": { "개": 600 }, "망고": { "개": 330 }, "자몽": { "개": 246 }, "석류": { "개": 300 },
   "파인애플": { "조각": 18.75 }, "멜론": { "조각": 100 }, "유부초밥": { "개|알": 200 / 6 }, "맘스터치 할라피뇨너겟": { "조각|개": 65 / 4 },
+  "크래커": { "장|개|조각": 4.3 }, "에이스": { "장|개|조각": 5 }, "참크래커": { "장|개|조각": 4 }, "리츠 크래커": { "장|개|조각": 3.3 },
+  "제크": { "장|개|조각": 3.3 }, "야채크래커": { "장|개|조각": 4 },
 };
 function pieceFactor(segment, entry) {
   const P = !entry.custom && PIECE_G[entry.key];
