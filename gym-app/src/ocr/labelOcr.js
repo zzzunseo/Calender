@@ -263,7 +263,7 @@ export function finalize(r) {
       const k = miss[0];
       const rest = (r.carbs ?? 0) * 4 + (r.protein ?? 0) * 4 + (r.fat ?? 0) * 9;
       const v = (r.kcal - rest) / (k === "fat" ? 9 : 4);
-      if (v >= 0) { r[k] = Math.round(v * 10) / 10; r.unsure[k] = "열량으로 추정"; }
+      if (v >= 0) { r[k] = v >= 4.7 ? Math.round(v) : Math.round(v * 10) / 10; r.unsure[k] = "열량으로 추정"; }
     }
   }
   const est = (r.carbs ?? 0) * 4 + (r.protein ?? 0) * 4 + (r.fat ?? 0) * 9;

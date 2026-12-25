@@ -217,6 +217,9 @@ export default function LabelScanSheet({ onClose, onFill }) {
             <div style={{ fontSize:11.5, color:C.muted, lineHeight:1.55, marginBottom:10 }}>
               읽은 값이에요. <b style={{color:"#FFC24B"}}>노란 칸</b>은 확인이 필요해요. 틀린 숫자는 바로 고쳐주세요.
             </div>
+            {["kcal","carbs","sugar","protein","fat"].filter((k)=>res.unsure?.[k]).length>=3 && (
+              <div style={{ fontSize:11.5, color:"#ffb84d", lineHeight:1.5, marginBottom:10 }}>사진이 흐리거나 구겨져서 자신이 없어요. 봉지를 펴고 가까이서 다시 찍으면 훨씬 정확해요.</div>
+            )}
             {opts.length>1 && (<>
               <div style={{ fontSize:11, color:C.muted, fontWeight:700, marginBottom:4 }}>1인분으로 저장할 기준</div>
               <div style={{ fontSize:11, color:C.muted, lineHeight:1.5, marginBottom:6 }}>

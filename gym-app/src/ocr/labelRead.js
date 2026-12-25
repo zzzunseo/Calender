@@ -1,7 +1,7 @@
 // ===== 영양성분표 읽기 순서 =====
 // 사진에서 글자 상자 찾기 → 방향 맞추기 → 표 근처 글자부터 읽기 → 같은 줄끼리 잇기 → parseLabel로 해석
 // (표 선·배경색·흰 글씨·휘어진 봉지에 영향받지 않게, 줄은 '상자 위치와 기울기'로 잇는다)
-import { detect, recognize, rotateRGBA, bend, flipBox } from "./paddleOcr.js";
+import { detect, recognize, rotateRGBA, rotateFree, bend, flipBox } from "./paddleOcr.js";
 import { parseLabel, scoreResult, finalize } from "./labelOcr.js";
 import { readTable, readHead } from "./labelTable.js";
 
@@ -96,7 +96,10 @@ export function readLayout(boxes) {
     if (!b.basis && b.other.basis === "total" && m < 0.8) b.basis = r.pieceCount || r.pieceAmt ? "piece" : r.servingAmt ? "serving" : "per100";
   }
   if (b?.basis) r.basis = b.basis;
-  if ((b?.q ?? 0) < 30) for (const k of FIELDS) if (r[k] != null) r.unsure[k] = r.unsure[k] || "흐리게 읽힘";   // 거의 못 읽은 사진은 전부 확인 표시
+  // 내용량보다 많은 탄·당·단·지는 있을 수 없다 → 잘못 읽은 것이므로 비운다
+  const cap = r.basis === "per100" ? 100 : r.basis === "piece" ? r.pieceAmt : r.basis === "serving" ? r.servingAmt : r.totalAmt;
+  if (b?.balanced !== true) { for (const k of FIELDS) if (k !== "kcal" && cap && r[k] > cap + 0.5) { r[k] = null; delete r.unsure[k]; } if (r.kcal === 0 && (r.carbs > 1 || r.fat > 1 || r.protein > 1)) r.kcal = null; }
+  if ((b?.q ?? 0) < 48) for (const k of FIELDS) if (r[k] != null) r.unsure[k] = r.unsure[k] || "흐리게 읽힘";   // 거의 못 읽은 사진은 전부 확인 표시
   finalize(r);
   r.raw = rows.map((q) => q.map((x) => x.text).join(" "));
   return r;
@@ -113,6 +116,9 @@ export async function readLabelImage(im0, run, dict, onStage) {
   // 글자 상자가 대부분 세로로 길면 옆으로 돌아간 사진
   const vert = boxes.reduce((s, b) => s + (b.h > b.w * 1.5 ? b.w * b.h : b.w > b.h * 1.5 ? -b.w * b.h : 0), 0);
   if (vert > 0) { rotation = 90; im = rotateRGBA(im0, 90); boxes = await detect(im, run); }
+  // 많이 기울었으면 먼저 똑바로 세운다 (기운 채로는 한 줄이 여러 조각으로 끊긴다)
+  { const L = boxes.filter((b) => b.w > b.h * 3.5).sort((a, b) => a.a - b.a), tot = L.reduce((s, b) => s + b.w, 0); let q = 0, a = 0; for (const b of L) { q += b.w; if (q >= tot / 2) { a = b.a; break; } }
+    if (L.length >= 4 && Math.abs(a) > 0.17) { im = rotateFree(im, a); boxes = await detect(im, run); } }
   // 위아래: 긴 상자 몇 개를 바로·거꾸로 읽어 더 또렷한 쪽
   const test = [...boxes].filter((b) => !b.curve && b.w > b.h * 2 && b.w < b.h * 9).sort((a, b) => b.w * b.h - a.w * a.h).slice(0, 8);
   let up = 0, dn = 0;

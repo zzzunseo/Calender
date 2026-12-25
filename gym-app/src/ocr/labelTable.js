@@ -98,6 +98,8 @@ function alts(tok) {
   if (tok.u !== "kcal" && /^\d{2,3}$/.test(s) && tok.u === "g") out.push({ v: v / 10, c: 1.6 });   // 소수점 빠짐
   return out.filter((o) => Number.isFinite(o.v) && o.v <= (tok.u === "mg" || tok.u === "kcal" ? 20000 : 999));
 }
+// 표시 규칙: 5g 이상은 정수, 그 아래는 소수 첫째 자리까지
+const roundLabel = (v) => (v >= 4.7 ? Math.round(v) : Math.round(v * 10) / 10);
 const pctFit = (key, v, pct) => { const d = DV[key]; if (!d || pct == null) return null; const u = v >= 5 && Number.isInteger(v) ? 0.5 : Number.isInteger(v) ? 0.5 : 0.05; const e = Math.abs((v / d) * 100 - pct); return e <= 0.55 + (u / d) * 100 ? 1 : e <= 1.6 + (u / d) * 160 ? 0.4 : 0; };
 
 // items: {key: {val: tok, pct: tok}} → 결과. 후보값 조합 중 % 와 열량 검산이 가장 맞는 것
@@ -107,12 +109,12 @@ export function solve(items, kcalToks) {
     const it0 = items[k]; if (!it0) continue; let cs = [];
     [it0, ...(it0.more || [])].forEach((it, qi) => { const pct = it.pct ? parseFloat(it.pct.n.replace(",", ".")) : null;
     if (it.val) for (const a of alts(it.val)) { const f = pctFit(k, a.v, pct); cs.push({ v: a.v, c: qi * 0.5 + (it.val.u === "g" || k === "sodium" ? 0 : 0.1) + a.c + (f === null ? 0 : f === 1 ? -0.9 : f ? -0.3 : 0.9), f, tok: it.val }); }
-    if (!it.val && pct != null && DV[k]) cs.push({ v: Math.round((pct * DV[k]) / 100 * (DV[k] < 100 ? 10 : 1)) / (DV[k] < 100 ? 10 : 1), c: 1.5 + qi, f: 1, est: true });
+    if (!it.val && pct != null && DV[k]) cs.push({ v: roundLabel((pct * DV[k]) / 100), c: 1.5 + qi, f: 1, est: true });
     });
     cs.sort((a, b) => a.c - b.c); C[k] = cs.slice(0, 4);
   }
   const ks = ["carbs", "sugar", "fat", "protein"].filter((k) => C[k]?.length), kc = [];
-  for (const t of kcalToks || []) for (const a of alts(t)) if (a.v >= 0 && a.v <= 6000) kc.push({ v: a.v, c: a.c + (t.w || 0) });
+  for (const t of kcalToks || []) for (const a of alts(t)) if (a.v >= 0 && a.v <= 6000) kc.push({ v: a.v, c: a.c + (t.w || 0) + (a.v > 0 && a.v < 5 ? 1 : 0) });
   if (!kc.length) kc.push(null);
   let best = null;
   const walk = (i, cur, cost) => {
@@ -134,11 +136,12 @@ export function solve(items, kcalToks) {
   for (const k of ks) {
     const o = best.cur[k]; r[k] = o.v; q += 10 - (o.est ? 7 : 0) + (o.f === 1 ? 5 : o.f === 0 ? -7 : 0);
     if (o.est) r.unsure[k] = "% 로 추정"; else if (o.f === 0) r.unsure[k] = "% 와 안 맞음"; else if (o.tok.p < (o.f === 1 ? 0.4 : 0.55)) r.unsure[k] = "흐리게 읽힘"; else if (o.tok.u !== "g" && o.f !== 1 && !best.ok) r.unsure[k] = "단위 없음";
+    if (best.ok !== true && o.f !== 1 && !r.unsure[k]) r.unsure[k] = "검산 안 됨";
     if (items[k].weak && o.f !== 1 && !best.ok) r.unsure[k] = r.unsure[k] || "줄이 어긋났을 수 있음";
   }
   if (C.sodium?.length) { r.sodium = C.sodium[0].v; q += C.sodium[0].f === 1 ? 4 : C.sodium[0].f === 0 ? -2 : 1; }
   for (const k of ["sat", "chol"]) if (items[k]?.val && items[k].pct) { const pc = parseFloat(items[k].pct.n), f = Math.max(...alts(items[k].val).map((a) => pctFit(k, a.v, pc))); q += f === 1 ? 3 : f === 0 ? -3 : 0; }
-  if (best.q) { r.kcal = best.q.v; q += 10 + (best.ok ? 18 : best.ok === false ? -14 : 0); if (best.ok === false) r.kcalOff = true; }
+  if (best.q) { r.kcal = best.q.v; q += 10 + (best.ok ? 18 : best.ok === false ? -14 : 0); if (best.ok === false) r.kcalOff = true; if (best.ok === false || (best.q.v < 5 && best.ok !== true && ks.some((k) => best.cur[k].v > 1))) r.unsure.kcal = "검산 안 됨"; }
   if (r.sugar != null && r.carbs != null && r.sugar > r.carbs + 0.5) q -= 12;
   r.q = q; r.balanced = best.ok; return r;
 }
@@ -218,11 +221,11 @@ function toResults(list, ctx, how) {
 }
 
 // B: 이름 칸과 값 칸을 위→아래 순서로 짝짓기. 어긋남(dy)은 부드럽게만 변한다
-function alignRows(names, cells, ang, off = 0) {
+function alignRows(names, cells, ang, off = 0, mate = new Map()) {
   const c = Math.cos(ang), s = Math.sin(ang), Y = (t) => -t.x * s + t.y * c, X = (t) => t.x * c + t.y * s;
-  const N = names.map((t) => ({ t, x: X(t), y: Y(t) })).sort((a, b) => a.y - b.y); if (N.length < 4) return [];
+  const N = names.filter((t) => !(t.i > 0 && t.box.toks.some((q) => q !== t && q.t === "name" && q.k === t.k && q.i < t.i))).map((t) => ({ t, x: X(t), y: Y(t) })).sort((a, b) => a.y - b.y);   // 한글+영문 이름은 하나로 if (N.length < 4) return [];
   const dyN = []; for (let i = 1; i < N.length; i++) dyN.push(N[i].y - N[i - 1].y); const P = med(dyN.filter((d) => d > 3)) || 30;
-  const mx = med(N.map((n) => n.x)), col = N.filter((n) => Math.abs(n.x - mx) < P * 4);
+  const mx = med(N.map((n) => n.x)), col = N.filter((n) => Math.abs(n.x - mx) < P * 4); if (col.length < 3) return [];
   // 값을 x로 묶어 칸으로
   const V = cells.map((t) => ({ t, x: X(t), y: Y(t) })).filter((v) => v.y > col[0].y - P * (1.3 - off) && v.y < col[col.length - 1].y + P * (1.3 + off)), cols = [];
   for (const v of [...V].sort((a, b) => a.x - b.x)) { const g = cols.find((q) => q.kind === v.t.t && Math.abs(q.x - v.x) < P * 1.3); if (g) { g.v.push(v); g.x = med(g.v.map((q) => q.x)); } else cols.push({ kind: v.t.t, x: v.x, v: [v] }); }
@@ -240,7 +243,13 @@ function alignRows(names, cells, ang, off = 0) {
     }
     for (let q = end; q; q = B[q[0]][q[1]]) got.get(col[q[0]]).push(vs[q[1]]);
   }
-  return [...got].map(([n, v]) => ({ name: n.t, cells: v.sort((a, b) => a.x - b.x).map((q) => q.t), weak: true }));
+  // 값과 %는 같은 줄에서 이미 짝지어져 있으면 그 짝을 따른다 (%만 한 줄 어긋나는 일 방지)
+  return [...got].map(([n, v]) => {
+    const vs = v.filter((q) => q.t.t === "val").sort((a, b) => a.x - b.x), out = []; let used = false;
+    for (const q of vs) { out.push(q.t); if (mate.has(q.t)) { out.push(mate.get(q.t)); used = true; } }
+    if (!used) return { name: n.t, cells: v.sort((a, b) => a.x - b.x).map((q) => q.t).filter((t) => t.t === "val" || ![...mate.values()].includes(t)), weak: true };
+    return { name: n.t, cells: out, weak: true };
+  });
 }
 
 // C: 이름 바로 아래의 값
@@ -271,17 +280,21 @@ function streamItems(rows) {
 // boxes: 읽은 상자들, rows: buildRows 결과. 가장 그럴듯한 해석을 돌려준다
 export function readTable(boxes, rows) {
   for (const b of boxes) b.toks = tokenize(b);
-  inferNames(boxes);
+  try { inferNames(boxes); } catch { /* 이름 추론은 없어도 됨 */ }
   const long = boxes.filter((b) => b.w > b.h * 4), W = long.reduce((s, b) => s + b.w, 0), ang = W ? long.reduce((s, b) => s + b.a * b.w, 0) / W : 0;
   const toks = boxes.flatMap((b) => b.toks), foot = /기\s*준\s*치|비\s*율|필\s*요|2[.,\s]*0[0Oo]{2}\s*k/;
   const cells = toks.filter((t) => t.t !== "name" && !foot.test(t.box.text)), names = toks.filter((t) => t.t === "name" && !(/[가-힣]/.test(t.s) && t.box.text.length > 18 && t.box.toks.filter((q) => q.t === "val" && /g/.test(q.u)).length === 0));
   const kcal = toks.filter((t) => t.t === "val" && t.u === "kcal" && !/^2[.,]?000$/.test(t.n) && !(foot.test(t.box.text) && !/내\s*용\s*량|영양정보/.test(t.box.text)));
-  const ctx = { ang, heads: colHeads(boxes), kcal }; const hyp = () => { const R = [];
   const rowT = rows.map((r) => r.flatMap((b) => b.toks).filter((t) => t.t === "name" ? names.includes(t) : true));
-  R.push(...toResults(rowT.flatMap(rowItems), ctx, "A"));
-  for (const off of [0, 0.7, -0.7, 1.4, -1.4]) R.push(...toResults(alignRows(names, cells, ang, off), ctx, "B").map((r) => ({ ...r, q: r.q - 2 - Math.abs(off) * 2 })));
-  R.push(...toResults(belowItems(names, cells, ang), ctx, "C").map((r) => ({ ...r, q: r.q - 3 })));
-  R.push(...toResults(streamItems(rows), ctx, "D").map((r) => ({ ...r, q: r.q - 3 })));
+  // "145" "kcal" 이 두 상자로 끊긴 경우
+  for (const r of rows) for (let i = 1; i < r.length; i++) if (/^\s*k\s*c?\s*a/i.test(r[i].text)) { const q = r[i - 1].toks[r[i - 1].toks.length - 1]; if (q?.t === "val" && !q.u) q.u = "kcal"; }
+  const mate = new Map(); for (const r of rowT) for (let i = 1; i < r.length; i++) if (r[i].t === "pct" && r[i - 1].t === "val") mate.set(r[i - 1], r[i]);
+  const ctx = { ang, heads: colHeads(boxes), kcal }; const safe = (f) => { try { return f(); } catch { return []; } };   // 해석 하나가 실패해도 나머지로 계속
+  const hyp = () => { const R = [];
+  R.push(...safe(() => toResults(rowT.flatMap(rowItems), ctx, "A")));
+  for (const off of [0, 0.7, -0.7, 1.4, -1.4]) R.push(...safe(() => toResults(alignRows(names, cells, ang, off, mate), ctx, "B")).map((r) => ({ ...r, q: r.q - 2 - Math.abs(off) * 2 })));
+  R.push(...safe(() => toResults(belowItems(names, cells, ang), ctx, "C")).map((r) => ({ ...r, q: r.q - 3 })));
+  R.push(...safe(() => toResults(streamItems(rows), ctx, "D")).map((r) => ({ ...r, q: r.q - 3 })));
   return R;
   };
   ctx.kr = names.filter((n) => /[가-힣]/.test(n.s)).length >= 3; let R = [];

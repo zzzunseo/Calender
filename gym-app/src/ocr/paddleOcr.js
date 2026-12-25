@@ -39,6 +39,17 @@ export function rotateRGBA(im, deg) {
   return { d: new Uint8ClampedArray(o.buffer), w: W, h: H };
 }
 
+// 아무 각도 회전(라디안). 많이 기울어진 사진을 똑바로 세울 때
+export function rotateFree(im, a) {
+  const { d, w, h } = im, c = Math.cos(a), s = Math.sin(a), W = Math.ceil(Math.abs(w * c) + Math.abs(h * s)), H = Math.ceil(Math.abs(w * s) + Math.abs(h * c)), o = new Uint8ClampedArray(W * H * 4).fill(128);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const X = x - W / 2, Y = y - H / 2, fx = X * c - Y * s + w / 2, fy = X * s + Y * c + h / 2, i = (y * W + x) * 4; if (fx < 0 || fy < 0 || fx >= w - 1.01 || fy >= h - 1.01) continue;
+    const x0 = fx | 0, y0 = fy | 0, ax = fx - x0, ay = fy - y0, p = (y0 * w + x0) * 4, q = p + w * 4;
+    for (let k = 0; k < 3; k++) o[i + k] = (d[p + k] * (1 - ax) + d[p + 4 + k] * ax) * (1 - ay) + (d[q + k] * (1 - ax) + d[q + 4 + k] * ax) * ay;
+  }
+  return { d: o, w: W, h: H };
+}
+
 function hull(pts) {
   pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
