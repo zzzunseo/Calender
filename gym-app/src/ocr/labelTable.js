@@ -1,3 +1,5 @@
+import { bend } from "./paddleOcr.js";
+
 // ===== 표 해석: 글자 상자 → 영양값 =====
 // 표 모양이 제각각이라 한 가지 규칙으로는 못 읽는다. 여러 방식으로 읽어 보고(가설),
 // 1일 기준치 %와 열량(4·4·9) 검산에 가장 잘 맞는 해석을 고른다.
@@ -30,12 +32,33 @@ function editDist(a, b) {
   for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; }
   return p[b.length];
 }
-// 흐려서 한두 글자 틀린 이름
+// 자모로 풀어서 비교 — "지빵"·"담류"·"단수화를"처럼 획 하나 틀린 이름
+const jamo = (t) => { let o = ""; for (const ch of t) { const c = ch.charCodeAt(0) - 0xac00; if (c < 0 || c > 11171) continue; const l = (c / 588) | 0, v = ((c % 588) / 28) | 0, f = c % 28; o += String.fromCharCode(0x1100 + l, 0x1161 + v) + (f ? String.fromCharCode(0x11a7 + f) : ""); } return o; };
+const FJ = Object.fromEntries(Object.entries({ ...FULL, kcal: "열량", fiber: "식이섬유" }).map(([k, n]) => [k, jamo(n)]));
+export const nameSim = (t, k) => { const a = jamo(t), b = FJ[k]; return a && b ? 1 - editDist(a, b) / Math.max(a.length, b.length) : 0; };
 export function fuzzyKey(s) {
-  const t = s.replace(/[^가-힣]/g, ""); if (t.length < 3) return null;
-  let best = null, bd = 9;
-  for (const [k, n] of Object.entries(FULL)) { if (n.length < 3) continue; const d = editDist(t, n); if (d < bd) { bd = d; best = k; } }
-  return best && bd <= (FULL[best].length >= 4 ? 2 : 1) && t.length <= FULL[best].length + 1 ? best : null;
+  const t = s.replace(/[^가-힣]/g, ""); if (t.length < 2 || t.length > 7) return null;
+  let best = null, bs = 0; for (const k of Object.keys(FULL)) { const v = nameSim(t, k); if (v > bs) { bs = v; best = k; } }
+  return bs >= (t.length >= 4 ? 0.6 : 0.72) ? best : null;
+}
+// 이름 칸을 통째로 보고, 못 알아본 이름을 표준 순서로 채운다
+const ORDERS = [["kcal", "sodium", "carbs", "sugar", "fat", "trans", "sat", "chol", "protein"], ["kcal", "carbs", "sugar", "protein", "fat", "sat", "trans", "chol", "sodium"], ["kcal", "carbs", "sugar", "fat", "sat", "trans", "protein", "chol", "sodium"]];
+function inferNames(boxes) {
+  const kn = boxes.flatMap((b) => b.toks.filter((t) => t.t === "name" && !t.fuzzy && t.i <= 1 && b.text.length < 14).slice(0, 1).map((t) => ({ b, t }))); if (kn.length < 3) return;
+  const X0 = (b) => b.cx - (Math.cos(b.a) * b.w) / 2, h = med(kn.map((q) => q.b.h)), xs = kn.map((q) => X0(q.b)).sort((a, b) => a - b), lo = xs[0] - h * 1.5, hi = xs[xs.length - 1] + h * 1.5; if (hi - lo > h * 9) return;
+  const col = boxes.filter((b) => X0(b) > lo && X0(b) < hi && b.h < h * 1.7 && b.h > h * 0.5).map((b) => { const n = b.toks.find((t) => t.t === "name"), lead = (b.text.match(/^[^\d(（]*/) || [""])[0].trim(); return { b, n, lead, han: lead.replace(/[^가-힣]/g, "") }; }).filter((c) => (c.n && c.b.text.length < 24) || (c.lead.length >= 1 && c.lead.length <= 9)).sort((a, b) => a.b.cy - b.b.cy);
+  const y0 = Math.min(...kn.map((q) => q.b.cy)) - h * 2.2, y1 = Math.max(...kn.map((q) => q.b.cy)) + h * 2.2, C = col.filter((c) => c.b.cy > y0 && c.b.cy < y1); if (!C.some((c) => !c.n || c.n.fuzzy)) return;
+  let best = null;
+  for (const O of ORDERS) {
+    const n = C.length, m = O.length, D = Array.from({ length: n + 1 }, () => new Float64Array(m + 1).fill(-1e9)), B = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0)); for (let j = 0; j <= m; j++) D[0][j] = -0.12 * j * (j > 1 ? 1 : 0);
+    for (let i = 1; i <= n; i++) for (let j = 0; j <= m; j++) {
+      const c = C[i - 1]; let v = D[i - 1][j] + (c.n && !c.n.fuzzy && c.n.k !== "skip" && c.n.k !== "fiber" ? -1 : 0), w = 1; if (j) { const s = c.n && !c.n.fuzzy ? (c.n.k === O[j - 1] ? 1.2 : -2) : nameSim(c.han, O[j - 1]) - 0.22; if (D[i - 1][j - 1] + s > v) { v = D[i - 1][j - 1] + s; w = 2; } if (D[i][j - 1] - 0.12 > v) { v = D[i][j - 1] - 0.12; w = 3; } }
+      D[i][j] = v; B[i][j] = w;
+    }
+    let j = m, i = n; const as = []; while (i > 0) { const w = B[i][j]; if (w === 2) { as.push([C[i - 1], O[j - 1]]); i--; j--; } else if (w === 3) j--; else i--; }
+    if (!best || D[n][m] > best.v) best = { v: D[n][m], as };
+  }
+  for (const [c, k] of best.as) { if (c.n && !c.n.fuzzy) continue; if (c.n) { c.n.k = k; continue; } const L = Math.max(1, c.lead.length), f = L / c.b.text.length, cs = Math.cos(c.b.a), sn = Math.sin(c.b.a), u0 = -c.b.w / 2, u1 = (f - 0.5) * c.b.w, u = (u0 + u1) / 2; c.b.toks.unshift({ t: "name", k, fuzzy: true, i: 0, s: c.lead, x: c.b.cx + u * cs, y: c.b.cy + u * sn, x0: c.b.cx + u0 * cs, y0: c.b.cy + u0 * sn, x1: c.b.cx + u1 * cs, y1: c.b.cy + u1 * sn, h: c.b.h, a: c.b.a, p: 0.5, box: c.b }); }
 }
 
 // ---------- 글자 상자 → 조각(이름·값·%·그 밖) ----------
@@ -47,7 +70,7 @@ export function tokenize(b) {
   const pos = []; for (const c of b.chars || []) for (let i = 0; i < c.c.length; i++) pos.push(c);
   const at = (i) => (pos[i] ? pos[i].t : (i + 0.5) / text.length), pr = (i, j) => { let m = 1; for (let k = i; k < j; k++) if (pos[k]) m = Math.min(m, pos[k].p); return m; };
   const cs = Math.cos(b.a), sn = Math.sin(b.a);
-  const add = (o, i, j) => { const t0 = at(i), t1 = at(Math.max(i, j - 1)), pad = 0.4 / text.length, u0 = (t0 - pad - 0.5) * b.w, u1 = (t1 + pad - 0.5) * b.w, u = (u0 + u1) / 2; out.push({ ...o, i, s: text.slice(i, j), x: b.cx + u * cs, y: b.cy + u * sn, x0: b.cx + u0 * cs, y0: b.cy + u0 * sn, x1: b.cx + u1 * cs, y1: b.cy + u1 * sn, h: b.h, a: b.a, p: pr(i, j), box: b }); for (let k = i; k < j; k++) used[k] = 1; };
+  const add = (o, i, j) => { const t0 = at(i), t1 = at(Math.max(i, j - 1)), pad = 0.4 / text.length, u0 = (t0 - pad - 0.5) * b.w, u1 = (t1 + pad - 0.5) * b.w, u = (u0 + u1) / 2, B = bend(b, u); out.push({ ...o, i, s: text.slice(i, j), x: b.cx + u * cs - B * sn, y: b.cy + u * sn + B * cs, x0: b.cx + u0 * cs - B * sn, y0: b.cy + u0 * sn + B * cs, x1: b.cx + u1 * cs - B * sn, y1: b.cy + u1 * sn + B * cs, h: b.h, a: b.a, p: pr(i, j), box: b }); for (let k = i; k < j; k++) used[k] = 1; };
   for (const m of text.matchAll(NAME_G)) add({ t: "name", k: keyOfMatch(m) }, m.index, m.index + m[0].length);
   for (const m of text.matchAll(TOK)) {
     if (used[m.index]) continue; const s = m[2], st = m.index + m[0].indexOf(s); let u = (m[3] || "").replace(/\s/g, "").toLowerCase(), e = m.index + m[0].length;
@@ -73,7 +96,7 @@ function alts(tok) {
     out[0].c += 0.25;                                       // 단위가 없으면 그대로인 값도 덜 믿음
   }
   if (tok.u !== "kcal" && /^\d{2,3}$/.test(s) && tok.u === "g") out.push({ v: v / 10, c: 1.6 });   // 소수점 빠짐
-  return out.filter((o) => Number.isFinite(o.v));
+  return out.filter((o) => Number.isFinite(o.v) && o.v <= (tok.u === "mg" || tok.u === "kcal" ? 20000 : 999));
 }
 const pctFit = (key, v, pct) => { const d = DV[key]; if (!d || pct == null) return null; const u = v >= 5 && Number.isInteger(v) ? 0.5 : Number.isInteger(v) ? 0.5 : 0.05; const e = Math.abs((v / d) * 100 - pct); return e <= 0.55 + (u / d) * 100 ? 1 : e <= 1.6 + (u / d) * 160 ? 0.4 : 0; };
 
@@ -110,7 +133,7 @@ export function solve(items, kcalToks) {
   let q = 0;
   for (const k of ks) {
     const o = best.cur[k]; r[k] = o.v; q += 10 - (o.est ? 7 : 0) + (o.f === 1 ? 5 : o.f === 0 ? -7 : 0);
-    if (o.est) r.unsure[k] = "% 로 추정"; else if (o.f === 0) r.unsure[k] = "% 와 안 맞음"; else if (o.tok.p < 0.55 && o.f !== 1) r.unsure[k] = "흐리게 읽힘"; else if (o.tok.u !== "g" && o.f !== 1 && !best.ok) r.unsure[k] = "단위 없음";
+    if (o.est) r.unsure[k] = "% 로 추정"; else if (o.f === 0) r.unsure[k] = "% 와 안 맞음"; else if (o.tok.p < (o.f === 1 ? 0.4 : 0.55)) r.unsure[k] = "흐리게 읽힘"; else if (o.tok.u !== "g" && o.f !== 1 && !best.ok) r.unsure[k] = "단위 없음";
     if (items[k].weak && o.f !== 1 && !best.ok) r.unsure[k] = r.unsure[k] || "줄이 어긋났을 수 있음";
   }
   if (C.sodium?.length) { r.sodium = C.sodium[0].v; q += C.sodium[0].f === 1 ? 4 : C.sodium[0].f === 0 ? -2 : 1; }
@@ -187,7 +210,10 @@ function toResults(list, ctx, how) {
     const rt = MAIN.filter((k) => A[k] > 3 && B[k] > 3).map((k) => B[k] / A[k]), m = rt.length ? med(rt) : 1; const good = rt.filter((x) => Math.abs(x / m - 1) < 0.2).length;
     for (const x of [A, B]) { x.q = q + (rt.length >= 3 ? (good / rt.length) * 12 - 2 : 0) + (x === A ? 0.5 : 0) + (x.q - q) * 0.3; x.how = how + "2"; out.push(x); }
   }
-  const { items, kt } = build((r) => r.ps[0]); const s = solve(items, kt.length ? [...kt, ...ctx.kcal] : ctx.kcal); s.how = how; if (two >= 3) s.q -= 16; out.push(s);
+  const { items, kt } = build((r) => r.ps[0]); const s = solve(items, kt.length ? [...kt, ...ctx.kcal] : ctx.kcal); s.how = how; if (two >= 3) s.q -= 16;
+  if (ctx.kr && new Set(ctx.heads.map((h) => h.k)).size >= 2) {       // 칸 제목이 둘 이상인데 한 칸만 읽힌 경우 → 고른 값 위의 제목
+    const a = ctx.ang, px = (t) => t.x * Math.cos(a) + t.y * Math.sin(a), xs = Object.values(items).filter((q) => q.val).map((q) => px(q.val)); if (xs.length >= 3) { const x = med(xs); let hd = Infinity; for (const h of ctx.heads) { const d = Math.abs(px(h) - x); if (d < hd) { hd = d; s.basis = h.k; } } }
+  } out.push(s);
   return out;
 }
 
@@ -245,6 +271,7 @@ function streamItems(rows) {
 // boxes: 읽은 상자들, rows: buildRows 결과. 가장 그럴듯한 해석을 돌려준다
 export function readTable(boxes, rows) {
   for (const b of boxes) b.toks = tokenize(b);
+  inferNames(boxes);
   const long = boxes.filter((b) => b.w > b.h * 4), W = long.reduce((s, b) => s + b.w, 0), ang = W ? long.reduce((s, b) => s + b.a * b.w, 0) / W : 0;
   const toks = boxes.flatMap((b) => b.toks), foot = /기\s*준\s*치|비\s*율|필\s*요|2[.,\s]*0[0Oo]{2}\s*k/;
   const cells = toks.filter((t) => t.t !== "name" && !foot.test(t.box.text)), names = toks.filter((t) => t.t === "name" && !(/[가-힣]/.test(t.s) && t.box.text.length > 18 && t.box.toks.filter((q) => q.t === "val" && /g/.test(q.u)).length === 0));
@@ -257,8 +284,8 @@ export function readTable(boxes, rows) {
   R.push(...toResults(streamItems(rows), ctx, "D").map((r) => ({ ...r, q: r.q - 3 })));
   return R;
   };
-  const kr = names.filter((n) => /[가-힣]/.test(n.s)).length; let R = [];
-  for (const d of kr >= 3 ? [DV_KR] : [DV_US, DV_EU, DV_KR]) { DV = d; R.push(...hyp()); }
+  ctx.kr = names.filter((n) => /[가-힣]/.test(n.s)).length >= 3; let R = [];
+  for (const d of ctx.kr ? [DV_KR] : [DV_US, DV_EU, DV_KR]) { DV = d; R.push(...hyp()); }
   DV = DV_KR; R.sort((a, b) => b.q - a.q); return { best: R[0] || null, all: R, ctx, names: names.map((n) => n.s).join(" "), text: boxes.map((q) => q.text).join(" ") };
 }
 

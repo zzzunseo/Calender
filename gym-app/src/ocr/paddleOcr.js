@@ -73,9 +73,9 @@ export async function detect(im, run, maxSide = 1280) {
   const seen = new Uint8Array(N), out = [], st = [];
   for (let i0 = 0; i0 < N; i0++) {
     if (seen[i0] || prob[i0] <= 0.3) continue;
-    st.push(i0); seen[i0] = 1; let sum = 0, n = 0; const edge = [];
+    st.push(i0); seen[i0] = 1; let sum = 0, n = 0; const edge = [], all = [];
     while (st.length) {
-      const i = st.pop(), px = i % W, py = (i / W) | 0; sum += prob[i]; n++;
+      const i = st.pop(), px = i % W, py = (i / W) | 0; sum += prob[i]; n++; all.push(i);
       let e = false;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const X = px + dx, Y = py + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) { e = true; continue; }
@@ -87,22 +87,38 @@ export async function detect(im, run, maxSide = 1280) {
     if (n < 12 || sum / n < 0.5) continue;
     const r = minRect(hull(edge)); if (!r) continue;
     r.w++; r.h++; if (Math.min(r.w, r.h) < 3) continue;
+    // 캔·병처럼 휜 줄: 가운데 선을 따라 펴서 자를 수 있게 휜 모양(curve)을 기록한다
+    let curve = null; const th = n / r.w;
+    if (r.w > th * 4 && r.h > th * 1.45) {
+      const K = Math.max(5, Math.min(25, Math.round(r.w / (th * 1.2)) | 1)), cs = Math.cos(r.a), sn = Math.sin(r.a), sB = new Float64Array(K), cn = new Float64Array(K);
+      for (const i of all) { const dx = (i % W) - r.cx, dy = ((i / W) | 0) - r.cy, A = dx * cs + dy * sn, q = Math.min(K - 1, Math.max(0, ((A / r.w + 0.5) * K) | 0)); sB[q] += -dx * sn + dy * cs; cn[q]++; }
+      const m = Array.from(sB, (v, q) => (cn[q] ? v / cn[q] : null)); for (let q = 0; q < K; q++) if (m[q] === null) m[q] = m[q - 1] ?? 0;
+      const sm = m.map((v, q) => (m[Math.max(0, q - 1)] + v * 2 + m[Math.min(K - 1, q + 1)]) / 4), hs = Array.from(cn, (c) => c / (r.w / K)).sort((a, b) => a - b), t2 = hs[(K * 0.6) | 0];
+      let rough = 0; for (let q = 1; q < K; q++) rough = Math.max(rough, Math.abs(sm[q] - sm[q - 1]));
+      if (Math.max(...sm) - Math.min(...sm) > t2 * 0.35 && rough < t2 * 0.9) { curve = sm; r.h = t2 + 1; }
+    }
     const D = (r.w * r.h * 1.6) / (2 * (r.w + r.h));
     const fx = im.w / W, fy = im.h / H, f = (fx + fy) / 2;
-    out.push({ cx: (r.cx + 0.5) * fx, cy: (r.cy + 0.5) * fy, w: (r.w + 2 * D) * f, h: (r.h + 2 * D) * f, a: r.a, p: sum / n });
+    out.push({ cx: (r.cx + 0.5) * fx, cy: (r.cy + 0.5) * fy, w: (r.w + 2 * D) * f, h: (r.h + 2 * D) * f, a: r.a, p: sum / n, ...(curve ? { curve: curve.map((v) => v * f), cw: r.w * f } : {}) });
   }
   return out;
 }
 
 // 기울어진 상자를 똑바로 펴서 높이 48로
-function cropBox(im, b) {
+// 상자 가운데에서 글 방향으로 u 만큼 간 곳의 휨(글에 수직 방향)
+export function bend(b, u) {
+  if (!b.curve) return 0; const K = b.curve.length, q = Math.min(K - 1, Math.max(0, (u / b.cw + 0.5) * K - 0.5)), i = Math.min(K - 2, q | 0); return b.curve[i] + (b.curve[i + 1] - b.curve[i]) * (q - i);
+}
+export const flipBox = (b, im) => ({ ...b, cx: im.w - b.cx, cy: im.h - b.cy, ...(b.curve ? { curve: b.curve.map((v) => -v).reverse() } : {}) });
+function cropBox(im, b0, opt) {
+  const b = opt?.grow ? { ...b0, h: b0.h * opt.grow, w: b0.w + b0.h * (opt.grow - 1) } : b0;
   const H = 48, W = Math.max(16, Math.min(1600, Math.round((b.w / b.h) * H)));
   const ux = Math.cos(b.a), uy = Math.sin(b.a), sx = b.w / W, sy = b.h / H, k = Math.max(1, Math.round(Math.max(sx, sy)));
   const { d, w, h } = im, o = new Float32Array(3 * H * W);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     let r = 0, g = 0, bl = 0;
     for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) {
-      const A = (x + (i + 0.5) / k) * sx - b.w / 2, B = (y + (j + 0.5) / k) * sy - b.h / 2;
+      const A = (x + (i + 0.5) / k) * sx - b.w / 2, B = (y + (j + 0.5) / k) * sy - b.h / 2 + bend(b, A);
       const fx = Math.min(w - 1.001, Math.max(0, b.cx + A * ux - B * uy - 0.5)), fy = Math.min(h - 1.001, Math.max(0, b.cy + A * uy + B * ux - 0.5));
       const x0 = fx | 0, y0 = fy | 0, ax = fx - x0, ay = fy - y0, p = (y0 * w + x0) * 4, q = p + w * 4;
       const c0 = (1 - ax) * (1 - ay), c1 = ax * (1 - ay), c2 = (1 - ax) * ay, c3 = ax * ay;
@@ -113,6 +129,15 @@ function cropBox(im, b) {
     const n = k * k * 127.5, i = y * W + x, S = H * W;
     o[i] = bl / n - 1; o[S + i] = g / n - 1; o[2 * S + i] = r / n - 1;
   }
+  if (opt?.sharp) {                       // 흐린 글자: 가장자리를 살리고 대비를 편다
+    const S = H * W, t = new Float32Array(S);
+    for (let c = 0; c < 3; c++) {
+      const q = o.subarray(c * S, c * S + S); let lo = 9, hi = -9;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, n = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; s += q[Y * W + X]; n++; } const v = q[y * W + x] + opt.sharp * (q[y * W + x] - s / n); t[y * W + x] = v; }
+      const z = Float32Array.from(t).sort(); lo = z[(S * 0.02) | 0]; hi = z[(S * 0.98) | 0]; const k = 1.8 / Math.max(0.25, hi - lo);
+      for (let i = 0; i < S; i++) q[i] = Math.max(-1, Math.min(1, (t[i] - lo) * k - 0.9));
+    }
+  }
   return { x: o, W, H };
 }
 
@@ -120,8 +145,8 @@ function cropBox(im, b) {
 export function makeDict(txt) { return ["", ...txt.replace(/\r/g, "").split("\n").filter((l) => l !== ""), " "]; }
 
 // 상자 하나 읽기 → { text, conf, chars:[{c, t(0~1 가로 위치), p}] }
-export async function recognize(im, b, run, dict) {
-  const { x, W, H } = cropBox(im, b);
+export async function recognize(im, b, run, dict, opt) {
+  const { x, W, H } = cropBox(im, b, opt);
   const { data, dims } = await run("rec", x, [1, 3, H, W]);
   const T = dims[1], C = dims[2], chars = []; let last = 0, ps = 0;
   for (let t = 0; t < T; t++) {
