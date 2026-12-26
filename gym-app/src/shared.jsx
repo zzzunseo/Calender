@@ -1256,7 +1256,7 @@ export function Bars7({ values, color, target, suffix, hoursLabel }) {
   const days = last7();
   const max = Math.max(target||0, 1, ...values);
   return (
-    <div style={{ display:"flex", alignItems:"flex-end", gap:6, height:92, position:"relative" }}>
+    <div style={{ display:"flex", alignItems:"flex-end", gap:6, minHeight:110, position:"relative" }}>
       {values.map((v,i)=>{ const hgt=Math.max(3,(v/max)*74); const isToday=i===6;
         return (
           <div key={i} style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", gap:5 }}>

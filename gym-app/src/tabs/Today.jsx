@@ -238,33 +238,23 @@ function SearchSheet({ data, onClose, goToTab }) {
 
 const WATER = "#6BC5F0";
 function WaterCard({ schedule, today, updateDay }) {
-  const [back, setBack] = useState(0);              // 며칠 전을 보는지 (0 = 오늘)
-  const key = back ? addDaysKey(today, -back) : today;
-  const cups = num(schedule[key]?.water);
+  const cups = num(schedule[today]?.water);
   const L = (n) => (n*0.25).toFixed(2).replace(/\.?0+$/,"");
-  const [, m, d] = key.split("-").map(Number);
-  const name = back===0 ? "오늘" : back===1 ? "어제" : `${m}월 ${d}일 (${WEEKDAYS[new Date(key+"T00:00:00").getDay()]})`;
-  const arrow = (off) => ({ width:36, height:36, borderRadius:10, border:`1px solid ${C.line}`, background:C.surface2, color:C.text,
-    fontSize:18, fontWeight:800, lineHeight:1, padding:0, cursor:off?"default":"pointer", opacity:off?0.3:1, flexShrink:0 });
+  const week = last7().map(dk=>num(schedule[dk]?.water)*0.25);
+  // 평균은 오늘을 빼고, 적은 날만으로 낸다 (오늘은 아직 마시는 중)
+  const past = week.slice(0,-1).filter(v=>v>0);
+  const avg = past.length ? past.reduce((a,b)=>a+b,0)/past.length : null;
   return (
     <Card>
-      <div style={{ display:"flex", alignItems:"center", gap:7 }}>
-        <span style={{ ...lbl, flex:1 }}>물</span>
-        {back>1 && <button onClick={()=>setBack(0)} style={{ background:"none", border:"none", color:C.muted, fontSize:11.5, fontWeight:700, cursor:"pointer", padding:"8px 4px", fontFamily:"inherit" }}>오늘로</button>}
-        <button aria-label="물 이전 날" onClick={()=>setBack(b=>b+1)} style={arrow(false)}>‹</button>
-        <span style={{ minWidth:78, textAlign:"center", fontSize:12.5, fontWeight:800, color:back?C.amber:C.text, whiteSpace:"nowrap" }}>{name}</span>
-        <button aria-label="물 다음 날" disabled={!back} onClick={()=>setBack(b=>Math.max(0,b-1))} style={arrow(!back)}>›</button>
-      </div>
-      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:9 }}>
+      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}>
         <div style={{ display:"flex", alignItems:"baseline", gap:7 }}>
-          {cups || !back ? <>
-            <span style={{ fontSize:22, fontWeight:800, color:WATER }}>{L(cups)}L</span>
-            <span style={{ fontSize:13, color:C.muted }}>{show1(cups)}잔</span>
-          </> : <span style={{ fontSize:13, color:C.muted }}>기록 없음</span>}
+          <span style={lbl}>물</span>
+          <span style={{ fontSize:20, fontWeight:800, color:WATER }}>{L(cups)}L</span>
+          <span style={{ fontSize:13, color:C.muted }}>{show1(cups)}잔</span>
         </div>
         <div style={{ display:"flex", gap:8 }}>
-          <button aria-label="물 한 잔 빼기" onClick={()=>updateDay(key,{water:Math.max(0,cups-1)})} style={{...stepBtn, width:38, height:38, fontSize:18}}>–</button>
-          <button onClick={()=>updateDay(key,{water:cups+1})} style={{...primary(WATER), width:64, padding:"0"}}>+1잔</button>
+          <button aria-label="물 한 잔 빼기" onClick={()=>updateDay(today,{water:Math.max(0,cups-1)})} style={{...stepBtn, width:38, height:38, fontSize:18}}>–</button>
+          <button onClick={()=>updateDay(today,{water:cups+1})} style={{...primary(WATER), width:64, padding:"0"}}>+1잔</button>
         </div>
       </div>
       <div style={{ display:"flex", gap:4, marginTop:10 }}>
@@ -272,6 +262,12 @@ function WaterCard({ schedule, today, updateDay }) {
           <div key={i} style={{ flex:1, height:6, borderRadius:99, background:cups>i?WATER:C.surface2, transition:"background .25s" }} />
         ))}
       </div>
+      <More label="최근 7일 물">
+        <div style={{ display:"flex", justifyContent:"space-between", fontSize:11, color:C.muted, margin:"14px 0 4px" }}>
+          <span>최근 7일 물 (L)</span>{avg!=null && <span>하루 평균 <b style={{ color:WATER }}>{avg.toFixed(1)}L</b></span>}
+        </div>
+        <Bars7 values={week} color={WATER} />
+      </More>
     </Card>
   );
 }
@@ -350,6 +346,9 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
   const days = last7();
   const proteinByDay = days.map((dk)=> (data.schedule[dk]?.foods||[]).reduce((s,f)=>s+num(f.protein),0));
   const sleepByDay = days.map((dk)=> num(data.schedule[dk]?.sleep?.hours));
+  // 적은 날만으로 평균 (분 단위)
+  const slept = sleepByDay.filter(v=>v>0);
+  const sleepAvg = slept.length ? Math.round(slept.reduce((a,b)=>a+b,0)/slept.length*60) : null;
 
   const pct = target ? Math.min(100, Math.round(proteinSum/target.high*100)) : 0;
   const studyToday = (data.study||[]).filter((s)=>s.date===k).reduce((a,s)=>a+s.minutes,0);
@@ -692,7 +691,10 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
             {todaySleep?.condition && <span style={{ fontSize:12, color:SLEEP_ACCENT, fontWeight:700 }}>{CONDITION_LABELS[todaySleep.condition]}</span>}
           </Row>
           <SleepBlock value={todaySleep} onChange={(v)=>updateDay(k,{sleep:v})} />
-          <div style={{ fontSize:11, color:C.muted, margin:"14px 0 4px" }}>최근 7일 수면</div>
+          <div style={{ display:"flex", justifyContent:"space-between", fontSize:11, color:C.muted, margin:"14px 0 4px" }}>
+            <span>최근 7일 수면 (시간)</span>
+            {sleepAvg!=null && <span>하루 평균 <b style={{ color:SLEEP_ACCENT }}>{Math.floor(sleepAvg/60)}시간{sleepAvg%60?` ${sleepAvg%60}분`:""}</b></span>}
+          </div>
           <Bars7 values={sleepByDay} color={SLEEP_ACCENT} />
         </Card>
   
