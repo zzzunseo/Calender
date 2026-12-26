@@ -1073,8 +1073,11 @@ export function SleepBlock({ value, onChange }) {
 
 // ================= 음식 (검색 · 내 음식 · 외식추천) =================
 
-export function FoodSection({ foods, addFoods, removeFood, updateFood, favorites, addFavorite, removeFavorite, compact, apiKey, customFoods }) {
+export function FoodSection({ foods, addFoods, removeFood, updateFood, favorites, addFavorite, removeFavorite, compact, brief, apiKey, customFoods }) {
   const [editId, setEditId] = useState(null);
+  // brief(오늘 탭): 최근 3개만, 한 줄 요약. 자세한 값은 눌러서
+  const [all, setAll] = useState(false);
+  const cutOff = brief && !all && foods.length > 4 ? foods.length - 3 : 0;
   return (
     <div>
       {favorites.length>0 && (
@@ -1088,12 +1091,16 @@ export function FoodSection({ foods, addFoods, removeFood, updateFood, favorites
           ))}
         </div>
       )}
-      {foods.map((f)=>(
+      {brief && foods.length > 4 && (
+        <button onClick={()=>setAll(v=>!v)} style={{ width:"100%", background:"none", border:"none", borderBottom:`1px solid ${C.line}`, color:C.muted, fontSize:11.5, fontWeight:700, padding:"11px 0", cursor:"pointer", textAlign:"left", fontFamily:"inherit" }}>
+          {all ? "최근 3개만 보기 ▴" : `앞에 먹은 ${cutOff}개 더 보기 ▾`}</button>
+      )}
+      {foods.slice(cutOff).map((f)=>(
         <div key={f.id} style={{ borderBottom:`1px solid ${C.line}` }}>
           <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"9px 0" }}>
             <div style={{ flex:1, minWidth:0, cursor:"pointer" }} onClick={()=>updateFood && setEditId(editId===f.id?null:f.id)}>
               <div style={{ fontSize:14, fontWeight:600 }}>{f.name} {updateFood && <span style={{ fontSize:10, color:C.muted }}>{editId===f.id?"▲":"✏️"}</span>}</div>
-              <div style={{ fontSize:12, color:C.muted }}>단백질 {show1(f.protein)}g · 탄수 {show1(f.carbs)}g · 당 {show1(f.sugar)}g · 지방 {show1(f.fat)}g{num(f.kcal)>0?` · ${Math.round(num(f.kcal))}kcal`:""}{num(f.liquidMl)>0?` · 💧${Math.round(num(f.liquidMl))}ml`:""}</div>
+              <div style={{ fontSize:12, color:C.muted }}>{brief ? `${Math.round(num(f.kcal))}kcal · 단백질 ${show1(f.protein)}g · 당 ${show1(f.sugar)}g` : <>단백질 {show1(f.protein)}g · 탄수 {show1(f.carbs)}g · 당 {show1(f.sugar)}g · 지방 {show1(f.fat)}g{num(f.kcal)>0?` · ${Math.round(num(f.kcal))}kcal`:""}{num(f.liquidMl)>0?` · 💧${Math.round(num(f.liquidMl))}ml`:""}</>}</div>
             </div>
             <button onClick={()=>addFavorite(f)} title="즐겨찾기" style={{ ...xBtn, color:C.amber, marginRight:6 }}>★</button>
             <ConfirmX onConfirm={()=>removeFood(f.id)} label="삭제" />
@@ -1103,7 +1110,7 @@ export function FoodSection({ foods, addFoods, removeFood, updateFood, favorites
           )}
         </div>
       ))}
-      <FoodAI onAdd={addFoods} compact={compact} apiKey={apiKey} customFoods={customFoods} />
+      <FoodAI onAdd={addFoods} compact={compact} brief={brief} apiKey={apiKey} customFoods={customFoods} />
     </div>
   );
 }
@@ -1157,7 +1164,7 @@ export function FoodEditRow({ food, onSave, onCancel }) {
   );
 }
 
-export function FoodAI({ onAdd, compact, apiKey, customFoods }) {
+export function FoodAI({ onAdd, compact, brief, apiKey, customFoods }) {
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
@@ -1195,10 +1202,10 @@ export function FoodAI({ onAdd, compact, apiKey, customFoods }) {
 
   return (
     <div style={{ marginTop: compact?6:10 }}>
-      <textarea value={text} onChange={(e)=>setText(e.target.value)} rows={2}
-        placeholder={"먹은 걸 편하게 적어요\n예: 닭가슴살 200g, 밥 한 공기, 프로틴 1스쿱"}
+      <textarea value={text} onChange={(e)=>setText(e.target.value)} rows={brief && !text ? 1 : 2}
+        placeholder={brief ? "먹은 걸 적어요 (예: 닭가슴살 200g, 밥)" : "먹은 걸 편하게 적어요\n예: 닭가슴살 200g, 밥 한 공기, 프로틴 1스쿱"}
         style={{...inp, width:"100%", boxSizing:"border-box", resize:"none", lineHeight:1.4, fontFamily:"inherit"}} />
-      <button onClick={calc} disabled={loading} style={{...primary(TYPES.legs.color), width:"100%", marginTop:8, opacity:loading?0.6:1}}>{loading?"계산 중…":"단백질·칼로리 계산"}</button>
+      {(!brief || text.trim() || loading) && <button onClick={calc} disabled={loading} style={{...primary(TYPES.legs.color), width:"100%", marginTop:8, opacity:loading?0.6:1}}>{loading?"계산 중…":"단백질·칼로리 계산"}</button>}
       {err && <div style={{ fontSize:12, color:C.danger, marginTop:8, lineHeight:1.5 }}>{err}</div>}
       <button onClick={()=>setManualOn(v=>!v)} style={{ background:"none", border:"none", color:C.muted, fontSize:11.5, fontWeight:700, marginTop:10, cursor:"pointer", padding:0, textDecoration:"underline" }}>
         {manualOn?"직접 입력 닫기":"직접 숫자로 입력할래요"}
@@ -1287,8 +1294,8 @@ export const Card = ({children}) => <div style={{ background:C.surface, border:`
 
 // 유리질감 카드
 
-export const GlassCard = ({children, glow}) => (
-  <div style={{ position:"relative", borderRadius:20, padding:"18px", marginTop:12, overflow:"hidden",
+export const GlassCard = ({children, glow, slim}) => (
+  <div style={{ position:"relative", borderRadius:slim?16:20, padding:slim?"10px 16px":"18px", marginTop:12, overflow:"hidden",
     background:"linear-gradient(155deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02))",
     border:"1px solid rgba(255,255,255,0.1)", backdropFilter:"blur(12px)", WebkitBackdropFilter:"blur(12px)",
     boxShadow: glow ? `0 8px 32px ${tint(glow,0.22)}, inset 0 1px 0 rgba(255,255,255,0.12)` : "0 8px 30px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.1)" }}>

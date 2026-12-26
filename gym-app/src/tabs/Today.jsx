@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, Fragment } from "react";
 import { searchAll, searchFmtDate } from "../search.js";
-import { TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, stepsToKcal, burnedKcal, MACRO_GOALS, MEASURE_INTERVAL, isStudying, rd1, macroTargets, planDate, QuickWorkoutBlock, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, GlassCard, useCountUp, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList, busyStatus, weekStreak, normalSessions, busyKcalCut, sessionKcal, busyUsage, mondayOf, addDaysKey, BUSY_MAX_WEEKS, proteinRangeKg, busyPeriodOn, sortPlans, upcomingExams, activeDues, dDayLabel, planCat, planTimeLabel } from "../shared.jsx";
+import { TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, stepsToKcal, burnedKcal, MACRO_GOALS, MEASURE_INTERVAL, isStudying, rd1, macroTargets, planDate, QuickWorkoutBlock, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, GlassCard, useCountUp, Row, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList, busyStatus, weekStreak, normalSessions, busyKcalCut, sessionKcal, busyUsage, mondayOf, addDaysKey, BUSY_MAX_WEEKS, proteinRangeKg, busyPeriodOn, sortPlans, upcomingExams, activeDues, dDayLabel, planCat, planTimeLabel } from "../shared.jsx";
 
 
 // ================= 오늘 탭 화면 구성 =================
@@ -236,6 +236,35 @@ function SearchSheet({ data, onClose, goToTab }) {
   );
 }
 
+// 매일 볼 필요 없는 카드는 한 줄로 접어 둔다. 요약은 접힌 채로도 읽히게 옆에 붙인다.
+function Fold({ title, summary, tone, openSignal=0, children }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(()=>{ if (openSignal) { setOpen(true); setTimeout(()=>ref.current?.scrollIntoView({ behavior:"smooth", block:"start" }), 60); } }, [openSignal]);
+  return (
+    <div ref={ref} style={{ marginTop:8, scrollMarginTop:12 }}>
+      <button onClick={()=>setOpen(v=>!v)} aria-expanded={open} style={{ width:"100%", display:"flex", alignItems:"center", gap:9, padding:"13px 15px",
+        borderRadius:14, cursor:"pointer", background:C.surface, border:`1px solid ${C.line}`, textAlign:"left", color:C.text, fontFamily:"inherit" }}>
+        <span style={{ fontSize:13, fontWeight:800, flexShrink:0 }}>{title}</span>
+        <span style={{ flex:1, minWidth:0, fontSize:11.5, color:tone||C.muted, fontWeight:tone?700:500, textAlign:"right", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{open?"":summary}</span>
+        <span style={{ fontSize:11, color:C.muted, flexShrink:0 }}>{open?"▴":"▾"}</span>
+      </button>
+      {open && <div style={{ marginBottom:4 }}>{children}</div>}
+    </div>
+  );
+}
+// 카드 안 상세 — 핵심 숫자만 보이고 나머지는 눌러서
+function More({ label, children }) {
+  const [open, setOpen] = useState(false);
+  return (<>
+    {open && children}
+    <button onClick={()=>setOpen(v=>!v)} aria-expanded={open} style={{ width:"100%", display:"flex", justifyContent:"space-between", alignItems:"center", marginTop:11, padding:"10px 0 0",
+      background:"none", border:"none", borderTop:`1px solid ${C.line}`, color:C.muted, fontSize:11.5, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>
+      <span>{open?"접기":label}</span><span style={{ fontSize:11 }}>{open?"▴":"▾"}</span>
+    </button>
+  </>);
+}
+
 export default function Today({ data, updateDay, addFoodsToday, target, tdee, weight, favProps, apiKey, customFoods, mutate, goToTab }) {
   const k = todayKey();
   const day = data.schedule[k] || emptyDay();
@@ -309,7 +338,7 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
 
   const todaySleep = day.sleep;
   const [sleepOpen, setSleepOpen] = useState(0);   // 값이 바뀔 때 컨디션 묶음을 펼치는 신호
-  const [reportOpen, setReportOpen] = useState(false);
+  const [recOpen, setRecOpen] = useState(0);       // 회복 묶음을 펼치는 신호
 
   // 스트릭: 어제부터 거슬러 올라가며 연속 달성일 계산 (오늘 달성 시 오늘 포함)
   const calcStreak = (checkFn) => {
@@ -354,6 +383,10 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
     prevCelebRef.current = celebrate;
   }, [celebrate]);
 
+  // 접힌 줄에서도 쉬어야 할 때는 색으로 알린다
+  const restLevel = busy.active ? "good" : (deloadState(data.schedule).due ? "bad" : recoveryState(data.schedule).level);
+  const restTone = restLevel==="bad" ? C.danger : restLevel==="warn" ? C.amber : null;
+
   const sectionNodes = {
     plan: (
         // 오늘 계획 
@@ -371,9 +404,8 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
                   ))}
                 </div>
                 {!busyOn && (
-                  <div style={{ fontSize:10.5, color:C.muted, marginTop:7, lineHeight:1.5 }}>
-                    시험이 2주 안이에요. 운동을 줄일 거면 이 탭의 <b style={{color:C.text}}>바쁜 주간</b>을 켜두면 연속 기록이 안 끊겨요.
-                  </div>
+                  <button onClick={()=>setRecOpen(n=>n+1)} style={{ background:"none", border:"none", padding:"8px 0 0", color:C.muted, fontSize:11, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>
+                    운동 줄일 거면 바쁜 주간 켜기 ›</button>
                 )}
               </div>
             )}
@@ -440,6 +472,7 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
             </>
           )}
   
+          <More label={`🚶 ${day.steps>0?`${num(day.steps).toLocaleString()}보`:"걸음수 입력"} · 이번 주 누적`}>
           {/* 주간 칼로리 뱅킹 — 하루 넘겨도 주 단위로 보면 만회 가능 */}
           {(()=>{
             const bank = calorieBank(data.schedule, weight, tdee, surplus);
@@ -500,6 +533,7 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
               </div>
             )}
           </div>
+          </More>
         </Card>
     ),
     macro: (
@@ -512,10 +546,13 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
           <div style={{ height:8, background:C.surface2, borderRadius:99, marginTop:8, overflow:"hidden" }}>
             <div style={{ width:`${pct}%`, height:"100%", background:TYPES.legs.color, borderRadius:99, transition:"width .3s" }} />
           </div>
-          <NutriRow label="탄수화물" value={carbsSum} target={mt?mt.carb:null} color="#5AA9FF" overType="soft" />
-          <NutriRow label="지방" value={fatSum} target={mt?mt.fat:null} color="#FFB74B" overType="soft" />
-          <NutriRow label="당류" value={sugarSum} target={mt?mt.sugar:null} color="#FF8FB0" overType="hard" capLabel="상한" />
-  
+          <div style={{ display:"flex", gap:12, marginTop:13 }}>
+            <NutriMini label="탄수" value={carbsSum} target={mt?mt.carb:null} color="#5AA9FF" overColor={C.amber} />
+            <NutriMini label="지방" value={fatSum} target={mt?mt.fat:null} color="#FFB74B" overColor={C.amber} />
+            <NutriMini label="당류" value={sugarSum} target={mt?mt.sugar:null} color="#FF8FB0" overColor={C.danger} />
+          </div>
+
+          <More label="탄단지 비율 · 최근 7일">
           {/* 탄단지 비율 */}
           <MacroRatio carbs={carbsSum} protein={proteinSum} fat={fatSum}
             goal={(()=>{ const g = MACRO_GOALS[data.profile.macroGoal] || MACRO_GOALS.lean;
@@ -524,13 +561,14 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
   
           <div style={{ fontSize:11, color:C.muted, margin:"16px 0 4px" }}>최근 7일 단백질</div>
           <Bars7 values={proteinByDay} color={TYPES.legs.color} target={target?target.low:null} suffix="g" />
+          </More>
         </Card>
     ),
     food: (
         // 식단 
         <Card>
-          <Row><span style={lbl}>먹은 음식</span></Row>
-          <FoodSection foods={day.foods}
+          <Row><span style={lbl}>먹은 음식</span>{day.foods.length>0 && <span style={{ fontSize:12, color:C.muted }}>{day.foods.length}개 · {Math.round(kcalIn)}kcal</span>}</Row>
+          <FoodSection brief foods={day.foods}
             addFoods={(items)=>updateDay(k,{foods:[...day.foods, ...items], water:(day.water||0)+extraWater(items)})}
             removeFood={(id)=>{ const f=day.foods.find(x=>x.id===id);
               updateDay(k,{foods:day.foods.filter(x=>x.id!==id)}, f?`"${f.name}"`:"음식"); }}
@@ -542,12 +580,10 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
     water: (
         // 물 섭취 
         <Card>
-          <Row><span style={lbl}>물</span>
-            <span style={{ fontSize:12, color:C.muted }}>1잔 = 250ml</span>
-          </Row>
-          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:8 }}>
-            <div style={{ display:"flex", alignItems:"baseline", gap:6 }}>
-              <span style={{ fontSize:26, fontWeight:800, color:"#6BC5F0" }}>{((day.water||0)*0.25).toFixed(2).replace(/\.?0+$/,"")}L</span>
+          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}>
+            <div style={{ display:"flex", alignItems:"baseline", gap:7 }}>
+              <span style={lbl}>물</span>
+              <span style={{ fontSize:20, fontWeight:800, color:"#6BC5F0" }}>{((day.water||0)*0.25).toFixed(2).replace(/\.?0+$/,"")}L</span>
               <span style={{ fontSize:13, color:C.muted }}>{day.water||0}잔</span>
             </div>
             <div style={{ display:"flex", gap:8 }}>
@@ -563,24 +599,13 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
         </Card>
     ),
     log: (
-        // 오늘 운동 / 공부 — 요약 두 칸과 상세 카드가 한 묶음이라 프래그먼트로 감싼다
-        <>
-        <div style={{ display:"flex", gap:10 }}>
-          <div style={{ flex:1, minWidth:0 }}>
-            <MiniCard label="오늘 운동"
-              value={ t ? (day.type==="custom"&&day.parts.length?day.parts.join("·"):t.label)
-                    : Object.keys(day.partSets||{}).length>0 ? `${Object.values(day.partSets).reduce((s,v)=>s+num(v),0)}세트`
-                    : day.mainLift?.name ? day.mainLift.name : "미설정" }
-              unit="" color={ t ? t.color : didWorkout(day) ? TYPES.push.color : C.muted } />
-          </div>
-          {studying && (
-          <div style={{ flex:1, minWidth:0 }}>
-            <MiniCard label="오늘 공부" value={studyToday?fmtMin(studyToday):"0분"} unit="" color={STUDY_ACCENT} />
-          </div>
-          )}
-        </div>
-        {(day.cardio || day.lifts.length>0 || Object.keys(day.partSets||{}).length>0) && (
+        // 오늘 한 운동·공부 — 기록이 있을 때만 한 장
+        (t || studyToday>0 || day.mainLift?.name || day.cardio || day.lifts.length>0 || Object.keys(day.partSets||{}).length>0) && (
           <Card>
+            <Row><span style={lbl}>오늘 운동{studyToday>0?" · 공부":""}</span>
+              <span style={{ fontSize:13, fontWeight:800, color:t?t.color:C.text }}>
+                {[t ? (day.type==="custom"&&day.parts.length?day.parts.join("·"):t.label) : null, studyToday>0?`공부 ${fmtMin(studyToday)}`:null].filter(Boolean).join(" · ")}</span></Row>
+            <div style={{ marginTop:4 }}>
             {day.cardio && <div style={{ fontSize:13, color:cardioInfo(day.cardio.type).color, fontWeight:700 }}>
               유산소 · {cardioInfo(day.cardio.type).label} {day.cardio.min}분 {num(day.cardio.kcal)>0?`· ${num(day.cardio.kcal)}kcal`:""}</div>}
             {Object.keys(day.partSets||{}).length>0 && (
@@ -594,12 +619,13 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
                 <b>{l.name}</b> <span style={{ color:C.muted }}>{l.sets.map((s)=>`${s.w}×${s.r}`).join(", ")}</span>
               </div>
             ))}
+            </div>
           </Card>
-        )}
-        </>
+        )
     ),
     quick: (
         // 퀵 운동 기록 
+        <Fold title="운동 기록하기" summary="부위 · 세트수 · 대표운동">
         <Card>
           <Row><span style={lbl}>퀵 운동 기록</span>
             {day.mainLift?.name && <span style={{ fontSize:12, color:TYPES.push.color, fontWeight:700 }}>{day.mainLift.name} {day.mainLift.w}kg×{day.mainLift.r}</span>}
@@ -617,15 +643,19 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
             </>) : null;
           })()}
         </Card>
+        </Fold>
     ),
     recovery: (
         // 회복 상태 + 주간 운동 목표 
-        <RecoveryCard schedule={data.schedule} weekGoals={data.weekGoals} mutate={mutate} days={days} measurements={data.measurements} data={data} weight={weight} />
+        <Fold title="회복 · 주간 목표" openSignal={recOpen} tone={restTone}
+          summary={`최근 7일 ${workoutDays}회 · ${busy.active?"바쁜 주간":restLevel==="bad"?"휴식 필요":restLevel==="warn"?"주의":"회복 양호"}`}>
+          <RecoveryCard schedule={data.schedule} weekGoals={data.weekGoals} mutate={mutate} days={days} measurements={data.measurements} data={data} weight={weight} />
+        </Fold>
     ),
     mind: (
         // 컨디션 · 습관 · 일기 (접이식 묶음) — 하루 한 번만 쓰는 것들 
   <>
-        <Collapsible title="컨디션 · 습관 · 일기" accent={SLEEP_ACCENT} openSignal={sleepOpen}
+        <Fold title="컨디션 · 습관 · 일기" openSignal={sleepOpen}
           summary={[
             todaySleep?.hours ? `수면 ${todaySleep.hours}h` : null,
             day.mood ? MOODS.find(m=>m.v===day.mood)?.emoji : null,
@@ -681,18 +711,14 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
             placeholder="오늘 하루 어땠나요? 기록해두면 나중에 돌아보기 좋아요."
             style={{...inp, width:"100%", boxSizing:"border-box", resize:"none", lineHeight:1.5, marginTop:10, fontFamily:"inherit"}} />
         </Card>
-        </Collapsible>
+        </Fold>
         </>
     ),
     report: (
         // 이번 주 리포트 (접이식) 
+        <Fold title="이번 주 리포트" summary={`운동 ${workoutDays}일 · 단백질 평균 ${avgProtein}g`}>
         <Card>
-          <div onClick={()=>setReportOpen((v)=>!v)} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", cursor:"pointer" }}>
-            <span style={lbl}>이번 주 리포트</span>
-            <span style={{ fontSize:14, color:C.muted, transform:reportOpen?"rotate(180deg)":"none", transition:"transform .2s" }}>▾</span>
-          </div>
-          {reportOpen && (
-            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:10, marginTop:12 }}>
+            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:10 }}>
               <ReportItem label="운동일" value={`${workoutDays}/7`} color={TYPES.legs.color} />
               <ReportItem label="유산소" value={`${cardioSessions}회`} color={C.amber} />
               <ReportItem label="평균 단백질" value={`${avgProtein}g`} color={TYPES.legs.color} />
@@ -700,8 +726,8 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
               {studying && <ReportItem label="공부시간" value={fmtMin(weekStudyMin)} color={STUDY_ACCENT} />}
               <ReportItem label="체중 변화" value={weightDiff!=null?`${weightDiff>=0?"+":""}${weightDiff.toFixed(1)}kg`:"—"} color={weightDiff!=null&&weightDiff>=0?TYPES.push.color:TYPES.pull.color} />
             </div>
-          )}
         </Card>
+        </Fold>
     ),
   };
 
@@ -721,12 +747,11 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
   return (
     <div style={{ padding:"22px 18px 8px" }}>
       <Confetti fire={confettiKey} />
-      <div style={{ fontSize:11, letterSpacing:3, color:TYPES.push.color, fontWeight:800 }}>TODAY</div>
-      <div style={{ fontSize:30, fontWeight:800, letterSpacing:-1, marginTop:4 }}>
+      <div style={{ fontSize:26, fontWeight:800, letterSpacing:-1 }}>
         {dt.getMonth()+1}월 {dt.getDate()}일 <span style={{ fontSize:15, color:C.muted }}>{WEEKDAYS[dt.getDay()]}</span>
       </div>
-      {/* 상태 배지 줄 — 인바디는 늘 보이고, 스트릭·수면은 해당될 때만 붙는다 */}
-      <div style={{ display:"flex", gap:6, marginTop:10, flexWrap:"wrap" }}>
+      {/* 상태 배지 줄 — 전부 해당될 때만 붙는다 (인바디는 잴 때가 가까워지면) */}
+      <div style={{ display:"flex", gap:6, marginTop:8, flexWrap:"wrap" }}>
           {proteinStreak>=2 && <span style={{ fontSize:11.5, fontWeight:800, color:TYPES.legs.color, background:tint(TYPES.legs.color,0.13), border:`1px solid ${tint(TYPES.legs.color,0.4)}`, borderRadius:999, padding:"5px 11px" }}>🔥 단백질 목표 {proteinStreak}일 연속</span>}
           {wk.streak>=2 && <span style={{ fontSize:11.5, fontWeight:800, color:TYPES.push.color, background:tint(TYPES.push.color,0.13), border:`1px solid ${tint(TYPES.push.color,0.4)}`, borderRadius:999, padding:"5px 11px" }}>💪 주간 목표 {wk.streak}주 연속</span>}
           {busy.active && <span style={{ fontSize:11.5, fontWeight:800, color:BUSY_COLOR, background:tint(BUSY_COLOR,0.13), border:`1px solid ${tint(BUSY_COLOR,0.4)}`, borderRadius:999, padding:"5px 11px" }}>🛡️ 바쁜 주간 · 주 {busy.active.sessions}회 · {busy.daysLeft<=1?"오늘까지":`D-${busy.daysLeft-1}`}</span>}
@@ -735,6 +760,7 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
           {(()=>{
             const mr = measureReminder(data.measurements);
             const over = mr.never || mr.due;
+            if (!over && !mr.soon) return null;   // 남은 날은 몸 탭에서 볼 수 있다
             const col = over ? C.amber : mr.soon ? C.amber : C.muted;
             // 예전엔 "인바디 5일 후"처럼 앞으로 남은 날만 보여줬는데,
             // 숫자만 눈에 들어와 "5일 전에 쟀다"로 읽히는 일이 있었다.
@@ -771,13 +797,12 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
         <Card>
           <Row><span style={lbl}>🎟️ 잊지 말 것</span>
             {dues.length>0 && <span style={{ fontSize:11, color:C.muted }}>했으면 체크</span>}</Row>
-          <div style={{ display:"flex", flexDirection:"column", gap:6, marginTop:10 }}>
+          <div style={{ display:"flex", flexDirection:"column", gap:0, marginTop:5 }}>
             {dues.map(({dateKey,plan,d})=>{
               const col = d<=2 ? "#FF6B6B" : "#C79BFF";
               return (
                 <button key={plan.id} aria-label={`${plan.title} 완료`} onClick={()=>{ setDue(dateKey, plan.id, true); setDueDone({ dateKey, id:plan.id, title:plan.title }); }}
-                  style={{ display:"flex", alignItems:"center", gap:10, padding:"11px 12px", borderRadius:11, cursor:"pointer", textAlign:"left", width:"100%", color:C.text, fontFamily:"inherit",
-                    background:d<=2?tint(col,0.1):C.surface2, border:`1px solid ${d<=2?tint(col,0.5):C.line}` }}>
+                  style={{ display:"flex", alignItems:"center", gap:10, padding:"9px 0", cursor:"pointer", textAlign:"left", width:"100%", color:C.text, fontFamily:"inherit", background:"none", border:"none" }}>
                   <span style={{ width:22, height:22, borderRadius:7, flexShrink:0, border:`2px solid ${col}`, boxSizing:"border-box" }} />
                   <span style={{ flex:1, minWidth:0 }}>
                     <span style={{ display:"block", fontSize:13, fontWeight:800, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{plan.title}</span>
@@ -830,7 +855,7 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
       )}
 
       {/* 마스코트 */}
-      <GlassCard glow={dayScore>=80?"#7DDB8A":dayScore>=50?"#8FD3FF":dayScore>=1?"#FFC24B":null}>
+      <GlassCard slim glow={dayScore>=80?"#7DDB8A":dayScore>=50?"#8FD3FF":dayScore>=1?"#FFC24B":null}>
         <Mascot score={dayScore} proteinPct={proteinPct} workedOut={didWorkout(day)} />
       </GlassCard>
 
@@ -1483,21 +1508,14 @@ function MacroRatio({ carbs, protein, fat, goal }) {
   );
 }
 
-function NutriRow({ label, value, target, color, overType, capLabel }) {
+function NutriMini({ label, value, target, color, overColor }) {
   const over = target != null && value > target;
-  const pct = target ? Math.min(100, Math.round(value / target * 100)) : 0;
-  const overColor = overType === "hard" ? C.danger : C.amber;
   return (
-    <div style={{ marginTop: 14 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span style={{ fontSize: 13, fontWeight: 700 }}>{label}{" "}
-          <span style={{ color: C.muted, fontWeight: 500 }}>{show1(value)}g{target != null ? ` / ${capLabel || "목표"} ${show1(target)}g` : ""}</span>
-        </span>
-        {over && <span style={{ fontSize: 10.5, fontWeight: 800, color: "#141519", background: overColor, borderRadius: 6, padding: "2px 7px" }}>초과</span>}
-      </div>
-      {target != null && (
-        <div style={{ height: 6, background: C.surface2, borderRadius: 99, marginTop: 6, overflow: "hidden" }}>
-          <div style={{ width: `${pct}%`, height: "100%", background: over ? overColor : color, borderRadius: 99 }} />
+    <div style={{ flex:1, minWidth:0 }}>
+      <div style={{ fontSize:11, color:C.muted, whiteSpace:"nowrap" }}>{label} <b style={{ color:over?overColor:C.text, fontSize:13 }}>{Math.round(value)}</b>{target!=null?` / ${Math.round(target)}g`:"g"}</div>
+      {target!=null && (
+        <div style={{ height:5, background:C.surface2, borderRadius:99, marginTop:6, overflow:"hidden" }}>
+          <div style={{ width:`${target?Math.min(100, value/target*100):0}%`, height:"100%", background:over?overColor:color, borderRadius:99 }} />
         </div>
       )}
     </div>
@@ -1552,9 +1570,9 @@ function Mascot({ score, proteinPct, workedOut }) {
     sleep: { body:"#8A8D98", cheek:"transparent", msg:"오늘 기록을 시작해요" },
   }[mood];
   return (
-    <div style={{ display:"flex", alignItems:"center", gap:16 }}>
-      <div className="mascot-float" style={{ position:"relative", width:74, height:74, flexShrink:0 }}>
-        <svg width="74" height="74" viewBox="0 0 74 74">
+    <div style={{ display:"flex", alignItems:"center", gap:12 }}>
+      <div className="mascot-float" style={{ position:"relative", width:46, height:46, flexShrink:0 }}>
+        <svg width="46" height="46" viewBox="0 0 74 74">
           <ellipse cx="37" cy="68" rx="20" ry="4" fill="rgba(0,0,0,0.25)" />
           <circle cx="37" cy="36" r="26" fill={cfg.body} style={{ transition:"fill .5s" }} />
           <circle cx="37" cy="36" r="26" fill="url(#mascotShine)" />
@@ -1591,7 +1609,7 @@ function Mascot({ score, proteinPct, workedOut }) {
       </div>
       <div style={{ flex:1, minWidth:0 }}>
         <div style={{ fontSize:15, fontWeight:800, color:cfg.body, transition:"color .5s" }}>{cfg.msg}</div>
-        <div style={{ fontSize:11.5, color:C.muted, marginTop:4, lineHeight:1.5 }}>
+        <div style={{ fontSize:11.5, color:C.muted, marginTop:2, lineHeight:1.4 }}>
           {mood==="sleep" ? "단백질·운동·습관을 기록하면 캐릭터가 깨어나요" :
            `오늘 달성도 ${Math.round(score)}%${workedOut?" · 운동 완료 💪":""}`}
         </div>
