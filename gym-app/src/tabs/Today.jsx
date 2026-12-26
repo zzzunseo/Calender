@@ -236,6 +236,46 @@ function SearchSheet({ data, onClose, goToTab }) {
   );
 }
 
+const WATER = "#6BC5F0";
+function WaterCard({ schedule, today, updateDay }) {
+  const [back, setBack] = useState(0);              // 며칠 전을 보는지 (0 = 오늘)
+  const key = back ? addDaysKey(today, -back) : today;
+  const cups = num(schedule[key]?.water);
+  const L = (n) => (n*0.25).toFixed(2).replace(/\.?0+$/,"");
+  const [, m, d] = key.split("-").map(Number);
+  const name = back===0 ? "오늘" : back===1 ? "어제" : `${m}월 ${d}일 (${WEEKDAYS[new Date(key+"T00:00:00").getDay()]})`;
+  const arrow = (off) => ({ width:36, height:36, borderRadius:10, border:`1px solid ${C.line}`, background:C.surface2, color:C.text,
+    fontSize:18, fontWeight:800, lineHeight:1, padding:0, cursor:off?"default":"pointer", opacity:off?0.3:1, flexShrink:0 });
+  return (
+    <Card>
+      <div style={{ display:"flex", alignItems:"center", gap:7 }}>
+        <span style={{ ...lbl, flex:1 }}>물</span>
+        {back>1 && <button onClick={()=>setBack(0)} style={{ background:"none", border:"none", color:C.muted, fontSize:11.5, fontWeight:700, cursor:"pointer", padding:"8px 4px", fontFamily:"inherit" }}>오늘로</button>}
+        <button aria-label="물 이전 날" onClick={()=>setBack(b=>b+1)} style={arrow(false)}>‹</button>
+        <span style={{ minWidth:78, textAlign:"center", fontSize:12.5, fontWeight:800, color:back?C.amber:C.text, whiteSpace:"nowrap" }}>{name}</span>
+        <button aria-label="물 다음 날" disabled={!back} onClick={()=>setBack(b=>Math.max(0,b-1))} style={arrow(!back)}>›</button>
+      </div>
+      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:9 }}>
+        <div style={{ display:"flex", alignItems:"baseline", gap:7 }}>
+          {cups || !back ? <>
+            <span style={{ fontSize:22, fontWeight:800, color:WATER }}>{L(cups)}L</span>
+            <span style={{ fontSize:13, color:C.muted }}>{show1(cups)}잔</span>
+          </> : <span style={{ fontSize:13, color:C.muted }}>기록 없음</span>}
+        </div>
+        <div style={{ display:"flex", gap:8 }}>
+          <button aria-label="물 한 잔 빼기" onClick={()=>updateDay(key,{water:Math.max(0,cups-1)})} style={{...stepBtn, width:38, height:38, fontSize:18}}>–</button>
+          <button onClick={()=>updateDay(key,{water:cups+1})} style={{...primary(WATER), width:64, padding:"0"}}>+1잔</button>
+        </div>
+      </div>
+      <div style={{ display:"flex", gap:4, marginTop:10 }}>
+        {[...Array(8)].map((_,i)=>(
+          <div key={i} style={{ flex:1, height:6, borderRadius:99, background:cups>i?WATER:C.surface2, transition:"background .25s" }} />
+        ))}
+      </div>
+    </Card>
+  );
+}
+
 // 매일 볼 필요 없는 카드는 한 줄로 접어 둔다. 요약은 접힌 채로도 읽히게 옆에 붙인다.
 function Fold({ title, summary, tone, openSignal=0, children }) {
   const [open, setOpen] = useState(false);
@@ -578,25 +618,8 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
         </Card>
     ),
     water: (
-        // 물 섭취 
-        <Card>
-          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}>
-            <div style={{ display:"flex", alignItems:"baseline", gap:7 }}>
-              <span style={lbl}>물</span>
-              <span style={{ fontSize:20, fontWeight:800, color:"#6BC5F0" }}>{((day.water||0)*0.25).toFixed(2).replace(/\.?0+$/,"")}L</span>
-              <span style={{ fontSize:13, color:C.muted }}>{day.water||0}잔</span>
-            </div>
-            <div style={{ display:"flex", gap:8 }}>
-              <button onClick={()=>updateDay(k,{water:Math.max(0,(day.water||0)-1)})} style={{...stepBtn, width:38, height:38, fontSize:18}}>–</button>
-              <button onClick={()=>updateDay(k,{water:(day.water||0)+1})} style={{...primary("#6BC5F0"), width:64, padding:"0"}}>+1잔</button>
-            </div>
-          </div>
-          <div style={{ display:"flex", gap:4, marginTop:10 }}>
-            {[...Array(8)].map((_,i)=>(
-              <div key={i} style={{ flex:1, height:6, borderRadius:99, background:(day.water||0)>i?"#6BC5F0":C.surface2, transition:"background .25s" }} />
-            ))}
-          </div>
-        </Card>
+        // 물 섭취 — 화살표로 지난날도 보고 고친다
+        <WaterCard schedule={data.schedule} today={k} updateDay={updateDay} />
     ),
     log: (
         // 오늘 한 운동·공부 — 기록이 있을 때만 한 장
