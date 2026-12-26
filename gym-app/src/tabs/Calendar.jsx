@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { TYPES, PARTS, PART_GROUPS, partBreakdown, CARDIO, WEEKDAYS, STUDY_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, didWorkout, emptyDay, stepsToKcal, burnedKcal, planDate, QuickWorkoutBlock, SleepBlock, FoodSection, LineChart, SheetLayer, ConfirmX, inp, primary, ghost, stepBtn, chip, sheet, grip, cardioInfo, busyPeriodOn, PLAN_CATS, planCat, planTimeLabel, sortPlans, upcomingExams, dDayLabel } from "../shared.jsx";
+import { TYPES, PARTS, PART_GROUPS, partBreakdown, CARDIO, WEEKDAYS, STUDY_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, didWorkout, emptyDay, stepsToKcal, burnedKcal, planDate, QuickWorkoutBlock, SleepBlock, FoodSection, LineChart, SheetLayer, ConfirmX, inp, primary, ghost, stepBtn, chip, sheet, grip, cardioInfo, busyPeriodOn, PLAN_CATS, planCat, planTimeLabel, sortPlans, upcomingExams, activeDues, dDayLabel } from "../shared.jsx";
 
 const groupOfPart = (p)=> PART_GROUPS.find(g=>g.parts.includes(p)) || null;
 // 좁은 캘린더 칸에서도 읽히도록 부위명을 줄인다
@@ -79,6 +79,9 @@ const buildICS = (items) => {
     }
     lines.push(`SUMMARY:${icsEscape(plan.title)}`);
     if (plan.note) lines.push(`DESCRIPTION:${icsEscape(plan.note)}`);
+    // 기한 항목: 3일 전·하루 전·당일 아침 9시에 휴대폰 알림
+    if (plan.cat==="due") for (const tr of ["-P2DT15H","-PT15H","PT9H"])
+      lines.push("BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${icsEscape(plan.title)} (${dateKey.slice(5).replace("-","/")}까지)`,`TRIGGER:${tr}`,"END:VALARM");
     const al = num(plan.alarm);
     if (!plan.allDay && plan.alarm != null && al >= 0) {
       lines.push("BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${icsEscape(plan.title)}`,
@@ -508,13 +511,16 @@ function PlanForm({ draft, setDraft, onSubmit, editing, onCancel, dateKey, setDa
   const setStart = (st)=>{ const d = dur && dur>0 ? dur : 60; setDraft({ ...draft, start:st, end:fromMin(toMinHM(st)+d) }); };
   const setDur = (m)=> setDraft({ ...draft, end:fromMin(toMinHM(draft.start||"09:00")+m) });
   const small = { fontSize:10, color:C.muted, marginBottom:5 };
+  const isDue = draft.cat==="due";
+  const pickCat = (k)=> setDraft({ ...draft, cat:k,
+    ...(k==="due" ? { allDay:true } : k==="exam" && !editing ? { allDay:true } : isDue ? { allDay:false, start:draft.start||"09:00", end:draft.end||"10:00" } : {}) });
   return (
     <div>
       {/* 날짜 (빠른 추가에서만) */}
       {setDateKey && (
         <div style={{ display:"flex", gap:5, alignItems:"center", marginBottom:9 }}>
-          {[[0,"오늘"],[1,"내일"],[2,"모레"]].map(([n,l])=>{ const kk=keyPlus(n); return (
-            <button key={n} onClick={()=>setDateKey(kk)} style={{...chip(dateKey===kk, cat.color), padding:"7px 12px", fontSize:12}}>{l}</button>
+          {(isDue ? [[1,"내일"],[7,"1주"],[14,"2주"],[30,"30일"]] : [[0,"오늘"],[1,"내일"],[2,"모레"]]).map(([n,l])=>{ const kk=keyPlus(n); return (
+            <button key={n} onClick={()=>setDateKey(kk)} style={{...chip(dateKey===kk, cat.color), padding:isDue?"7px 9px":"7px 12px", fontSize:12, flexShrink:0}}>{l}</button>
           ); })}
           <input type="date" value={dateKey} onChange={(e)=>e.target.value && setDateKey(e.target.value)}
             style={{...inp, flex:1, minWidth:0, padding:"7px 8px", fontSize:12.5, colorScheme:"dark"}} />
@@ -523,17 +529,24 @@ function PlanForm({ draft, setDraft, onSubmit, editing, onCancel, dateKey, setDa
       {/* 종류 */}
       <div style={{ display:"flex", gap:5, marginBottom:8 }}>
         {PLAN_CATS.map((c)=>(
-          <button key={c.k} onClick={()=>setDraft({...draft, cat:c.k, ...(c.k==="exam" && !editing ? { allDay:true } : {})})}
-            style={{...chip(draft.cat===c.k, c.color), flex:1, padding:"7px 0", fontSize:11.5, textAlign:"center"}}>{c.icon} {c.label}</button>
+          <button key={c.k} onClick={()=>pickCat(c.k)}
+            style={{...chip(draft.cat===c.k, c.color), flex:1, padding:"7px 0", fontSize:11, textAlign:"center", whiteSpace:"nowrap"}}>{c.icon}{c.label}</button>
         ))}
       </div>
       <input value={draft.title} onChange={(e)=>setDraft({...draft, title:e.target.value})}
         onKeyDown={(e)=>{ if (e.key==="Enter" && valid) onSubmit(); }}
-        placeholder={draft.cat==="exam" ? "어떤 시험인가요? (예: 정보보안 기말)" : draft.cat==="class" ? "수업 이름 (예: 컴퓨터구조)" : "무엇을 할 건가요? (예: 토익 RC 1세트)"}
+        placeholder={draft.cat==="exam" ? "어떤 시험인가요? (예: 정보보안 기말)" : draft.cat==="class" ? "수업 이름 (예: 컴퓨터구조)" : isDue ? "언제까지 할 일 (예: 스타벅스 쿠폰 쓰기)" : "무엇을 할 건가요? (예: 토익 RC 1세트)"}
         style={{...inp, width:"100%", boxSizing:"border-box"}} />
 
+      {/* 기한 항목은 시간이 필요 없다 */}
+      {isDue && (
+        <div style={{ fontSize:11.5, color:C.muted, lineHeight:1.55, marginTop:10, padding:"9px 11px", borderRadius:10, background:tint(cat.color,0.1) }}>
+          {dateKey ? <><b style={{color:cat.color}}>{Number(dateKey.slice(5,7))}월 {Number(dateKey.slice(8))}일까지</b> </> : null}
+          오늘 탭 맨 위에 매일 떠요. 거기서 체크하면 사라져요.
+        </div>
+      )}
       {/* 시간 — 칩으로 빠르게, 세부는 직접 */}
-      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", margin:"11px 0 6px" }}>
+      {!isDue && <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", margin:"11px 0 6px" }}>
         <span style={small}>시간</span>
         <button onClick={()=>setDraft({...draft, allDay:!draft.allDay})}
           style={{ display:"flex", alignItems:"center", gap:6, background:"none", border:"none", cursor:"pointer", padding:0, color:C.text }}>
@@ -544,8 +557,8 @@ function PlanForm({ draft, setDraft, onSubmit, editing, onCancel, dateKey, setDa
               background:draft.allDay?"#141519":C.muted, transition:"left .15s" }} />
           </span>
         </button>
-      </div>
-      {draft.allDay ? (
+      </div>}
+      {isDue ? null : draft.allDay ? (
         <div style={{ fontSize:11, color:C.muted, padding:"4px 0 2px" }}>시간 없이 날짜에만 표시돼요 (마감·시험 날 등)</div>
       ) : (<>
         <div style={{ display:"flex", gap:5 }}>
@@ -935,8 +948,9 @@ function PlanCalendar({ data, mutate }) {
   const monthKeys = [...Array(dim)].map((_,i)=>keyOf(view.y,view.m,i+1));
   const monthPlanCount = monthKeys.reduce((s,kk)=>s+(plans[kk]||[]).length,0);
   const todayK = todayKey();
+  const dues = activeDues(data, todayK);
   const upcoming = Object.keys(plans).filter(kk=>kk>=todayK).sort()
-    .flatMap(kk=> dayPlans(kk).filter(p=>p.cat!=="exam" && !p.done).map(p=>({ dateKey:kk, plan:p }))).slice(0,3);
+    .flatMap(kk=> dayPlans(kk).filter(p=>p.cat!=="exam" && p.cat!=="due" && !p.done).map(p=>({ dateKey:kk, plan:p }))).slice(0,3);
   const exams = upcomingExams(data, todayK, 120).slice(0,4);
 
   return (
@@ -952,6 +966,22 @@ function PlanCalendar({ data, mutate }) {
       </div>
 
       {planView==="month" && <MonthNav view={view} setView={setView} accent={STUDY_ACCENT} />}
+
+      {/* 기한 있는 것 (쿠폰·마감) — 누르면 그 날 계획 */}
+      {dues.length>0 && (
+        <div style={{ padding:"0 18px 12px" }}>
+          <div style={{ fontSize:11, color:C.muted, fontWeight:700, marginBottom:7 }}>🎟️ 기한 있는 것</div>
+          <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
+            {dues.map(({dateKey,plan,d})=>(
+              <button key={plan.id} onClick={()=>setOpenKey(dateKey)} style={{ display:"flex", alignItems:"center", gap:6, maxWidth:"100%", padding:"7px 11px", borderRadius:999, cursor:"pointer", color:C.text,
+                background:tint(d<=2?"#FF6B6B":"#C79BFF",0.12), border:`1px solid ${tint(d<=2?"#FF6B6B":"#C79BFF",0.45)}` }}>
+                <span style={{ fontSize:12, fontWeight:900, color:d<=2?"#FF6B6B":"#C79BFF", flexShrink:0 }}>{dDayLabel(d)}</span>
+                <span style={{ fontSize:12, fontWeight:700, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{plan.title}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* 시험 D-day */}
       {exams.length>0 && (

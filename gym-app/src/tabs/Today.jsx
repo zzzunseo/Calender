@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, Fragment } from "react";
 import { searchAll, searchFmtDate } from "../search.js";
-import { TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, stepsToKcal, burnedKcal, MACRO_GOALS, MEASURE_INTERVAL, isStudying, rd1, macroTargets, planDate, QuickWorkoutBlock, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, GlassCard, useCountUp, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList, busyStatus, weekStreak, normalSessions, busyKcalCut, sessionKcal, busyUsage, mondayOf, addDaysKey, BUSY_MAX_WEEKS, proteinRangeKg, busyPeriodOn, sortPlans, upcomingExams, dDayLabel, planCat, planTimeLabel } from "../shared.jsx";
+import { TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, stepsToKcal, burnedKcal, MACRO_GOALS, MEASURE_INTERVAL, isStudying, rd1, macroTargets, planDate, QuickWorkoutBlock, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, GlassCard, useCountUp, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList, busyStatus, weekStreak, normalSessions, busyKcalCut, sessionKcal, busyUsage, mondayOf, addDaysKey, BUSY_MAX_WEEKS, proteinRangeKg, busyPeriodOn, sortPlans, upcomingExams, activeDues, dDayLabel, planCat, planTimeLabel } from "../shared.jsx";
 
 
 // ================= 오늘 탭 화면 구성 =================
@@ -250,7 +250,13 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
     && !data.profile.height;
 
   // 오늘 계획 (계획 캘린더와 같은 데이터)
-  const todayPlans = sortPlans((data.plans||{})[k]);
+  const todayPlans = sortPlans((data.plans||{})[k]).filter(p=>p.cat!=="due");   // 기한 항목은 맨 위 카드에서
+  // 쿠폰·마감: 체크할 때까지 마감일까지 매일 뜬다
+  const dues = activeDues(data, k);
+  const [dueDone, setDueDone] = useState(null);     // 방금 체크한 것 (잠깐 되돌리기)
+  useEffect(()=>{ if (!dueDone) return; const id = setTimeout(()=>setDueDone(null), 7000); return ()=>clearTimeout(id); }, [dueDone]);
+  const setDue = (dateKey, id, done) => mutate((prev)=>({ ...prev, plans: { ...(prev.plans||{}),
+    [dateKey]: ((prev.plans||{})[dateKey]||[]).map(p=> p.id===id ? { ...p, done } : p) } }));
   // 2주 안의 시험 (오늘 시험 포함) — 계획 카드 위쪽에 D-day로
   const examsSoon = upcomingExams(data, k, 14);
   const busyOn = !!busyPeriodOn(data, k);
@@ -759,6 +765,39 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
             </button>
           )}
       </div>
+
+      {/* 기한 알림 — 화면 정리로 숨길 수 없게 늘 맨 위 */}
+      {(dues.length>0 || dueDone) && (
+        <Card>
+          <Row><span style={lbl}>🎟️ 잊지 말 것</span>
+            {dues.length>0 && <span style={{ fontSize:11, color:C.muted }}>했으면 체크</span>}</Row>
+          <div style={{ display:"flex", flexDirection:"column", gap:6, marginTop:10 }}>
+            {dues.map(({dateKey,plan,d})=>{
+              const col = d<=2 ? "#FF6B6B" : "#C79BFF";
+              return (
+                <button key={plan.id} aria-label={`${plan.title} 완료`} onClick={()=>{ setDue(dateKey, plan.id, true); setDueDone({ dateKey, id:plan.id, title:plan.title }); }}
+                  style={{ display:"flex", alignItems:"center", gap:10, padding:"11px 12px", borderRadius:11, cursor:"pointer", textAlign:"left", width:"100%", color:C.text, fontFamily:"inherit",
+                    background:d<=2?tint(col,0.1):C.surface2, border:`1px solid ${d<=2?tint(col,0.5):C.line}` }}>
+                  <span style={{ width:22, height:22, borderRadius:7, flexShrink:0, border:`2px solid ${col}`, boxSizing:"border-box" }} />
+                  <span style={{ flex:1, minWidth:0 }}>
+                    <span style={{ display:"block", fontSize:13, fontWeight:800, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{plan.title}</span>
+                    <span style={{ display:"block", fontSize:10.5, color:C.muted, marginTop:2, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
+                      {Number(dateKey.slice(5,7))}월 {Number(dateKey.slice(8))}일까지{plan.note?` · ${plan.note}`:""}</span>
+                  </span>
+                  <span style={{ fontSize:13, fontWeight:900, color:col, flexShrink:0 }}>{d===0?"오늘까지":dDayLabel(d)}</span>
+                </button>
+              );
+            })}
+            {dueDone && (
+              <div style={{ display:"flex", alignItems:"center", gap:8, fontSize:12, color:C.muted, padding:"4px 2px 0" }}>
+                <span style={{ flex:1, minWidth:0, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>✓ {dueDone.title} 완료</span>
+                <button onClick={()=>{ setDue(dueDone.dateKey, dueDone.id, false); setDueDone(null); }}
+                  style={{ background:"none", border:`1px solid ${C.line}`, color:C.text, borderRadius:999, padding:"7px 13px", fontSize:11.5, fontWeight:800, cursor:"pointer", flexShrink:0 }}>되돌리기</button>
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
 
       {/* 첫 실행 안내 — 아직 아무것도 없을 때만 */}
       {isFirstRun && (

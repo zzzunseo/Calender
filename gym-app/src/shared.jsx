@@ -753,10 +753,11 @@ export const PLAN_CATS = [
   { k:"class", label:"수업", icon:"🏫", color:"#6BA8FF" },
   { k:"exam",  label:"시험", icon:"📝", color:"#FF6B6B" },
   { k:"meet",  label:"약속", icon:"🤝", color:"#FFC24B" },
+  { k:"due",   label:"기한", icon:"🎟️", color:"#C79BFF" },   // 쿠폰·마감: 날짜 = 마지막 날. 체크할 때까지 오늘 탭에 매일 뜬다
   { k:"etc",   label:"기타", icon:"📌", color:"#A0A6B4" },
 ];
 export const planCat = (p) => PLAN_CATS.find((c) => c.k === p?.cat) || PLAN_CATS[0];
-export const planTimeLabel = (p) => p?.allDay ? "하루 종일" : `${p?.start || ""}${p?.end ? `~${p.end}` : ""}`;
+export const planTimeLabel = (p) => p?.cat === "due" ? "이 날까지" : p?.allDay ? "하루 종일" : `${p?.start || ""}${p?.end ? `~${p.end}` : ""}`;
 // 하루 종일 일정을 앞에, 나머지는 시작 시각 순
 export const sortPlans = (list) => [...(list || [])].sort((a, b) =>
   (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || String(a.start || "").localeCompare(String(b.start || "")));
@@ -771,6 +772,15 @@ export const upcomingExams = (data, fromKey, within = 60) => {
     for (const p of list || []) if (p.cat === "exam" && !p.done) out.push({ dateKey: kk, plan: p, d });
   }
   return out.sort((a, b) => a.d - b.d || String(a.plan.start || "").localeCompare(String(b.plan.start || "")));
+};
+// 아직 체크 안 한 기한 항목 중 마감일이 안 지난 것 (급한 순). 오늘 탭에 매일 띄운다
+export const activeDues = (data, fromKey) => {
+  const out = [], base = new Date(fromKey + "T00:00:00");
+  for (const [kk, list] of Object.entries(data.plans || {})) {
+    if (kk < fromKey) continue;
+    for (const p of list || []) if (p.cat === "due" && !p.done) out.push({ dateKey: kk, plan: p, d: Math.round((new Date(kk + "T00:00:00") - base) / 86400000) });
+  }
+  return out.sort((a, b) => a.d - b.d);
 };
 export const dDayLabel = (d) => d === 0 ? "D-DAY" : `D-${d}`;
 
