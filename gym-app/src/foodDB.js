@@ -642,6 +642,8 @@ export const FOOD_DB = [
   { cat:"반찬·야채", key:"호박전", aliases:["호박전","애호박전"], unit:"count", baseQty:1, protein:3, carbs:12, sugar:3, fat:8, kcal:130, gramsPerServing:80 },
   { cat:"반찬·야채", key:"동그랑땡", aliases:["동그랑땡","완자전"], unit:"count", baseQty:1, protein:9, carbs:8, sugar:2, fat:11, kcal:165, gramsPerServing:70 },
   // 고등어구이 — 구운 살 100g당 약 227kcal(P22 F15). 식당 정식 1토막은 반마리, 먹는 살 약 150g
+  { cat:"반찬·야채", key:"간장게장", aliases:["간장게장","게장"], unit:"count", baseQty:1, gramsPerServing:160, servingName:"1마리", protein:27, carbs:8, sugar:4, fat:3, kcal:167 },
+  { cat:"반찬·야채", key:"양념게장", aliases:["양념게장","양념꽃게장"], unit:"count", baseQty:1, gramsPerServing:135, servingName:"1마리", protein:18, carbs:9, sugar:6, fat:6, kcal:160 },
   { cat:"반찬·야채", key:"고등어구이", aliases:["고등어구이","고등어 구이","고등어구이 반마리","고등어구이 1토막","고갈비"], unit:"count", baseQty:1, gramsPerServing:150, servingName:"1토막(반마리)", protein:33, carbs:0, sugar:0, fat:23, kcal:340 },
   { cat:"반찬·야채", key:"고등어구이 1마리", aliases:["고등어구이 1마리","고등어구이 한마리","고등어 한마리"], unit:"count", baseQty:1, gramsPerServing:300, servingName:"1마리", protein:66, carbs:0, sugar:0, fat:45, kcal:670 },
   { cat:"반찬·야채", key:"순살고등어구이", aliases:["순살고등어구이","순살 고등어구이","순살고등어","순살 고등어"], unit:"count", baseQty:1, gramsPerServing:90, servingName:"1장", protein:20, carbs:0, sugar:0, fat:14, kcal:205 },
@@ -827,6 +829,7 @@ export const FOOD_DB = [
   // 해산물
   { cat:"고기·구이", key:"오징어볶음", aliases:["오징어볶음"], unit:"count", baseQty:1, gramsPerServing:300, protein:24, carbs:24, sugar:12, fat:12, kcal:330 },
   { cat:"고기·구이", key:"주꾸미삼겹", aliases:["주꾸미삼겹","쭈삼"], unit:"count", baseQty:1, gramsPerServing:350, protein:28, carbs:20, sugar:9, fat:28, kcal:470 },
+  { cat:"국·탕", key:"꽃게탕", aliases:["꽃게탕","게탕"], unit:"count", baseQty:1, gramsPerServing:500, protein:22, carbs:13, sugar:4, fat:4, kcal:176 },
   { cat:"국·탕", key:"해물탕", aliases:["해물탕"], unit:"count", baseQty:1, protein:30, carbs:15, sugar:4, fat:8, kcal:280 },
   { cat:"국·탕", key:"알탕", aliases:["알탕"], unit:"count", baseQty:1, protein:28, carbs:12, sugar:3, fat:10, kcal:270 },
   { cat:"국·탕", key:"짬뽕순두부", aliases:["짬뽕순두부"], unit:"count", baseQty:1, protein:22, carbs:20, sugar:5, fat:16, kcal:340 },
@@ -1035,6 +1038,7 @@ export const FOOD_DB = [
   { cat:"간식", key:"칸쵸", aliases:["칸쵸"], unit:"count", baseQty:1, gramsPerServing:49, servingName:"1봉", protein:3, carbs:34, sugar:16, fat:9.5, kcal:234 },
   { cat:"간식", key:"크래커", aliases:["크래커","크레커","비스킷","비스켓"], unit:"count", baseQty:1, gramsPerServing:30, servingName:"7장쯤", protein:2.5, carbs:20, sugar:2, fat:6.5, kcal:150 },
   { cat:"간식", key:"에이스", aliases:["에이스","에이스크래커","에이스크레커","에이스 크래커"], brand:"해태", unit:"count", baseQty:1, gramsPerServing:30, servingName:"6조각", protein:2, carbs:18, sugar:3, fat:9, kcal:160 },
+  { cat:"간식", key:"맛동산", aliases:["맛동산","해태 맛동산"], brand:"해태", unit:"count", baseQty:1, gramsPerServing:90, servingName:"1봉(90g)", protein:9, carbs:57, sugar:21, fat:21, kcal:450 },
   { cat:"간식", key:"참크래커", aliases:["참크래커","참크레커","참 크래커","참 크레커"], brand:"크라운", unit:"count", baseQty:1, gramsPerServing:18.7, servingName:"1봉", protein:1.7, carbs:13.3, sugar:0.5, fat:2.7, kcal:84 },
   { cat:"간식", key:"리츠 크래커", aliases:["리츠","리츠크래커","리츠 크래커","리츠크레커"], brand:"동서", unit:"count", baseQty:1, gramsPerServing:40, servingName:"1봉", protein:2, carbs:23, sugar:3, fat:12, kcal:210 },
   { cat:"간식", key:"제크", aliases:["제크","제크크래커","제크 크래커"], brand:"롯데", unit:"count", baseQty:1, gramsPerServing:50, servingName:"1봉", protein:3, carbs:33, sugar:4, fat:12, kcal:255 },
@@ -1057,6 +1061,12 @@ export const FOOD_DB = [
   { cat:"기본재료", key:"전복", aliases:["전복"], unit:"gram", baseQty:100, protein:14, carbs:4, sugar:0, fat:0.7, kcal:80 },
   { cat:"기본재료", key:"조개(바지락 살)", aliases:["조개","바지락","조갯살"], unit:"gram", baseQty:100, protein:11, carbs:4, sugar:0, fat:1, kcal:70 },
   { cat:"기본재료", key:"홍합(살)", aliases:["홍합"], unit:"gram", baseQty:100, protein:12, carbs:4, sugar:0, fat:2.2, kcal:85 },
+  // 게 — 전부 껍데기 뺀 먹는 살 기준. 1마리 살 무게는 어림값
+  { cat:"기본재료", key:"꽃게찜", aliases:["꽃게찜","꽃게","찐꽃게","삶은꽃게","게찜","찐게","게"], not:/꽃게랑/, unit:"count", baseQty:1, gramsPerServing:90, servingName:"1마리(살 90g)", protein:16, carbs:0, sugar:0, fat:1, kcal:78 },
+  { cat:"기본재료", key:"대게찜", aliases:["대게찜","대게","찐대게","영덕대게"], not:/딱지/, unit:"count", baseQty:1, gramsPerServing:250, servingName:"1마리(살 250g)", protein:45, carbs:0, sugar:0, fat:2.5, kcal:215 },
+  { cat:"기본재료", key:"홍게찜", aliases:["홍게찜","홍게","찐홍게"], unit:"count", baseQty:1, gramsPerServing:110, servingName:"1마리(살 110g)", protein:19, carbs:0, sugar:0, fat:1, kcal:90 },
+  { cat:"기본재료", key:"킹크랩", aliases:["킹크랩","킹크랩찜","킹크랩살"], unit:"gram", baseQty:100, protein:19, carbs:0, sugar:0, fat:1.5, kcal:97 },
+  { cat:"기본재료", key:"게살", aliases:["게살","꽃게살","대게살","홍게살"], not:/게살(죽|스프|수프|샐러드|샌드)/, unit:"gram", baseQty:100, protein:18, carbs:0, sugar:0, fat:1.1, kcal:87 },
   { cat:"기본재료", key:"게맛살", aliases:["게맛살","크래미"], unit:"gram", baseQty:100, protein:8, carbs:14, sugar:5, fat:0.5, kcal:95 },
   { cat:"기본재료", key:"소면(마른)", aliases:["소면"], unit:"gram", baseQty:100, protein:9, carbs:75, sugar:1, fat:1, kcal:355 },
   { cat:"기본재료", key:"곤약", aliases:["곤약"], unit:"gram", baseQty:100, protein:0.1, carbs:2.3, sugar:0, fat:0, kcal:7 },
@@ -1292,6 +1302,7 @@ const PIECE_G = {
   "배": { "개": 600 }, "망고": { "개": 330 }, "자몽": { "개": 246 }, "석류": { "개": 300 },
   "파인애플": { "조각": 18.75 }, "멜론": { "조각": 100 }, "유부초밥": { "개|알": 200 / 6 }, "맘스터치 할라피뇨너겟": { "조각|개": 65 / 4 },
   "크래커": { "장|개|조각": 4.3 }, "에이스": { "장|개|조각": 5 }, "참크래커": { "장|개|조각": 4 }, "리츠 크래커": { "장|개|조각": 3.3 },
+  "맛동산": { "개|조각|알": 4.5 }, "대게찜": { "개|쪽|조각": 15, only: /다리/ },
   "제크": { "장|개|조각": 3.3 }, "야채크래커": { "장|개|조각": 4 },
 };
 function pieceFactor(segment, entry) {
@@ -1349,8 +1360,11 @@ function matchEntryLen(segment, entries) {
   const segNorm = segment.toLowerCase().replace(/\s+/g, "");
   let best = null, bestLen = 0;
   for (const entry of entries) {
+    if (entry.not && entry.not.test(segNorm)) continue;
     for (const alias of entry.aliases) {
       const aNorm = alias.toLowerCase().replace(/\s+/g, "");
+      // "게" 한 글자는 스파게티·바게트에 걸리므로 "게 2마리"처럼 따로 쓴 경우만
+      if (aNorm === "게" && !/^게(\d|한|두|세|네|반|$)/.test(segNorm)) continue;
       // 공백 제거 후 포함 여부로 매칭 (더 긴 별칭 우선)
       if (segNorm.includes(aNorm) && aNorm.length > bestLen) { best = entry; bestLen = aNorm.length; }
     }
@@ -1789,6 +1803,7 @@ export const SPLIT = {
   "어묵탕(안주)": { broth:M(250, 4, 5, 2, 4.5, 76) },
   "매운탕": { broth:M(300, 5, 5, 1.5, 4.5, 80) },
   "동태탕": { broth:M(300, 5, 4, 1, 2.5, 58) },
+  "꽃게탕": { broth:M(300, 5, 5, 1.5, 2, 58) },
   "해물탕": { broth:M(300, 6, 5, 1.5, 2.5, 66) },
   "알탕": { broth:M(300, 5, 4, 1, 3.5, 67) },
   "짬뽕순두부": { broth:M(300, 4, 6, 2, 9, 121) },
