@@ -58,6 +58,17 @@ const ALCOHOL = {
 // 병 단위 ml (글로 "소주 2병", "맥주 500cc" 적을 때)
 const BOTTLE_ML = { "소주":360, "막걸리":750, "와인":750, "과일소주":360, "사케":720, "맥주":355, "생맥주":500, "위스키":700 };
 
+// 브랜드 술은 병·캔·잔 용량(vol)에서 양 칩을 만든다
+function volChips(e) {
+  const g = Number(e.gramsPerServing) || 1, v = e.vol, r = (ml) => Math.round(ml / g * 1000) / 1000;
+  if (v["캔"] === 500) return [["355ml", r(355)], ["500ml", 1], ["2캔", 2], ["1.6L 페트", r(1600)]];
+  if (v["병"] === g) return [...(v["잔"] ? [["1잔", r(v["잔"])]] : []), ["반병", 0.5], ["1병", 1], ["2병", 2]];
+  const u = Object.keys(v).find((k) => v[k] === g);
+  if (!u) return [...Object.entries(v).map(([k, ml]) => [`1${k.split("|")[0]}`, r(ml)]), [`${g}ml`, 1], [`${g * 2}ml`, 2]];
+  const n = u.split("|")[0];
+  return [[`1${n}`, 1], [`2${n}`, 2], [`3${n}`, 3]];
+}
+
 const opt = (k, label, x = {}) => ({ k, label, ...x });
 
 export function modGroups(e) {
@@ -87,8 +98,9 @@ export function modGroups(e) {
       opts:[opt("none","단품"), opt("S","감자 S",{ add:{ m:FRIES.S, n:1 } }), opt("M","세트 (감자 M)",{ add:{ m:FRIES.M, n:1 } }), opt("L","라지 (감자 L)",{ add:{ m:FRIES.L, n:1 } })] });
   }
   // 술 양
-  if (ALCOHOL[key]) groups.push({ id:"drink", label:"양", type:"single", def: ALCOHOL[key].find(([, x]) => x === 1)?.[0] || ALCOHOL[key][0][0],
-    opts: ALCOHOL[key].map(([l, x]) => opt(l, l, { mult:x })) });
+  const drinks = ALCOHOL[key] || (e.vol ? volChips(e) : null);
+  if (drinks) groups.push({ id:"drink", label:"양", type:"single", def: drinks.find(([, x]) => x === 1)?.[0] || drinks[0][0],
+    opts: drinks.map(([l, x]) => opt(l, l, { mult:x })) });
   // 과일 크기
   if (WHOLE_FRUIT.has(key)) groups.push({ id:"size", label:"크기", type:"single", def:"M",
     opts:[opt("S","작은 것",{ mult:0.75 }), opt("M","보통"), opt("L","큰 것",{ mult:1.3 })] });
@@ -202,7 +214,7 @@ export function parseMods(seg, e0) {
   }
   // 술: "소주 1병", "반병", "맥주 500cc", "생맥 1000"
   const drink = has("drink");
-  if (drink) {
+  if (drink && !e0.vol) {   // vol이 있는 술은 foodDB의 volFactor가 계산한다
     const key = e0.key, base = Number(e0.gramsPerServing || 0) || 1;
     let m;
     if ((m = rest.match(/반\s*병/))) { sel.drink = (BOTTLE_ML[key] || base) * 0.5 / base; cut(m[0]); }

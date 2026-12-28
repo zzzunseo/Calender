@@ -5,6 +5,7 @@ import { parseMods, applyMods } from "./foodMods.js";
 //
 // unit: "gram" (100g 기준) | "count" (1개/1인분 등 기준, baseQty=1)
 
+const SOJU = { "병":360, "잔":50, "페트":640 }, BEER = { "캔":500, "병":500, "잔|컵":200 }, MAK = { "병":750, "잔|사발|컵":200 };
 export const FOOD_DB = [
   // ---- 기본 재료 (100g 기준) ----
   { cat:"기본재료", key:"닭가슴살", aliases:["닭가슴살","닭가슴"], unit:"gram", baseQty:100, protein:23, carbs:0, sugar:0, fat:1, kcal:110 },
@@ -736,12 +737,49 @@ export const FOOD_DB = [
   { cat:"과일", key:"자몽", aliases:["자몽"], unit:"count", baseQty:1, gramsPerServing:123, servingName:"½개(과육)", protein:1, carbs:13, sugar:11, fat:0.2, kcal:52 },
 
   // ---- 술·안주 ----
-  { cat:"술·안주", key:"맥주", aliases:["맥주"], unit:"count", baseQty:1, gramsPerServing:355, protein:1.6, carbs:13, sugar:0, fat:0, kcal:150 },
-  { cat:"술·안주", key:"소주", aliases:["소주"], unit:"count", baseQty:1, gramsPerServing:50, protein:0, carbs:0, sugar:0, fat:0, kcal:70 },
-  { cat:"술·안주", key:"막걸리", aliases:["막걸리"], unit:"count", baseQty:1, gramsPerServing:200, protein:1.5, carbs:8, sugar:3, fat:0, kcal:100 },
-  { cat:"술·안주", key:"와인", aliases:["와인"], unit:"count", baseQty:1, gramsPerServing:150, protein:0.1, carbs:4, sugar:1, fat:0, kcal:125 },
-  { cat:"술·안주", key:"하이볼", aliases:["하이볼"], unit:"count", baseQty:1, gramsPerServing:300, protein:0, carbs:8, sugar:6, fat:0, kcal:120 },
-  { cat:"술·안주", key:"위스키", aliases:["위스키"], unit:"count", baseQty:1, gramsPerServing:40, protein:0, carbs:0, sugar:0, fat:0, kcal:97 },
+  { cat:"술·안주", key:"맥주", aliases:["맥주","캔맥주","병맥주"], unit:"count", baseQty:1, servingName:"1캔", gramsPerServing:355, protein:1.2, carbs:11, sugar:0, fat:0, kcal:140, vol:{ "병":500, "캔":355, "잔|컵":200 } },
+  { cat:"술·안주", key:"소주", aliases:["소주"], unit:"count", baseQty:1, servingName:"1잔", gramsPerServing:50, protein:0, carbs:0, sugar:0, fat:0, kcal:46, vol:SOJU },
+  { cat:"술·안주", key:"막걸리", aliases:["막걸리","동동주","탁주"], unit:"count", baseQty:1, servingName:"1잔", gramsPerServing:200, protein:1.5, carbs:8, sugar:5, fat:0, kcal:92, vol:MAK },
+  { cat:"술·안주", key:"와인", aliases:["와인"], unit:"count", baseQty:1, servingName:"1잔", gramsPerServing:150, protein:0.1, carbs:4, sugar:1, fat:0, kcal:125, vol:{ "병":750, "잔|컵":150 } },
+  { cat:"술·안주", key:"하이볼", aliases:["하이볼"], unit:"count", baseQty:1, servingName:"1잔", gramsPerServing:300, protein:0, carbs:8, sugar:6, fat:0, kcal:120, vol:{ "잔|컵":300, "캔":400 } },
+  { cat:"술·안주", key:"위스키", aliases:["위스키","양주"], unit:"count", baseQty:1, servingName:"1잔", gramsPerServing:40, protein:0, carbs:0, sugar:0, fat:0, kcal:89, vol:{ "병":700, "잔|샷":40 } },
+  // 술 — 칼로리 대부분이 알코올이라 탄단지 합과 안 맞는 게 정상. vol = 병·캔·잔 한 개의 ml
+  { cat:"술·안주", key:"참이슬 후레쉬", aliases:["참이슬","참이슬 후레쉬","참이슬 프레쉬"], brand:"하이트진로", unit:"count", baseQty:1, gramsPerServing:360, servingName:"1병", protein:0, carbs:0, sugar:0, fat:0, kcal:331, vol:SOJU },
+  { cat:"술·안주", key:"참이슬 오리지널", aliases:["참이슬 오리지널","참이슬 빨간뚜껑","빨간뚜껑","참이슬 클래식"], brand:"하이트진로", unit:"count", baseQty:1, gramsPerServing:360, servingName:"1병", protein:0, carbs:0, sugar:0, fat:0, kcal:404, vol:SOJU },
+  { cat:"술·안주", key:"진로 이즈백", aliases:["진로","진로이즈백","진로 이즈백"], brand:"하이트진로", unit:"count", baseQty:1, gramsPerServing:360, servingName:"1병", protein:0, carbs:0, sugar:0, fat:0, kcal:320, vol:SOJU },
+  { cat:"술·안주", key:"처음처럼", aliases:["처음처럼"], brand:"롯데", unit:"count", baseQty:1, gramsPerServing:360, servingName:"1병", protein:0, carbs:0, sugar:0, fat:0, kcal:325, vol:SOJU },
+  { cat:"술·안주", key:"새로", aliases:["새로","처음처럼 새로","새로 소주"], brand:"롯데", not:/새로(?:운|나온|산|\s*출시)/, unit:"count", baseQty:1, gramsPerServing:360, servingName:"1병", protein:0, carbs:0, sugar:0, fat:0, kcal:324, vol:SOJU },
+  { cat:"술·안주", key:"한라산 21도", aliases:["한라산","한라산 소주"], unit:"count", baseQty:1, gramsPerServing:360, servingName:"1병", protein:0, carbs:0, sugar:0, fat:0, kcal:417, vol:SOJU },
+  { cat:"술·안주", key:"자몽에이슬", aliases:["자몽에이슬","자몽이슬"], brand:"하이트진로", unit:"count", baseQty:1, gramsPerServing:360, servingName:"1병", protein:0, carbs:33, sugar:32, fat:0, kcal:402, vol:SOJU },
+  { cat:"술·안주", key:"청포도에이슬", aliases:["청포도에이슬","청포도이슬","청포도소주"], brand:"하이트진로", unit:"count", baseQty:1, gramsPerServing:360, servingName:"1병", protein:0, carbs:30, sugar:28, fat:0, kcal:380, vol:SOJU },
+  { cat:"술·안주", key:"일품진로·화요 25", aliases:["일품진로","화요","증류식소주"], not:/화요일/, unit:"count", baseQty:1, gramsPerServing:375, servingName:"1병", protein:0, carbs:0, sugar:0, fat:0, kcal:518, vol:{ "병":375, "잔":50 } },
+  { cat:"술·안주", key:"카스", aliases:["카스","카스 후레쉬","카스 프레시"], brand:"오비", not:/카스(?:테라|타드|텔라)/, unit:"count", baseQty:1, gramsPerServing:500, servingName:"1캔", protein:1.5, carbs:15, sugar:0, fat:0, kcal:190, vol:BEER },
+  { cat:"술·안주", key:"카스 라이트", aliases:["카스 라이트","카스라이트"], brand:"오비", unit:"count", baseQty:1, gramsPerServing:500, servingName:"1캔", protein:1, carbs:3, sugar:0, fat:0, kcal:125, vol:BEER },
+  { cat:"술·안주", key:"카스 0.0", aliases:["카스 0.0","카스0.0","카스 제로","카스제로"], brand:"오비", unit:"count", baseQty:1, gramsPerServing:355, servingName:"1캔", protein:0, carbs:22, sugar:0, fat:0, kcal:95, vol:{ "캔|병":355 } },
+  { cat:"술·안주", key:"테라", aliases:["테라"], brand:"하이트진로", not:/카스테라|테라스/, unit:"count", baseQty:1, gramsPerServing:500, servingName:"1캔", protein:1.6, carbs:12, sugar:0, fat:0, kcal:190, vol:BEER },
+  { cat:"술·안주", key:"테라 라이트", aliases:["테라 라이트","테라라이트"], brand:"하이트진로", unit:"count", baseQty:1, gramsPerServing:500, servingName:"1캔", protein:1, carbs:3, sugar:0, fat:0, kcal:125, vol:BEER },
+  { cat:"술·안주", key:"켈리", aliases:["켈리","켈리 맥주"], brand:"하이트진로", unit:"count", baseQty:1, gramsPerServing:500, servingName:"1캔", protein:1.5, carbs:15, sugar:0, fat:0, kcal:210, vol:BEER },
+  { cat:"술·안주", key:"크러시", aliases:["크러시","크러쉬 맥주"], brand:"롯데", unit:"count", baseQty:1, gramsPerServing:500, servingName:"1캔", protein:1.5, carbs:14, sugar:0, fat:0, kcal:190, vol:BEER },
+  { cat:"술·안주", key:"클라우드", aliases:["클라우드","클라우드 맥주"], brand:"롯데", unit:"count", baseQty:1, gramsPerServing:500, servingName:"1캔", protein:2, carbs:17, sugar:0, fat:0, kcal:239, vol:BEER },
+  { cat:"술·안주", key:"아사히", aliases:["아사히","아사히 맥주"], unit:"count", baseQty:1, gramsPerServing:500, servingName:"1캔", protein:1, carbs:15, sugar:0, fat:0, kcal:210, vol:BEER },
+  { cat:"술·안주", key:"하이네켄", aliases:["하이네켄"], unit:"count", baseQty:1, gramsPerServing:500, servingName:"1캔", protein:2, carbs:16, sugar:0, fat:0, kcal:208, vol:BEER },
+  { cat:"술·안주", key:"칭따오", aliases:["칭따오","칭다오"], unit:"count", baseQty:1, gramsPerServing:500, servingName:"1캔", protein:1.8, carbs:17, sugar:0, fat:0, kcal:221, vol:BEER },
+  { cat:"술·안주", key:"호가든", aliases:["호가든"], unit:"count", baseQty:1, gramsPerServing:500, servingName:"1캔", protein:2.5, carbs:18, sugar:0, fat:0, kcal:267, vol:BEER },
+  { cat:"술·안주", key:"기네스", aliases:["기네스"], unit:"count", baseQty:1, gramsPerServing:440, servingName:"1캔", protein:1.3, carbs:13, sugar:0, fat:0, kcal:154, vol:{ "캔|병":440, "잔":500 } },
+  { cat:"술·안주", key:"코로나", aliases:["코로나","코로나 맥주"], unit:"count", baseQty:1, gramsPerServing:355, servingName:"1병", protein:1.2, carbs:14, sugar:0, fat:0, kcal:148, vol:{ "캔|병":355 } },
+  { cat:"술·안주", key:"캔하이볼", aliases:["캔하이볼","하이볼캔"], unit:"count", baseQty:1, gramsPerServing:400, servingName:"1캔(평균)", protein:0, carbs:18, sugar:17.5, fat:0, kcal:252, vol:{ "캔":400 } },
+  { cat:"술·안주", key:"제로 캔하이볼", aliases:["제로 캔하이볼","제로캔하이볼","제로슈거 캔하이볼","제로슈거 하이볼"], unit:"count", baseQty:1, gramsPerServing:400, servingName:"1캔(평균)", protein:0, carbs:1, sugar:0, fat:0, kcal:190, vol:{ "캔":400 } },
+  { cat:"술·안주", key:"탄산수 하이볼", aliases:["탄산수 하이볼","제로 하이볼","제로하이볼","토닉제로 하이볼"], unit:"count", baseQty:1, gramsPerServing:300, servingName:"1잔(위스키 30ml)", protein:0, carbs:0, sugar:0, fat:0, kcal:67, vol:{ "잔|컵":300 } },
+  { cat:"술·안주", key:"밤막걸리", aliases:["밤막걸리","알밤막걸리"], unit:"count", baseQty:1, gramsPerServing:750, servingName:"1병", protein:4, carbs:37, sugar:30, fat:0, kcal:400, vol:MAK },
+  { cat:"술·안주", key:"백세주", aliases:["백세주"], unit:"count", baseQty:1, gramsPerServing:375, servingName:"1병", protein:1, carbs:9, sugar:6, fat:0, kcal:305, vol:{ "병":375, "잔":50 } },
+  { cat:"술·안주", key:"매화수·매실주", aliases:["매화수","매실주","매취순","설중매"], unit:"count", baseQty:1, gramsPerServing:300, servingName:"1병", protein:0, carbs:30, sugar:28, fat:0, kcal:320, vol:{ "병":300, "잔":50 } },
+  { cat:"술·안주", key:"복분자주", aliases:["복분자주","복분자"], unit:"count", baseQty:1, gramsPerServing:375, servingName:"1병", protein:0.5, carbs:40, sugar:36, fat:0, kcal:440, vol:{ "병":375, "잔":50 } },
+  { cat:"술·안주", key:"스파클링와인", aliases:["스파클링와인","스파클링 와인","샴페인","모스카토"], unit:"count", baseQty:1, gramsPerServing:150, servingName:"1잔", protein:0.2, carbs:5, sugar:4, fat:0, kcal:120, vol:{ "병":750, "잔|컵":150 } },
+  { cat:"술·안주", key:"보드카·데킬라·진", aliases:["보드카","데킬라","테킬라","럼주"], unit:"count", baseQty:1, gramsPerServing:45, servingName:"1샷", protein:0, carbs:0, sugar:0, fat:0, kcal:99, vol:{ "병":700, "잔|샷":45 } },
+  { cat:"술·안주", key:"진토닉", aliases:["진토닉","보드카토닉"], unit:"count", baseQty:1, gramsPerServing:250, servingName:"1잔", protein:0, carbs:15, sugar:15, fat:0, kcal:160, vol:{ "잔|컵":250 } },
+  { cat:"술·안주", key:"예거밤", aliases:["예거밤","예거"], unit:"count", baseQty:1, gramsPerServing:170, servingName:"1잔", protein:0, carbs:19, sugar:18, fat:0, kcal:170, vol:{ "잔|컵":170 } },
+  { cat:"술·안주", key:"연태고량주", aliases:["연태고량주","연태"], unit:"count", baseQty:1, gramsPerServing:250, servingName:"1병", protein:0, carbs:0, sugar:0, fat:0, kcal:470, vol:{ "병":250, "잔":30 } },
+  { cat:"술·안주", key:"이과두주", aliases:["이과두주"], unit:"count", baseQty:1, gramsPerServing:125, servingName:"1병", protein:0, carbs:0, sugar:0, fat:0, kcal:387, vol:{ "병":125, "잔":30 } },
   { cat:"술·안주", key:"골뱅이무침", aliases:["골뱅이무침","골뱅이"], unit:"count", baseQty:1, gramsPerServing:300, protein:20, carbs:25, sugar:10, fat:6, kcal:250 },
   { cat:"술·안주", key:"노가리", aliases:["노가리"], unit:"count", baseQty:1, gramsPerServing:30, protein:18, carbs:2, sugar:0, fat:2, kcal:100 },
   { cat:"술·안주", key:"마른오징어", aliases:["마른오징어","오징어채안주"], unit:"count", baseQty:1, gramsPerServing:30, protein:20, carbs:3, sugar:0, fat:2, kcal:110 },
@@ -750,13 +788,13 @@ export const FOOD_DB = [
   { cat:"술·안주", key:"치즈스틱", aliases:["치즈스틱","모짜렐라스틱"], unit:"count", baseQty:1, gramsPerServing:60, protein:6, carbs:15, sugar:1, fat:10, kcal:180 },
   { cat:"술·안주", key:"닭똥집", aliases:["닭똥집","똥집"], unit:"count", baseQty:1, gramsPerServing:200, protein:24, carbs:8, sugar:1, fat:14, kcal:250 },
   { cat:"술·안주", key:"오돌뼈", aliases:["오돌뼈"], unit:"count", baseQty:1, gramsPerServing:250, protein:22, carbs:15, sugar:10, fat:20, kcal:340 },
-  { cat:"술·안주", key:"생맥주", aliases:["생맥주","생맥"], unit:"count", baseQty:1, protein:1.6, carbs:13, sugar:0, fat:0, kcal:210, gramsPerServing:500 },
-  { cat:"술·안주", key:"청하", aliases:["청하"], unit:"count", baseQty:1, protein:0, carbs:8, sugar:8, fat:0, kcal:200, gramsPerServing:300 },
-  { cat:"술·안주", key:"사케", aliases:["사케","정종"], unit:"count", baseQty:1, protein:0.5, carbs:9, sugar:3, fat:0, kcal:200, gramsPerServing:180 },
-  { cat:"술·안주", key:"고량주", aliases:["고량주","빼갈"], unit:"count", baseQty:1, protein:0, carbs:0, sugar:0, fat:0, kcal:230, gramsPerServing:100 },
+  { cat:"술·안주", key:"생맥주", aliases:["생맥주","생맥"], unit:"count", baseQty:1, servingName:"1잔", protein:1.6, carbs:13, sugar:0, fat:0, kcal:200, gramsPerServing:500, vol:{ "잔|컵":500 } },
+  { cat:"술·안주", key:"청하", aliases:["청하"], unit:"count", baseQty:1, servingName:"1병", protein:0, carbs:8, sugar:8, fat:0, kcal:245, gramsPerServing:300, vol:{ "병":300, "잔":50 } },
+  { cat:"술·안주", key:"사케", aliases:["사케","정종"], unit:"count", baseQty:1, servingName:"1도쿠리", protein:0.5, carbs:9, sugar:3, fat:0, kcal:200, gramsPerServing:180, vol:{ "병":720, "잔":50, "도쿠리|도꾸리":180 } },
+  { cat:"술·안주", key:"고량주", aliases:["고량주","빼갈"], unit:"count", baseQty:1, servingName:"작은 병", protein:0, carbs:0, sugar:0, fat:0, kcal:230, gramsPerServing:100, vol:{ "잔":30 } },
   { cat:"술·안주", key:"칵테일", aliases:["칵테일","모히토"], unit:"count", baseQty:1, protein:0, carbs:20, sugar:18, fat:0, kcal:200, gramsPerServing:250 },
-  { cat:"술·안주", key:"과일소주", aliases:["과일소주","순하리"], unit:"count", baseQty:1, protein:0, carbs:30, sugar:28, fat:0, kcal:370, gramsPerServing:360 },
-  { cat:"술·안주", key:"논알콜맥주", aliases:["논알콜맥주","무알콜맥주"], unit:"count", baseQty:1, protein:0.8, carbs:12, sugar:6, fat:0, kcal:60, gramsPerServing:350 },
+  { cat:"술·안주", key:"과일소주", aliases:["과일소주","순하리"], unit:"count", baseQty:1, servingName:"1병", protein:0, carbs:30, sugar:28, fat:0, kcal:370, gramsPerServing:360, vol:SOJU },
+  { cat:"술·안주", key:"논알콜맥주", aliases:["논알콜맥주","무알콜맥주","논알콜 맥주","무알콜 맥주","논알코올맥주","하이트제로"], unit:"count", baseQty:1, servingName:"1캔", protein:0.8, carbs:12, sugar:6, fat:0, kcal:60, gramsPerServing:350, vol:{ "캔|병":350 } },
   { cat:"술·안주", key:"쥐포", aliases:["쥐포"], unit:"count", baseQty:1, protein:15, carbs:12, sugar:6, fat:1.5, kcal:125, gramsPerServing:35 },
   { cat:"술·안주", key:"먹태땅콩", aliases:["먹태땅콩","땅콩"], unit:"count", baseQty:1, protein:8, carbs:6, sugar:2, fat:14, kcal:175, gramsPerServing:30 },
   { cat:"술·안주", key:"소시지야채", aliases:["소시지야채","소세지구이"], unit:"count", baseQty:1, protein:12, carbs:10, sugar:5, fat:20, kcal:270, gramsPerServing:150 },
@@ -1038,7 +1076,7 @@ export const FOOD_DB = [
   { cat:"간식", key:"칸쵸", aliases:["칸쵸"], unit:"count", baseQty:1, gramsPerServing:49, servingName:"1봉", protein:3, carbs:34, sugar:16, fat:9.5, kcal:234 },
   { cat:"간식", key:"크래커", aliases:["크래커","크레커","비스킷","비스켓"], unit:"count", baseQty:1, gramsPerServing:30, servingName:"7장쯤", protein:2.5, carbs:20, sugar:2, fat:6.5, kcal:150 },
   { cat:"간식", key:"에이스", aliases:["에이스","에이스크래커","에이스크레커","에이스 크래커"], brand:"해태", unit:"count", baseQty:1, gramsPerServing:30, servingName:"6조각", protein:2, carbs:18, sugar:3, fat:9, kcal:160 },
-  { cat:"간식", key:"맛동산", aliases:["맛동산","해태 맛동산"], brand:"해태", unit:"count", baseQty:1, gramsPerServing:90, servingName:"1봉(90g)", protein:9, carbs:57, sugar:21, fat:21, kcal:450 },
+  { cat:"간식", key:"맛동산", aliases:["맛동산","해태 맛동산"], brand:"해태", unit:"count", baseQty:1, gramsPerServing:90, servingName:"1봉", protein:9, carbs:57, sugar:21, fat:21, kcal:450 },
   { cat:"간식", key:"참크래커", aliases:["참크래커","참크레커","참 크래커","참 크레커"], brand:"크라운", unit:"count", baseQty:1, gramsPerServing:18.7, servingName:"1봉", protein:1.7, carbs:13.3, sugar:0.5, fat:2.7, kcal:84 },
   { cat:"간식", key:"리츠 크래커", aliases:["리츠","리츠크래커","리츠 크래커","리츠크레커"], brand:"동서", unit:"count", baseQty:1, gramsPerServing:40, servingName:"1봉", protein:2, carbs:23, sugar:3, fat:12, kcal:210 },
   { cat:"간식", key:"제크", aliases:["제크","제크크래커","제크 크래커"], brand:"롯데", unit:"count", baseQty:1, gramsPerServing:50, servingName:"1봉", protein:3, carbs:33, sugar:4, fat:12, kcal:255 },
@@ -1062,9 +1100,9 @@ export const FOOD_DB = [
   { cat:"기본재료", key:"조개(바지락 살)", aliases:["조개","바지락","조갯살"], unit:"gram", baseQty:100, protein:11, carbs:4, sugar:0, fat:1, kcal:70 },
   { cat:"기본재료", key:"홍합(살)", aliases:["홍합"], unit:"gram", baseQty:100, protein:12, carbs:4, sugar:0, fat:2.2, kcal:85 },
   // 게 — 전부 껍데기 뺀 먹는 살 기준. 1마리 살 무게는 어림값
-  { cat:"기본재료", key:"꽃게찜", aliases:["꽃게찜","꽃게","찐꽃게","삶은꽃게","게찜","찐게","게"], not:/꽃게랑/, unit:"count", baseQty:1, gramsPerServing:90, servingName:"1마리(살 90g)", protein:16, carbs:0, sugar:0, fat:1, kcal:78 },
-  { cat:"기본재료", key:"대게찜", aliases:["대게찜","대게","찐대게","영덕대게"], not:/딱지/, unit:"count", baseQty:1, gramsPerServing:250, servingName:"1마리(살 250g)", protein:45, carbs:0, sugar:0, fat:2.5, kcal:215 },
-  { cat:"기본재료", key:"홍게찜", aliases:["홍게찜","홍게","찐홍게"], unit:"count", baseQty:1, gramsPerServing:110, servingName:"1마리(살 110g)", protein:19, carbs:0, sugar:0, fat:1, kcal:90 },
+  { cat:"기본재료", key:"꽃게찜", aliases:["꽃게찜","꽃게","찐꽃게","삶은꽃게","게찜","찐게","게"], not:/꽃게랑/, unit:"count", baseQty:1, gramsPerServing:90, servingName:"1마리 살", protein:16, carbs:0, sugar:0, fat:1, kcal:78 },
+  { cat:"기본재료", key:"대게찜", aliases:["대게찜","대게","찐대게","영덕대게"], not:/딱지/, unit:"count", baseQty:1, gramsPerServing:250, servingName:"1마리 살", protein:45, carbs:0, sugar:0, fat:2.5, kcal:215 },
+  { cat:"기본재료", key:"홍게찜", aliases:["홍게찜","홍게","찐홍게"], unit:"count", baseQty:1, gramsPerServing:110, servingName:"1마리 살", protein:19, carbs:0, sugar:0, fat:1, kcal:90 },
   { cat:"기본재료", key:"킹크랩", aliases:["킹크랩","킹크랩찜","킹크랩살"], unit:"gram", baseQty:100, protein:19, carbs:0, sugar:0, fat:1.5, kcal:97 },
   { cat:"기본재료", key:"게살", aliases:["게살","꽃게살","대게살","홍게살"], not:/게살(죽|스프|수프|샐러드|샌드)/, unit:"gram", baseQty:100, protein:18, carbs:0, sugar:0, fat:1.1, kcal:87 },
   { cat:"기본재료", key:"게맛살", aliases:["게맛살","크래미"], unit:"gram", baseQty:100, protein:8, carbs:14, sugar:5, fat:0.5, kcal:95 },
@@ -1079,7 +1117,7 @@ export const FOOD_DB = [
   { cat:"반찬·야채", key:"시래기나물", aliases:["시래기","시래기나물"], unit:"count", baseQty:1, gramsPerServing:80, protein:2, carbs:6, sugar:1, fat:3, kcal:60 },
   { cat:"반찬·야채", key:"피클", aliases:["피클","오이피클"], unit:"count", baseQty:1, gramsPerServing:30, protein:0.1, carbs:6, sugar:5, fat:0, kcal:25 },
   { cat:"반찬·야채", key:"갓김치", aliases:["갓김치"], unit:"count", baseQty:1, gramsPerServing:60, protein:1.5, carbs:5, sugar:2, fat:0.4, kcal:30 },
-  { cat:"술·안주", key:"소맥", aliases:["소맥"], unit:"count", baseQty:1, gramsPerServing:200, servingName:"1잔", protein:0.5, carbs:5, sugar:0, fat:0, kcal:130 },
+  { cat:"술·안주", key:"소맥", aliases:["소맥"], unit:"count", baseQty:1, gramsPerServing:200, servingName:"1잔", protein:0.5, carbs:4.5, sugar:0, fat:0, kcal:106, vol:{ "잔|컵":200 } },
   { cat:"술·안주", key:"똥집튀김", aliases:["똥집튀김","닭똥집튀김"], unit:"count", baseQty:1, gramsPerServing:300, protein:50, carbs:30, sugar:2, fat:36, kcal:650 },
   { cat:"술·안주", key:"황도(통조림)", aliases:["황도","복숭아통조림"], unit:"count", baseQty:1, gramsPerServing:150, protein:0.6, carbs:30, sugar:27, fat:0.1, kcal:120 },
 ];
@@ -1305,7 +1343,25 @@ const PIECE_G = {
   "맛동산": { "개|조각|알": 4.5 }, "대게찜": { "개|쪽|조각": 15, only: /다리/ },
   "제크": { "장|개|조각": 3.3 }, "야채크래커": { "장|개|조각": 4 },
 };
+// 술: "소주 2병", "맥주 500 3캔", "생맥 1000cc", "막걸리 반병" — 전체 ml로 바꿔 1회분으로 나눈다
+function volFactor(segment, entry) {
+  const seg = segment.replace(/0\.0+|(?:일품진로|화요)\s*(?:25|17|41)(?!\d)|\d+\s*도(?![가-힣])/g, " ");
+  const per = entry.gramsPerServing;
+  if (/\d\s*(?:k?g|그램)/i.test(seg)) return null;
+  const lm = seg.match(/(\d+(?:\.\d+)?)\s*(?:리터|L(?![a-z]))/i);
+  const mm = !lm && seg.match(/(?<![\d.])(\d{2,4})\s*(?:ml|cc|씨씨|밀리)|(?<![\d.])(\d{3,4})(?![\d.])/i);
+  const ml = lm ? parseFloat(lm[1]) * 1000 : mm ? Number(mm[1] || mm[2]) : null;
+  const rest = lm ? seg.replace(lm[0], " ") : mm ? seg.replace(mm[0], " ") : seg;
+  for (const [u, v] of Object.entries(entry.vol)) {
+    const n = new RegExp(`(?:${u})`).test(rest) ? extractQty(rest, u) : null;
+    if (n > 0) return n * (ml || v) / per;
+  }
+  if (!ml) return null;
+  const n = extractQty(rest, COUNT_UNITS);
+  return (n > 0 ? n : 1) * ml / per;
+}
 function pieceFactor(segment, entry) {
+  if (entry.vol && !entry.custom) return volFactor(segment, entry);
   const P = !entry.custom && PIECE_G[entry.key];
   if (!P || (P.only && !P.only.test(segment)) || /\d\s*(?:k?g|그램)/i.test(segment)) return null;
   for (const [u, g] of Object.entries(P)) {
@@ -1396,6 +1452,8 @@ export function lookupLocalFoods(text, customEntries = []) {
     }
     // "빅맥 감자 L" — 감자 사이즈는 떼어 둔다 (감자가 음식으로 잡히지 않게)
     segM = segM.replace(/(?:케이준\s*)?감자\s*(?:S|M|L|라지|중)(?![a-z])/gi, (m) => { held += " " + m; return " "; });
+    // "하이볼 2캔"은 잔이 아니라 캔 제품
+    segM = segM.replace(/(?<!캔\s*)하이볼(?=\s*(?:\d+|한|두|세|네)?\s*캔)/, "캔하이볼");
     segM = segM.replace(/\s+/g, " ").trim();
     // 기름을 뺐다고 했으면 양념 메뉴(예: 양념 돼지갈비)보다 생고기 부위를 먼저 찾는다
     // 단, 더 정확히 맞는 일반 항목(예: 돼지안심)이 있으면 그쪽을 따른다.
