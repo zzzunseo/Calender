@@ -543,6 +543,7 @@ export const FOOD_DB = [
   { cat:"빵류", key:"프레첼", aliases:["프레첼","프레첼번","프레첼빵"], unit:"count", baseQty:1, protein:8, carbs:50, sugar:4, fat:4, kcal:270, gramsPerServing:90 },
   { cat:"빵류", key:"맘모스빵", aliases:["맘모스빵"], unit:"count", baseQty:1, protein:8, carbs:62, sugar:22, fat:18, kcal:440, gramsPerServing:130 },
   { cat:"빵류", key:"고로케", aliases:["고로케","야채고로케"], unit:"count", baseQty:1, protein:6, carbs:32, sugar:4, fat:14, kcal:270, gramsPerServing:90 },
+  { cat:"빵류", key:"미니 카스테라(낱개)", aliases:["미니 카스테라","미니카스테라","낱개 카스테라","카스테라 낱개","개별포장 카스테라"], unit:"count", baseQty:1, gramsPerServing:35, servingName:"1봉", protein:2.4, carbs:20.8, sugar:8.7, fat:1.3, kcal:107 },
   { cat:"빵류", key:"카스테라", aliases:["카스테라","카스테라빵"], unit:"count", baseQty:1, protein:6, carbs:40, sugar:22, fat:8, kcal:250, gramsPerServing:80 },
   { cat:"빵류", key:"밤식빵", aliases:["밤식빵"], unit:"count", baseQty:1, protein:6, carbs:45, sugar:15, fat:8, kcal:280, gramsPerServing:100 },
   { cat:"빵류", key:"옥수수빵", aliases:["옥수수빵"], unit:"count", baseQty:1, protein:6, carbs:42, sugar:12, fat:9, kcal:270, gramsPerServing:100 },
@@ -1040,7 +1041,9 @@ export const FOOD_DB = [
   { cat:"간식", key:"몽쉘", aliases:["몽쉘"], unit:"count", baseQty:1, gramsPerServing:34, servingName:"1개", protein:1.5, carbs:22, sugar:14, fat:8.5, kcal:170 },
   // ---- 소포장 과자·간식 (1봉/1개 기준, 제품 표시값·FatSecret 등록값. 당류 일부는 표시값이 없어 추정) ----
   { cat:"간식", key:"마가렛트", aliases:["마가렛트","롯데 마가렛트","마가렛"], unit:"count", baseQty:1, gramsPerServing:22, servingName:"1봉", protein:1.5, carbs:13, sugar:7, fat:6, kcal:112 },
-  { cat:"간식", key:"카스타드", aliases:["카스타드","롯데 카스타드","오리온 카스타드"], unit:"count", baseQty:1, gramsPerServing:23, servingName:"1봉", protein:1, carbs:12, sugar:8, fat:5, kcal:105 },
+  { cat:"간식", key:"카스타드", aliases:["카스타드","롯데 카스타드","오리온 카스타드","커스타드","커스터드","카스터드","커스더드","카스더드"], not:/[카커]스[타터더]드\s*(?:크림|푸딩|소스)/, unit:"count", baseQty:1, gramsPerServing:23, servingName:"1봉", protein:1, carbs:12, sugar:8, fat:6, kcal:105 },
+  { cat:"간식", key:"화이트하임", aliases:["화이트하임","화이트하인","크라운 화이트하임"], brand:"크라운", unit:"count", baseQty:1, gramsPerServing:16, servingName:"1봉", protein:1.1, carbs:9.1, sugar:6.7, fat:5.3, kcal:88 },
+  { cat:"간식", key:"초코하임", aliases:["초코하임","쵸코하임","초코하인","크라운 초코하임"], brand:"크라운", unit:"count", baseQty:1, gramsPerServing:16, servingName:"1봉", protein:1.4, carbs:9.3, sugar:6.1, fat:4.8, kcal:86 },
   { cat:"간식", key:"오예스", aliases:["오예스","해태 오예스"], unit:"count", baseQty:1, gramsPerServing:30, servingName:"1개", protein:2, carbs:16, sugar:10, fat:8.5, kcal:150 },
   { cat:"간식", key:"빅파이", aliases:["빅파이","크라운 빅파이"], unit:"count", baseQty:1, gramsPerServing:40, servingName:"1개", protein:2, carbs:24, sugar:12, fat:7, kcal:166 },
   { cat:"간식", key:"후레쉬베리", aliases:["후레쉬베리","오리온 후레쉬베리"], unit:"count", baseQty:1, gramsPerServing:28, servingName:"1봉", protein:1.5, carbs:17, sugar:9, fat:5.5, kcal:122 },
@@ -1328,6 +1331,7 @@ const PIECE_G = {
   "배": { "개": 600 }, "망고": { "개": 330 }, "자몽": { "개": 246 }, "석류": { "개": 300 },
   "파인애플": { "조각": 18.75 }, "멜론": { "조각": 100 }, "유부초밥": { "개|알": 200 / 6 }, "맘스터치 할라피뇨너겟": { "조각|개": 65 / 4 },
   "크래커": { "장|개|조각": 4.3 }, "에이스": { "장|개|조각": 5 }, "참크래커": { "장|개|조각": 4 }, "리츠 크래커": { "장|개|조각": 3.3 },
+  "카스테라": { "봉|봉지": 35 },
   "맛동산": { "개|조각|알": 4.5 }, "대게찜": { "개|쪽|조각": 15, only: /다리/ },
   "제크": { "장|개|조각": 3.3 }, "야채크래커": { "장|개|조각": 4 },
 };
