@@ -30,7 +30,7 @@ const FRIES = { S:M(80, 3, 29, 0.2, 11.5, 231), M:M(115, 4, 42, 0.3, 16.5, 332),
 const CAJUN = { R:M(150, 7, 62.3, 1, 24, 493), M:M(180, 8, 74.4, 6, 25.6, 560) };
 
 // ---- 어떤 음식에 어떤 옵션을 붙일지
-const RICE_DISH_RE = /덮밥|비빔밥|볶음밥|카레라이스|오므라이스|쌈밥|정식|컵밥|중화비빔밥|규동|가츠동|텐동|포케|도시락/;
+const RICE_DISH_RE = /덮밥|비빔밥|볶음밥|잡채밥|카레라이스|오므라이스|쌈밥|정식|컵밥|중화비빔밥|규동|가츠동|텐동|포케|도시락/;
 const GUKBAP_KEYS = new Set(["국밥", "돼지국밥", "순댓국", "콩나물국밥", "설렁탕", "곰탕", "닭곰탕"]);
 const SOUP_NO_RICE = new Set(["뼈해장국", "감자탕", "갈비탕", "김치찌개", "참치김치찌개", "된장찌개", "순두부찌개",
   "고추장찌개", "부대찌개", "미역국", "북엇국", "콩나물국", "김치콩나물국", "된장국", "육개장", "추어탕",
@@ -103,6 +103,9 @@ export function modGroups(e) {
   // 과일 크기
   if (WHOLE_FRUIT.has(key)) groups.push({ id:"size", label:"크기", type:"single", def:"M",
     opts:[opt("S","작은 것",{ mult:0.75 }), opt("M","보통"), opt("L","큰 것",{ mult:1.3 })] });
+  // 잡채: 반찬으로 몇 젓가락인지, 한 접시를 먹었는지에 따라 차이가 크다
+  if (key === "잡채") groups.push({ id:"dish", label:"양", type:"single", def:"M",
+    opts:[opt("S","2젓가락 50g",{ mult:0.417 }), opt("M","반찬 120g"), opt("L","1인분 200g",{ mult:1.667 }), opt("XL","많이 300g",{ mult:2.5 })] });
   // 먹은 양 (모든 음식)
   groups.push({ id:"ate", label:"먹은 양", type:"single", def:"1",
     opts:[opt("1","다 먹음"), opt("0.75","¾",{ mult:0.75 }), opt("0.5","½",{ mult:0.5 }), opt("0.25","¼",{ mult:0.25 })] });
