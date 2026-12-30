@@ -35,11 +35,13 @@ self.addEventListener("fetch", (e) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;   // 외부 요청(API 등)은 건드리지 않음
+  if (url.searchParams.has("check")) return;         // 새 버전 확인은 항상 서버에 직접 묻는다
 
   // 화면 이동(HTML): 새 배포를 반영하려면 네트워크 우선, 실패하면 캐시로
+  // no-cache: 깃허브가 10분 동안 옛 HTML을 쓰게 하는 걸 건너뛰고 매번 최신인지 확인한다
   if (req.mode === "navigate") {
     e.respondWith(
-      fetch(req)
+      fetch(req.url, { cache: "no-cache" })
         .then((res) => {
           if (res.ok) { const copy = res.clone(); caches.open(SHELL).then((c) => c.put(BASE, copy)); }
           return res;

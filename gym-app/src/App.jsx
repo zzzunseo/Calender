@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from "react";
 import { C, tint, todayKey, uid, extraWater, num, emptyDay, normalize, migrateCreatine, computeTDEE, busyStatus, proteinRangeKg, UndoToast, QuickAdd, SaveBadge, TabBar } from "./shared.jsx";
+import { UpdateBanner } from "./update.jsx";
 import { loadCloudCfg, saveCloudCfg, clearCloudCfg, connect as cloudConnect, push as cloudPush, pull as cloudPull, summarizeData, fmtAgo } from "./cloud.js";
 
 // 탭 화면은 실제로 들어갈 때만 불러온다(코드 분할).
@@ -92,6 +93,13 @@ export default function App() {
         retryDelay.current = Math.min(30000, retryDelay.current * 1.7);
       });
     saveQueue.current = saveQueue.current.then(attempt);
+  };
+  // 새 버전을 적용하려고 새로고침하기 직전: 저장이 끝난 걸 확인하고, 실패했으면 false로 새로고침을 막는다
+  const saveNow = async () => {
+    if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    flushWrite();
+    await saveQueue.current;
+    return !pendingPayload.current && !lastPayload.current;
   };
 
   // 저장을 짧게 묶어서(디바운스) 실행: 키 입력마다 매번 통째 저장이 나가는 걸 막아
@@ -335,6 +343,7 @@ export default function App() {
   return (
     <div style={{ background:C.bg, color:C.text, minHeight:"100vh", maxWidth:460, margin:"0 auto",
       paddingBottom:84, paddingTop:"env(safe-area-inset-top)" }}>
+      <UpdateBanner beforeReload={saveNow} />
       <div key={tab} className="tab-content">
         {/* 탭 코드를 불러오는 동안 자리표시를 보여준다 */}
         <Suspense fallback={<TabFallback />}>
