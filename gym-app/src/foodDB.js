@@ -953,6 +953,31 @@ export const FOOD_DB = [
   { cat:"소스·양념", key:"저칼로리 돈까스소스", aliases:["저칼로리 돈까스소스"], unit:"count", baseQty:1, protein:0.3, carbs:2, sugar:0, fat:0, kcal:10 },
   { cat:"소스·양념", key:"저칼로리 데리야끼", aliases:["저칼로리 데리야끼","제로데리야끼"], unit:"count", baseQty:1, protein:0.5, carbs:2, sugar:0, fat:0, kcal:10 },
   { cat:"소스·양념", key:"제로 스위트칠리", aliases:["제로 스위트칠리","저칼로리 스위트칠리"], unit:"count", baseQty:1, protein:0.1, carbs:2, sugar:0, fat:0, kcal:8 },
+  // 소스 추가분 (1큰술 15g). 탕수육 소스는 시판·식약처 자료 100g 130~175kcal의 중간
+  { cat:"소스·양념", key:"탕수육 소스", aliases:["탕수육 소스","탕수육소스","탕수소스","꿔바로우 소스"], not:/소스(?:적게|조금|없이|빼|안|듬뿍|많이|보통|x)/i, unit:"count", baseQty:1, gramsPerServing:15, protein:0.1, carbs:5.9, sugar:5, fat:0, kcal:24 },
+  { cat:"소스·양념", key:"저당 탕수육 소스", aliases:["저당 탕수육 소스","제로 탕수육 소스","저칼로리 탕수육 소스"], unit:"count", baseQty:1, gramsPerServing:15, protein:0.1, carbs:3.5, sugar:1, fat:0, kcal:15 },
+  { cat:"소스·양념", key:"간장치킨소스", aliases:["간장치킨소스","간장치킨 소스","간장마늘소스","간장마늘 소스"], unit:"count", baseQty:1, gramsPerServing:15, protein:0.5, carbs:8, sugar:6.5, fat:0, kcal:34 },
+  { cat:"소스·양념", key:"깐풍소스", aliases:["깐풍소스","깐풍기 소스"], unit:"count", baseQty:1, gramsPerServing:15, protein:0.3, carbs:5, sugar:4, fat:0.8, kcal:28 },
+  { cat:"소스·양념", key:"유린기 소스", aliases:["유린기 소스","유린기소스"], unit:"count", baseQty:1, gramsPerServing:15, protein:0.4, carbs:4, sugar:3.5, fat:0.3, kcal:20 },
+  { cat:"소스·양념", key:"떡볶이소스", aliases:["떡볶이소스","떡볶이 소스","떡볶이양념"], unit:"count", baseQty:1, gramsPerServing:15, protein:0.5, carbs:7, sugar:5, fat:0.2, kcal:32 },
+  { cat:"소스·양념", key:"불닭소스", aliases:["불닭소스","불닭 소스","까르보불닭소스"], unit:"count", baseQty:1, gramsPerServing:15, protein:0.4, carbs:3.8, sugar:2, fat:0.6, kcal:22 },
+  { cat:"소스·양념", key:"마라소스", aliases:["마라소스","마라 소스","훠궈소스"], unit:"count", baseQty:1, gramsPerServing:15, protein:0.6, carbs:2, sugar:0.5, fat:4, kcal:46 },
+  { cat:"소스·양념", key:"스리라차마요", aliases:["스리라차마요","스리라차 마요","불닭마요"], unit:"count", baseQty:1, gramsPerServing:15, protein:0.3, carbs:3, sugar:2, fat:4.5, kcal:55 },
+  { cat:"소스·양념", key:"갈릭디핑소스", aliases:["갈릭디핑소스","갈릭디핑","갈릭소스","갈릭마요","마늘소스","마늘마요"], unit:"count", baseQty:1, gramsPerServing:15, protein:0.2, carbs:2, sugar:1.5, fat:7, kcal:72 },
+  { cat:"소스·양념", key:"치즈소스", aliases:["치즈소스","치즈디핑소스","나초치즈소스","치즈딥"], unit:"count", baseQty:1, gramsPerServing:15, protein:0.5, carbs:1.5, sugar:0.7, fat:2.4, kcal:30 },
+  { cat:"소스·양념", key:"사우전아일랜드드레싱", aliases:["사우전아일랜드드레싱","사우전아일랜드","싸우전아일랜드"], unit:"count", baseQty:1, gramsPerServing:15, protein:0.2, carbs:2.5, sugar:2.3, fat:5.8, kcal:63 },
+  { cat:"소스·양념", key:"참깨드레싱", aliases:["참깨드레싱","참깨소스","흑임자드레싱","흑임자소스"], unit:"count", baseQty:1, gramsPerServing:15, protein:0.5, carbs:3.2, sugar:2.5, fat:5, kcal:60 },
+  { cat:"소스·양념", key:"발사믹글레이즈", aliases:["발사믹글레이즈","발사믹 글레이즈","발사믹소스"], unit:"count", baseQty:1, gramsPerServing:15, protein:0.1, carbs:7.5, sugar:6, fat:0, kcal:31 },
+  { cat:"소스·양념", key:"땅콩소스", aliases:["땅콩소스","월남쌈소스","월남쌈 땅콩소스"], unit:"count", baseQty:1, gramsPerServing:15, protein:1, carbs:4.5, sugar:3.5, fat:2.7, kcal:46 },
+  { cat:"소스·양념", key:"피쉬소스", aliases:["피쉬소스","느억맘","느억맘소스"], unit:"count", baseQty:1, gramsPerServing:15, protein:0.3, carbs:2.5, sugar:2.3, fat:0, kcal:11 },
+  { cat:"소스·양념", key:"쯔유", aliases:["쯔유","메밀소스","우동간장"], unit:"count", baseQty:1, gramsPerServing:15, protein:0.4, carbs:2.2, sugar:1.8, fat:0, kcal:10 },
+  { cat:"소스·양념", key:"폰즈소스", aliases:["폰즈소스","폰즈","유자폰즈"], unit:"count", baseQty:1, gramsPerServing:15, protein:0.4, carbs:1.8, sugar:1.3, fat:0, kcal:9 },
+  { cat:"소스·양념", key:"양념간장", aliases:["양념간장","양념장","만두간장","초간장"], unit:"count", baseQty:1, gramsPerServing:15, protein:0.8, carbs:2, sugar:1, fat:0.4, kcal:15 },
+  { cat:"소스·양념", key:"크림파스타소스", aliases:["크림파스타소스","크림소스","로제소스","알프레도소스"], unit:"count", baseQty:1, gramsPerServing:15, protein:0.4, carbs:1.2, sugar:0.6, fat:2.2, kcal:26 },
+  { cat:"소스·양념", key:"올리고당", aliases:["올리고당","물엿","요리당"], unit:"count", baseQty:1, gramsPerServing:15, protein:0, carbs:11.5, sugar:6.5, fat:0, kcal:45 },
+  { cat:"소스·양념", key:"알룰로스", aliases:["알룰로스","알룰로오스"], unit:"count", baseQty:1, gramsPerServing:15, protein:0, carbs:0, sugar:0, fat:0, kcal:1 },
+  { cat:"소스·양념", key:"메이플시럽", aliases:["메이플시럽","핫케이크시럽","핫케익시럽","시럽"], not:/시럽(?:추가|빼|없이|x)|(?:바닐라|헤이즐넛|카라멜)시럽/i, unit:"count", baseQty:1, gramsPerServing:15, protein:0, carbs:10.5, sugar:9.5, fat:0, kcal:42 },
+  { cat:"소스·양념", key:"딸기잼", aliases:["딸기잼","포도잼","블루베리잼","사과잼"], unit:"count", baseQty:1, gramsPerServing:15, protein:0, carbs:9.5, sugar:8, fat:0, kcal:39 },
   { cat:"소스·양념", key:"데리야끼소스", aliases:["데리야끼소스","데리야끼"], unit:"count", baseQty:1, protein:0.6, carbs:6, sugar:5, fat:0, kcal:28 },
 
   // ===== 2026-12 추가 (자주 먹는데 없던 음식 113종) =====
@@ -1335,7 +1360,7 @@ const PIECE_G = {
   "배": { "개": 600 }, "망고": { "개": 330 }, "자몽": { "개": 246 }, "석류": { "개": 300 },
   "파인애플": { "조각": 18.75 }, "멜론": { "조각": 100 }, "유부초밥": { "개|알": 200 / 6 }, "맘스터치 할라피뇨너겟": { "조각|개": 65 / 4 },
   "크래커": { "장|개|조각": 4.3 }, "에이스": { "장|개|조각": 5 }, "참크래커": { "장|개|조각": 4 }, "리츠 크래커": { "장|개|조각": 3.3 },
-  "카스테라": { "봉|봉지": 35 }, "양념소갈비": { "대": 60, "점|조각": 20 }, "간장마늘소갈비": { "대": 60, "점|조각": 20 }, "잡채": { "젓가락|젓갈": 25, "인분|그릇": 200 },
+  "카스테라": { "봉|봉지": 35 }, "갈릭디핑소스": { "개|컵|통": 25 }, "치즈소스": { "개|컵|통": 25 }, "탕수육 소스": { "국자": 60, "종지|그릇": 80 }, "양념소갈비": { "대": 60, "점|조각": 20 }, "간장마늘소갈비": { "대": 60, "점|조각": 20 }, "잡채": { "젓가락|젓갈": 25, "인분|그릇": 200 },
   "맛동산": { "개|조각|알": 4.5 }, "대게찜": { "개|쪽|조각": 15, only: /다리/ },
   "제크": { "장|개|조각": 3.3 }, "야채크래커": { "장|개|조각": 4 },
 };
@@ -1436,7 +1461,9 @@ export function lookupLocalFoods(text, customEntries = []) {
   const segments = text.split(/[,\n·、]/).map((s) => s.trim()).filter(Boolean);
   const matched = [];
   const unmatched = [];
-  for (const seg of segments) {
+  for (const seg0 of segments) {
+    // "소스 적게"의 '적게'가 면 양으로 읽히지 않게
+    const seg = seg0.replace(/소스\s*적게/g, "소스 조금");
     // "목살 기름제거 200g" — 기름 뺀 표현은 떼고 찾은 뒤, 기름 뺀 값으로 바꾼다
     const drained = DRAIN_RE.test(seg);
     // "짜장면 곱빼기" — 양 표현은 떼고 찾은 뒤 중국집 면이면 양을 반영한다

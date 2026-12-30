@@ -9,6 +9,7 @@ const NUT = ["protein", "carbs", "sugar", "fat", "kcal"];
 
 // ---- 공통 재료 1단위
 const RICE = M(210, 5, 66, 0, 0.5, 300);          // 공깃밥 1공기
+const TANG_SAUCE = M(80, 0.3, 31, 23, 0, 126);   // 탕수육 1인분에 든 소스 약 80g
 const T = {
   egg:      { label:"계란",     m:M(50, 6.3, 0.6, 0.2, 5.3, 78) },
   cheese:   { label:"치즈",     m:M(20, 3.5, 1, 0.5, 4.5, 60) },
@@ -106,6 +107,9 @@ export function modGroups(e) {
   // 잡채: 반찬으로 몇 젓가락인지, 한 접시를 먹었는지에 따라 차이가 크다
   if (key === "잡채") groups.push({ id:"dish", label:"양", type:"single", def:"M",
     opts:[opt("S","2젓가락 50g",{ mult:0.417 }), opt("M","반찬 120g"), opt("L","1인분 200g",{ mult:1.667 }), opt("XL","많이 300g",{ mult:2.5 })] });
+  // 탕수육: 기본값에는 소스 약 80g이 들어 있다. 덜 찍으면 그만큼 뺀다
+  if (key === "탕수육" || key === "꿔바로우") groups.push({ id:"sauce", label:"소스", type:"single", def:"1",
+    opts:[opt("0","소스 없이",{ add:{ m:TANG_SAUCE, n:-0.95 } }), opt("0.5","찍먹(적게)",{ add:{ m:TANG_SAUCE, n:-0.5 } }), opt("1","부먹(보통)"), opt("1.5","소스 듬뿍",{ add:{ m:TANG_SAUCE, n:0.5 } })] });
   // 먹은 양 (모든 음식)
   groups.push({ id:"ate", label:"먹은 양", type:"single", def:"1",
     opts:[opt("1","다 먹음"), opt("0.75","¾",{ mult:0.75 }), opt("0.5","½",{ mult:0.5 }), opt("0.25","¼",{ mult:0.25 })] });
@@ -213,6 +217,12 @@ export function parseMods(seg, e0) {
     else if (/세트/.test(rest)) k = mam ? "R" : "M";
     else if (/단품/.test(rest)) k = "none";
     if (k) { sel.set = k; cut(/라지\s*세트|감자\s*(?:L|S|라지|중)|케이준\s*중|세트|단품/gi); }
+  }
+  // 탕수육 소스: "찍먹", "소스 없이", "소스 많이"
+  if (has("sauce")) {
+    const SAUCE = [["0", /소스\s*(?:없이|빼고?|안\s*먹음|안\s*찍음|x)/i], ["0.5", /찍먹|소스\s*(?:적게|조금|반)/], ["1.5", /소스\s*(?:듬뿍|많이)/], ["1", /부먹|소스\s*보통/]];
+    const hit = SAUCE.find(([, re]) => re.test(rest));
+    if (hit) { sel.sauce = hit[0]; cut(hit[1]); }
   }
   // 술: "소주 1병", "반병", "맥주 500cc", "생맥 1000"
   const drink = has("drink");
