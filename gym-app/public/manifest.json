@@ -4,7 +4,7 @@
   "start_url": "/Calender/",
   "scope": "/Calender/",
   "display": "standalone",
-  "background_color": "#141519",
-  "theme_color": "#141519",
+  "background_color": "#2A2C32",
+  "theme_color": "#2A2C32",
   "orientation": "portrait"
 }
