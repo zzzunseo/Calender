@@ -56,7 +56,7 @@ self.addEventListener("fetch", (e) => {
   // 앱 설치 정보·아이콘: 이름에 해시가 없어 내용이 바뀔 수 있으니 네트워크 우선
   if (/\/(manifest\.json|icon[\w-]*\.(png|svg)|apple-touch-icon\.png)$/.test(url.pathname)) {
     e.respondWith(
-      fetch(req)
+      fetch(req.url, { cache: "no-cache" })
         .then((res) => {
           if (res.ok) { const copy = res.clone(); caches.open(SHELL).then((c) => c.put(req, copy)); }
           return res;
