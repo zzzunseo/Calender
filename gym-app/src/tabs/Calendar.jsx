@@ -926,6 +926,7 @@ function PlanCalendar({ data, mutate }) {
   const [openKey, setOpenKey] = useState(null);   // 계획 편집 시트를 연 날짜
   const [shareTarget, setShareTarget] = useState(null); // {dateKey, plans[]}
   const [quickOpen, setQuickOpen] = useState(false);   // 빠른 추가 시트
+  const [moreUpcoming, setMoreUpcoming] = useState(false); // 다가오는 계획 전부 펼치기
   const plans = data.plans || {};
 
   const firstDow = new Date(view.y,view.m,1).getDay();
@@ -950,9 +951,18 @@ function PlanCalendar({ data, mutate }) {
   const monthPlanCount = monthKeys.reduce((s,kk)=>s+(plans[kk]||[]).length,0);
   const todayK = todayKey();
   const dues = activeDues(data, todayK);
-  const upcoming = Object.keys(plans).filter(kk=>kk>=todayK).sort()
-    .flatMap(kk=> dayPlans(kk).filter(p=>p.cat!=="exam" && p.cat!=="due" && !p.done).map(p=>({ dateKey:kk, plan:p }))).slice(0,3);
-  const exams = upcomingExams(data, todayK, 120).slice(0,4);
+  // 다가오는 계획 — 날짜별로 묶는다. 5개 안팎에서 접되 하루 치를 중간에 자르지 않는다
+  const upcomingAll = Object.keys(plans).filter(kk=>kk>=todayK).sort()
+    .flatMap(kk=> dayPlans(kk).filter(p=>p.cat!=="exam" && p.cat!=="due" && !p.done).map(p=>({ dateKey:kk, plan:p })));
+  let upcomingMin = Math.min(5, upcomingAll.length);
+  while (upcomingMin>0 && upcomingMin<upcomingAll.length && upcomingAll[upcomingMin].dateKey===upcomingAll[upcomingMin-1].dateKey) upcomingMin++;
+  const upcomingShown = moreUpcoming ? upcomingAll : upcomingAll.slice(0, upcomingMin);
+  const upcomingDays = [];
+  upcomingShown.forEach(({dateKey,plan})=>{
+    const last = upcomingDays[upcomingDays.length-1];
+    if (last && last.dateKey===dateKey) last.list.push(plan); else upcomingDays.push({ dateKey, list:[plan] });
+  });
+  const exams = upcomingExams(data, todayK, 120);
 
   return (
     <div>
@@ -1003,24 +1013,38 @@ function PlanCalendar({ data, mutate }) {
       )}
 
       {/* 다가오는 계획 */}
-      {upcoming.length>0 && (
+      {upcomingAll.length>0 && (
         <div style={{ padding:"0 18px 12px" }}>
-          <div style={{ fontSize:12, color:C.muted, fontWeight:600, marginBottom:7 }}>다가오는 계획</div>
+          <div style={{ display:"flex", justifyContent:"space-between", fontSize:12, color:C.muted, fontWeight:600, marginBottom:7 }}>
+            <span>다가오는 계획</span><span>{upcomingAll.length}개</span>
+          </div>
           <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
-            {upcoming.map(({dateKey,plan})=>(
-              <div key={plan.id} onClick={()=>setOpenKey(dateKey)}
-                style={{ display:"flex", alignItems:"center", gap:10, background:C.surface, border:"none",
-                  borderRadius:6, padding:"10px 12px", cursor:"pointer" }}>
-                <div style={{ width:3, alignSelf:"stretch", borderRadius:3, background:planCat(plan).color }} />
-                <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:14, fontWeight:700, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}><Ico e={planCat(plan).icon} /> {plan.title}</div>
-                  <div style={{ fontSize:11, color:C.muted, marginTop:2 }}>
-                    {dateKey.slice(5).replace("-",".")} · {planTimeLabel(plan)}
-                    {num(plan.alarm)>=0 && plan.alarm!=null ? ` · ${ALARM_OPTIONS.find(a=>a.v===num(plan.alarm))?.label||""}` : ""}
-                  </div>
-                </div>
-              </div>
-            ))}
+            {upcomingDays.map(({dateKey,list})=>{
+              const dd = Math.round((new Date(dateKey+"T00:00:00") - new Date(todayK+"T00:00:00")) / 86400000);
+              return (
+              <button key={dateKey} onClick={()=>setOpenKey(dateKey)}
+                style={{ display:"flex", alignItems:"flex-start", gap:12, width:"100%", textAlign:"left", background:C.surface, border:"none",
+                  borderRadius:6, padding:"10px 12px", cursor:"pointer", color:C.text }}>
+                <span style={{ width:44, flexShrink:0 }}>
+                  <span style={{ display:"block", fontSize:14, fontWeight:700, color:dd<=1?STUDY_ACCENT:C.text }}>{dd===0?"오늘":dd===1?"내일":`${dd}일 뒤`}</span>
+                  <span style={{ display:"block", fontSize:11, color:C.muted, marginTop:2 }}>{Number(dateKey.slice(5,7))}.{Number(dateKey.slice(8))} {WEEKDAYS[new Date(dateKey+"T00:00:00").getDay()]}</span>
+                </span>
+                <span style={{ flex:1, minWidth:0, display:"flex", flexDirection:"column", gap:8 }}>
+                  {list.map(plan=>(
+                    <span key={plan.id} style={{ display:"flex", alignItems:"center", gap:8, minWidth:0 }}>
+                      <span style={{ width:3, height:16, borderRadius:2, flexShrink:0, background:planCat(plan).color }} />
+                      <span style={{ flex:1, minWidth:0, fontSize:14, fontWeight:600, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{plan.title}</span>
+                      <span style={{ flexShrink:0, fontSize:12, color:C.muted }}>{plan.allDay?"종일":planTimeLabel(plan)}</span>
+                    </span>
+                  ))}
+                </span>
+              </button>);
+            })}
+            {upcomingAll.length>upcomingMin && (
+              <button onClick={()=>setMoreUpcoming(v=>!v)} style={{...ghost, background:C.surface, width:"100%"}}>
+                {moreUpcoming ? "접기" : `${upcomingAll.length-upcomingShown.length}개 더 보기`}
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -1041,24 +1065,26 @@ function PlanCalendar({ data, mutate }) {
           const list = dayPlans(kk);
           return (
             <button key={i} onClick={()=>setOpenKey(kk)} style={{
-              aspectRatio:"1 / 1.15", borderRadius:8, cursor:"pointer",
+              minHeight:60, minWidth:0, borderRadius:8, cursor:"pointer",
               border: isToday(d)?`2px solid ${STUDY_ACCENT}`:`1px solid ${C.line}`,
               background: list.length?tint(STUDY_ACCENT,0.13):C.surface,
               display:"flex", flexDirection:"column", alignItems:"flex-start", justifyContent:"flex-start",
-              padding:"5px 5px", overflow:"hidden", textAlign:"left", gap:2 }}>
-              <span style={{ fontSize:13, fontWeight:600, color:isToday(d)?C.text:C.muted }}>{d}</span>
+              padding:"5px 4px", overflow:"hidden", textAlign:"left", gap:2 }}>
+              <span style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline", width:"100%", lineHeight:1.15, flexShrink:0 }}>
+                <span style={{ fontSize:13, fontWeight:600, color:isToday(d)?C.text:C.muted }}>{d}</span>
+                {list.length>2 && <span style={{ fontSize:10, color:C.text, fontWeight:700 }}>+{list.length-2}</span>}
+              </span>
               {list.slice(0,2).map((p)=>{
                 const c = planCat(p);
                 return (
-                  <span key={p.id} style={{ fontSize:10, fontWeight:600, color: p.done?C.muted:c.color, lineHeight:1.15,
+                  <span key={p.id} style={{ fontSize:10, fontWeight:600, color: p.done?C.muted:c.color, lineHeight:1.35, flexShrink:0,
                     textDecoration:p.done?"line-through":"none",
-                    width:"100%", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap",
+                    width:"100%", overflow:"hidden", textOverflow:"clip", whiteSpace:"nowrap",
                     ...(p.allDay||p.cat==="exam" ? { background:tint(c.color,0.22), borderRadius:3, padding:"0 2px", boxSizing:"border-box" } : {}) }}>
-                    {p.allDay ? "" : p.start+" "}{p.title}
+                    {p.title}
                   </span>
                 );
               })}
-              {list.length>2 && <span style={{ fontSize:10, color:C.muted, fontWeight:600 }}>+{list.length-2}</span>}
             </button>
           );
         })}
