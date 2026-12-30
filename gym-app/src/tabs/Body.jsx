@@ -265,11 +265,11 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
   // 파일로 공유 — 드라이브·파일앱·카톡 등에 그대로 저장할 수 있어 텍스트 복사보다 안전하다
   const shareBackupFile = async () => {
     const text = JSON.stringify(data, null, 2);
-    const name = `하루한판-백업-${todayKey()}.json`;
+    const name = `으쌰-백업-${todayKey()}.json`;
     try {
       const file = new File([text], name, { type:"application/json" });
       if (navigator.canShare && navigator.canShare({ files:[file] })) {
-        await navigator.share({ files:[file], title:"하루한판 백업" });
+        await navigator.share({ files:[file], title:"으쌰 백업" });
         markBackedUp(); setCopyMsg("공유한 곳에 파일이 저장됐어요. 드라이브나 파일 앱에 두면 안전해요.");
         return;
       }
