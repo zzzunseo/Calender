@@ -41,12 +41,25 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          caches.open(SHELL).then((c) => c.put(BASE, res.clone()));
+          if (res.ok) { const copy = res.clone(); caches.open(SHELL).then((c) => c.put(BASE, copy)); }
           return res;
         })
         .catch(() =>
           caches.match(BASE).then((hit) => hit || caches.match(req))
         )
+    );
+    return;
+  }
+
+  // 앱 설치 정보·아이콘: 이름에 해시가 없어 내용이 바뀔 수 있으니 네트워크 우선
+  if (/\/(manifest\.json|icon[\w-]*\.(png|svg)|apple-touch-icon\.png)$/.test(url.pathname)) {
+    e.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok) { const copy = res.clone(); caches.open(SHELL).then((c) => c.put(req, copy)); }
+          return res;
+        })
+        .catch(() => caches.match(req).then((hit) => hit || Response.error()))
     );
     return;
   }
