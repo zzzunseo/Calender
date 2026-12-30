@@ -973,6 +973,9 @@ export const FOOD_DB = [
   { cat:"반찬·야채", key:"갈치조림", aliases:["갈치조림"], unit:"count", baseQty:1, gramsPerServing:200, protein:26, carbs:12, sugar:6, fat:12, kcal:260 },
   { cat:"반찬·야채", key:"생선구이", aliases:["생선구이"], unit:"count", baseQty:1, gramsPerServing:120, protein:24, carbs:0, sugar:0, fat:15, kcal:230 },
   { cat:"고기·구이", key:"떡갈비", aliases:["떡갈비"], unit:"count", baseQty:1, gramsPerServing:100, servingName:"1개", protein:15, carbs:12, sugar:7, fat:16, kcal:250 },
+  // 구워서 뼈 뺀 살 기준 추정 (LA갈비 구이·양념소갈비살 100g 200~340kcal 사이)
+  { cat:"고기·구이", key:"양념소갈비", aliases:["양념소갈비","소양념갈비","소갈비양념","양념소갈비구이","양념소갈비살","소왕갈비"], unit:"count", baseQty:1, gramsPerServing:200, servingName:"1인분 살", protein:32, carbs:16, sugar:12, fat:34, kcal:500 },
+  { cat:"고기·구이", key:"간장마늘소갈비", aliases:["간장마늘소갈비","마늘간장소갈비","간장소갈비","마늘소갈비","간장마늘갈비","마늘간장갈비","간장마늘소갈비구이","간장마늘소갈비살"], unit:"count", baseQty:1, gramsPerServing:200, servingName:"1인분 살", protein:33, carbs:12, sugar:7, fat:34, kcal:490 },
   { cat:"고기·구이", key:"LA갈비(양념)", aliases:["LA갈비","la갈비","엘에이갈비"], unit:"count", baseQty:1, gramsPerServing:200, protein:30, carbs:20, sugar:16, fat:36, kcal:520 },
   { cat:"한식", key:"소불고기", aliases:["소불고기","소고기불고기"], unit:"count", baseQty:1, gramsPerServing:250, protein:35, carbs:20, sugar:15, fat:25, kcal:450 },
   { cat:"한식", key:"돼지불고기", aliases:["돼지불고기"], unit:"count", baseQty:1, gramsPerServing:250, protein:30, carbs:22, sugar:16, fat:30, kcal:480 },
@@ -1332,7 +1335,7 @@ const PIECE_G = {
   "배": { "개": 600 }, "망고": { "개": 330 }, "자몽": { "개": 246 }, "석류": { "개": 300 },
   "파인애플": { "조각": 18.75 }, "멜론": { "조각": 100 }, "유부초밥": { "개|알": 200 / 6 }, "맘스터치 할라피뇨너겟": { "조각|개": 65 / 4 },
   "크래커": { "장|개|조각": 4.3 }, "에이스": { "장|개|조각": 5 }, "참크래커": { "장|개|조각": 4 }, "리츠 크래커": { "장|개|조각": 3.3 },
-  "카스테라": { "봉|봉지": 35 }, "잡채": { "젓가락|젓갈": 25, "인분|그릇": 200 },
+  "카스테라": { "봉|봉지": 35 }, "양념소갈비": { "대": 60, "점|조각": 20 }, "간장마늘소갈비": { "대": 60, "점|조각": 20 }, "잡채": { "젓가락|젓갈": 25, "인분|그릇": 200 },
   "맛동산": { "개|조각|알": 4.5 }, "대게찜": { "개|쪽|조각": 15, only: /다리/ },
   "제크": { "장|개|조각": 3.3 }, "야채크래커": { "장|개|조각": 4 },
 };
