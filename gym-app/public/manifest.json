@@ -1,7 +1,7 @@
 {
   "id": "/Calender/",
-  "name": "린메스업 트래커",
-  "short_name": "린메스업",
+  "name": "하루한판",
+  "short_name": "하루한판",
   "start_url": "/Calender/",
   "scope": "/Calender/",
   "display": "standalone",
