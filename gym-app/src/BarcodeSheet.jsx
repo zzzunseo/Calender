@@ -3,7 +3,7 @@ import { C, TYPES, tint, num, uid, SheetLayer, sheet, grip, inp, primary, ghost,
 import { openCamera, stopCamera, startScan, validCode, codeLabel, hasNativeDetector } from "./barcode.js";
 import { searchAllFoods } from "./foodDB.js";
 
-const ACC = TYPES.legs.color;
+const ACC = C.good;
 
 // ================= 내 바코드 사전 =================
 // 흐름은 두 갈래뿐이다.
@@ -63,11 +63,11 @@ export function BarcodeSheet({ barcodes, mutate, customFoods, addFoodsToday, onC
         <div style={{ flexShrink: 0 }}>
           <div style={grip} />
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-            <span style={{ fontSize: 16, fontWeight: 800 }}>
+            <span style={{ fontSize: 16, fontWeight: 700 }}>
               {mode === "list" ? "내 바코드 사전" : mode === "register" ? "이 바코드 등록" : "바코드로 기록"}
             </span>
             <button onClick={() => setMode(mode === "list" ? "scan" : "list")}
-              style={{ background: "none", border: "none", color: C.muted, fontSize: 11.5, cursor: "pointer", textDecoration: "underline" }}>
+              style={{ background: "none", border: "none", color: C.muted, fontSize: 12, cursor: "pointer", textDecoration: "underline" }}>
               {mode === "list" ? "스캔으로" : `사전 ${Object.keys(barcodes).length}개`}
             </button>
           </div>
@@ -78,23 +78,23 @@ export function BarcodeSheet({ barcodes, mutate, customFoods, addFoodsToday, onC
 
           {mode === "hit" && hit && (
             <div>
-              <div style={{ padding: "14px 15px", borderRadius: 13, background: tint(ACC, 0.1), border: `1px solid ${tint(ACC, 0.35)}` }}>
-                <div style={{ fontSize: 10.5, color: C.muted, fontFamily: "monospace" }}>{code} · {codeLabel(code)}</div>
-                <div style={{ fontSize: 17, fontWeight: 800, marginTop: 5 }}>{hit.name}</div>
-                <div style={{ fontSize: 12, color: C.muted, marginTop: 6 }}>
+              <div style={{ padding: "14px 15px", borderRadius: 8, background: tint(ACC, 0.1), border: `1px solid ${tint(ACC, 0.35)}` }}>
+                <div style={{ fontSize: 11, color: C.muted, fontFamily: "monospace" }}>{code} · {codeLabel(code)}</div>
+                <div style={{ fontSize: 18, fontWeight: 700, marginTop: 5 }}>{hit.name}</div>
+                <div style={{ fontSize: 13, color: C.muted, marginTop: 6 }}>
                   {num(hit.kcal)}kcal · 단백질 {num(hit.protein)}g · 탄수 {num(hit.carbs)}g · 당류 {num(hit.sugar)}g · 지방 {num(hit.fat)}g
                 </div>
                 {num(hit.count) > 0 && (
-                  <div style={{ fontSize: 10.5, color: ACC, marginTop: 6, fontWeight: 700 }}>{num(hit.count)}번 기록했어요</div>
+                  <div style={{ fontSize: 11, color: ACC, marginTop: 6, fontWeight: 600 }}>{num(hit.count)}번 기록했어요</div>
                 )}
               </div>
 
               <div style={{ display: "flex", alignItems: "center", gap: 9, marginTop: 14 }}>
-                <span style={{ fontSize: 12.5, color: C.muted, fontWeight: 700 }}>수량</span>
+                <span style={{ fontSize: 13, color: C.muted, fontWeight: 600 }}>수량</span>
                 {[0.5, 1, 1.5, 2].map((n) => (
                   <button key={n} onClick={() => setQty(n)}
-                    style={{ flex: 1, padding: "10px 0", borderRadius: 10, cursor: "pointer", fontSize: 13, fontWeight: 800,
-                      border: `1.5px solid ${qty === n ? ACC : C.line}`,
+                    style={{ flex: 1, padding: "10px 0", borderRadius: 6, cursor: "pointer", fontSize: 14, fontWeight: 700,
+                      border: `1.5px solid ${qty === n ? ACC :"transparent"}`,
                       background: qty === n ? tint(ACC, 0.15) : C.surface2,
                       color: qty === n ? ACC : C.muted }}>{n}</button>
                 ))}
@@ -104,8 +104,8 @@ export function BarcodeSheet({ barcodes, mutate, customFoods, addFoodsToday, onC
                 오늘 기록에 추가
               </button>
               <div style={{ display: "flex", gap: 8, marginTop: 9 }}>
-                <button onClick={() => { setCode(""); setMode("scan"); }} style={{ ...ghost, flex: 1, fontSize: 12 }}>다시 스캔</button>
-                <button onClick={() => setMode("register")} style={{ ...ghost, flex: 1, fontSize: 12 }}>내용 바꾸기</button>
+                <button onClick={() => { setCode(""); setMode("scan"); }} style={{ ...ghost, flex: 1, fontSize: 13 }}>다시 스캔</button>
+                <button onClick={() => setMode("register")} style={{ ...ghost, flex: 1, fontSize: 13 }}>내용 바꾸기</button>
               </div>
             </div>
           )}
@@ -158,26 +158,26 @@ function Scanner({ onCode, onErr, err, manual, setManual }) {
 
   return (
     <div>
-      <div style={{ position: "relative", width: "100%", aspectRatio: "4/3", borderRadius: 13, overflow: "hidden", background: "#000" }}>
+      <div style={{ position: "relative", width: "100%", aspectRatio: "4/3", borderRadius: 8, overflow: "hidden", background: "#000" }}>
         <video ref={videoRef} muted playsInline
           style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         {/* 조준선 — 어디에 대야 하는지 알려준다 */}
         <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
-          <div style={{ width: "78%", height: "34%", border: `2px solid ${ACC}`, borderRadius: 9, boxShadow: "0 0 0 9999px rgba(0,0,0,0.35)" }} />
+          <div style={{ width: "78%", height: "34%", border: `2px solid ${ACC}`, borderRadius: 6, boxShadow: "0 0 0 9999px rgba(0,0,0,0.35)" }} />
         </div>
         {!ready && !err && (
-          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 12.5 }}>
+          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 13 }}>
             카메라 준비 중…
           </div>
         )}
       </div>
 
       {err ? (
-        <div style={{ fontSize: 12, color: C.danger, marginTop: 11, lineHeight: 1.55 }}>{err}</div>
+        <div style={{ fontSize: 13, color: C.danger, marginTop: 11, lineHeight: 1.55 }}>{err}</div>
       ) : (
-        <div style={{ fontSize: 11.5, color: C.muted, marginTop: 11, lineHeight: 1.55, textAlign: "center" }}>
+        <div style={{ fontSize: 12, color: C.muted, marginTop: 11, lineHeight: 1.55, textAlign: "center" }}>
           제품 뒷면 바코드를 네모 안에 맞춰주세요
-          {!hasNativeDetector() && <><br /><span style={{ fontSize: 10.5 }}>인식기를 처음 불러오는 중이라 몇 초 걸릴 수 있어요</span></>}
+          {!hasNativeDetector() && <><br /><span style={{ fontSize: 11 }}>인식기를 처음 불러오는 중이라 몇 초 걸릴 수 있어요</span></>}
         </div>
       )}
 
@@ -189,11 +189,11 @@ function Scanner({ onCode, onErr, err, manual, setManual }) {
               placeholder="바코드 아래 숫자 (예: 8801234567890)"
               style={{ ...inp, width: "100%", boxSizing: "border-box", fontFamily: "monospace" }} />
             <button onClick={() => { if (validCode(manual)) onCode(manual.trim()); else onErr("숫자를 다시 확인해 주세요."); }}
-              style={{ ...primary(ACC), width: "100%", marginTop: 8, fontSize: 12.5 }}>확인</button>
+              style={{ ...primary(ACC), width: "100%", marginTop: 8, fontSize: 13 }}>확인</button>
           </>
         ) : (
           <button onClick={() => setTyping(true)}
-            style={{ background: "none", border: "none", color: C.muted, fontSize: 11.5, cursor: "pointer", textDecoration: "underline", width: "100%" }}>
+            style={{ background: "none", border: "none", color: C.muted, fontSize: 12, cursor: "pointer", textDecoration: "underline", width: "100%" }}>
             잘 안 읽히면 숫자로 입력하기
           </button>
         )}
@@ -216,10 +216,10 @@ function Register({ code, customFoods, onSave, onBack, existing }) {
 
   return (
     <div>
-      <div style={{ padding: "10px 12px", borderRadius: 10, background: C.surface2, marginBottom: 13 }}>
-        <div style={{ fontSize: 10.5, color: C.muted }}>처음 보는 바코드예요</div>
-        <div style={{ fontSize: 13.5, fontWeight: 800, fontFamily: "monospace", marginTop: 3 }}>{code}</div>
-        <div style={{ fontSize: 10.5, color: C.muted, marginTop: 2 }}>{codeLabel(code)} · 한 번만 등록하면 다음부터 바로 기록돼요</div>
+      <div style={{ padding: "10px 12px", borderRadius: 6, background: C.surface2, marginBottom: 13 }}>
+        <div style={{ fontSize: 11, color: C.muted }}>처음 보는 바코드예요</div>
+        <div style={{ fontSize: 14, fontWeight: 700, fontFamily: "monospace", marginTop: 3 }}>{code}</div>
+        <div style={{ fontSize: 11, color: C.muted, marginTop: 2 }}>{codeLabel(code)} · 한 번만 등록하면 다음부터 바로 기록돼요</div>
       </div>
 
       {!custom ? (
@@ -230,24 +230,24 @@ function Register({ code, customFoods, onSave, onBack, existing }) {
 
           {results.map((r, i) => (
             <button key={i} onClick={() => setPicked(r)}
-              style={{ display: "block", width: "100%", textAlign: "left", marginTop: 7, padding: "11px 12px", borderRadius: 10, cursor: "pointer",
+              style={{ display: "block", width: "100%", textAlign: "left", marginTop: 7, padding: "11px 12px", borderRadius: 6, cursor: "pointer",
                 background: picked && picked.name === r.name ? tint(ACC, 0.14) : C.surface2,
-                border: `1.5px solid ${picked && picked.name === r.name ? ACC : C.line}`, color: C.text }}>
-              <div style={{ fontSize: 13, fontWeight: 700 }}>{r.name}</div>
-              <div style={{ fontSize: 11, color: C.muted, marginTop: 3 }}>
+                border: `1.5px solid ${picked && picked.name === r.name ? ACC :"transparent"}`, color: C.text }}>
+              <div style={{ fontSize: 14, fontWeight: 600 }}>{r.name}</div>
+              <div style={{ fontSize: 12, color: C.muted, marginTop: 3 }}>
                 {num(r.kcal)}kcal · 단백질 {num(r.protein)}g · 당류 {num(r.sugar)}g
               </div>
             </button>
           ))}
 
           {q.trim() && results.length === 0 && (
-            <div style={{ fontSize: 11.5, color: C.muted, marginTop: 10, lineHeight: 1.55 }}>
+            <div style={{ fontSize: 12, color: C.muted, marginTop: 10, lineHeight: 1.55 }}>
               검색 결과가 없어요. 영양성분표를 보고 직접 입력해 주세요.
             </div>
           )}
 
           <button onClick={() => { setCustom(true); setForm((f) => ({ ...f, name: f.name || q })); }}
-            style={{ ...ghost, width: "100%", marginTop: 10, fontSize: 12 }}>
+            style={{ ...ghost, width: "100%", marginTop: 10, fontSize: 13 }}>
             영양성분표 보고 직접 입력
           </button>
 
@@ -267,7 +267,7 @@ function Register({ code, customFoods, onSave, onBack, existing }) {
                 inputMode="decimal" placeholder={label} style={{ ...inp, width: "100%", boxSizing: "border-box" }} />
             ))}
           </div>
-          <div style={{ fontSize: 10.5, color: C.muted, marginTop: 8, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 11, color: C.muted, marginTop: 8, lineHeight: 1.5 }}>
             제품 뒷면 "총 내용량당" 기준으로 넣으면 한 개 = 1인분이 돼요.
           </div>
           <button onClick={() => { if (form.name.trim()) onSave(form); }}
@@ -275,11 +275,11 @@ function Register({ code, customFoods, onSave, onBack, existing }) {
             style={{ ...primary(ACC), width: "100%", marginTop: 11, opacity: form.name.trim() ? 1 : 0.5 }}>
             등록하기
           </button>
-          <button onClick={() => setCustom(false)} style={{ ...ghost, width: "100%", marginTop: 8, fontSize: 12 }}>검색으로 돌아가기</button>
+          <button onClick={() => setCustom(false)} style={{ ...ghost, width: "100%", marginTop: 8, fontSize: 13 }}>검색으로 돌아가기</button>
         </>
       )}
 
-      <button onClick={onBack} style={{ background: "none", border: "none", color: C.muted, fontSize: 11.5,
+      <button onClick={onBack} style={{ background: "none", border: "none", color: C.muted, fontSize: 12,
         cursor: "pointer", textDecoration: "underline", width: "100%", marginTop: 12 }}>다시 스캔</button>
     </div>
   );
@@ -301,7 +301,7 @@ function Dictionary({ barcodes, mutate }) {
 
   if (!list.length) {
     return (
-      <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.7, padding: "18px 4px" }}>
+      <div style={{ fontSize: 13, color: C.muted, lineHeight: 1.7, padding: "18px 4px" }}>
         아직 등록된 바코드가 없어요.<br />
         자주 먹는 제품을 한 번씩 스캔해두면, 다음부터는 카메라만 대도 바로 기록됩니다.
       </div>
@@ -313,9 +313,9 @@ function Dictionary({ barcodes, mutate }) {
       {list.map((it) => (
         <div key={it.code} style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 0", borderBottom: `1px solid ${C.line}` }}>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{it.name}</div>
-            <div style={{ fontSize: 10.5, color: C.muted, marginTop: 3, fontFamily: "monospace" }}>{it.code}</div>
-            <div style={{ fontSize: 11, color: C.muted, marginTop: 2 }}>
+            <div style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{it.name}</div>
+            <div style={{ fontSize: 11, color: C.muted, marginTop: 3, fontFamily: "monospace" }}>{it.code}</div>
+            <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>
               {num(it.kcal)}kcal · 단백질 {num(it.protein)}g{num(it.count) > 0 ? ` · ${num(it.count)}회 기록` : ""}
             </div>
           </div>

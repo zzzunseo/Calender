@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
-import { TYPES, VOCAB_TYPES, vocabTypeInfo, POS_LIST, posInfo, MASTER_LEVEL, isMastered, isOftenWrong, isDueToday, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, hasMarkup, Marked, wrapSelection, splitTermList, reviewScore, STUDY_ACCENT, C, todayKey, uid, tint, num, fmtMin, last7, LineChart, Bars7, Card, Row, SheetLayer, lbl, inp, primary, ghost, stepBtn, xBtn, chip, sheet, grip, callClaudeAPI, posList, hasPos, togglePos, keyOf } from "../shared.jsx";
+import { disp, TYPES, VOCAB_TYPES, vocabTypeInfo, POS_LIST, posInfo, MASTER_LEVEL, isMastered, isOftenWrong, isDueToday, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, hasMarkup, Marked, wrapSelection, splitTermList, reviewScore, STUDY_ACCENT, C, todayKey, uid, tint, num, fmtMin, last7, LineChart, Bars7, Card, Row, SheetLayer, lbl, inp, primary, ghost, stepBtn, xBtn, chip, sheet, grip, callClaudeAPI, posList, hasPos, togglePos, keyOf } from "../shared.jsx";
+import { Ico, Icon } from "../icons.jsx";
 import { parseVocabLines, isPolysemous, meaningCount, splitTokens, patternLines,
   TOEIC_PARTS, partInfo, DEFAULT_SUBJECTS, colorForSubject } from "../study/vocabLogic.js";
 import { StudyDash } from "../study/StudyDash.jsx";
@@ -19,21 +20,20 @@ export default function Study({ data, persist, mutate }) {
 
   const tabs = (
     <div style={{ display:"flex", gap:6, marginTop:14 }}>
-      {[["vocab","📖 단어장"],["dash","📊 현황"],["log","✍️ 기록"]].map(([k,label])=>(
-        <button key={k} onClick={()=>setView(k)} style={{ flex:1, padding:"10px 0", borderRadius:11, cursor:"pointer",
-          border:`1.5px solid ${view===k?STUDY_ACCENT:C.line}`,
+      {[["vocab","단어장"],["dash","현황"],["log","기록"]].map(([k,label])=>(
+        <button key={k} onClick={()=>setView(k)} style={{ flex:1, padding:"10px 0", borderRadius:6, cursor:"pointer",
+          border:`1.5px solid ${view===k?STUDY_ACCENT:"transparent"}`,
           background: view===k?tint(STUDY_ACCENT,0.15):C.surface,
-          color: view===k?STUDY_ACCENT:C.muted, fontSize:12.5, fontWeight:800 }}>{label}</button>
+          color: view===k?STUDY_ACCENT:C.muted, fontSize:13, fontWeight:700 }}>{label}</button>
       ))}
     </div>
   );
 
   return (
     <div style={{ padding:"22px 18px 8px" }}>
-      <div style={{ fontSize:11, letterSpacing:3, color:STUDY_ACCENT, fontWeight:800 }}>STUDY</div>
       <div style={{ display:"flex", alignItems:"baseline", justifyContent:"space-between", marginTop:4 }}>
-        <span style={{ fontSize:29, fontWeight:800, letterSpacing:-1 }}>공부</span>
-        <span style={{ fontSize:12, color:C.muted }}>오늘 <b style={{color:STUDY_ACCENT}}>{fmtMin(todayMin)}</b> · 주 {fmtMin(weekMin)}</span>
+        <span style={{ ...disp, fontSize:28 }}>공부</span>
+        <span style={{ fontSize:13, color:C.muted }}>오늘 <b style={{color:STUDY_ACCENT}}>{fmtMin(todayMin)}</b> · 주 {fmtMin(weekMin)}</span>
       </div>
       {tabs}
 
@@ -166,7 +166,7 @@ function StudyVocab({ data, mutate, apiKey }) {
         .filter(g => g.rows.length);
       const none = rows.filter(v => !posList(v.pos).length);
       return [
-        ...(multi.length ? [{ key:"multi", label:"여러 품사", color:"#E08CFF", rows:multi }] : []),
+        ...(multi.length ? [{ key:"multi", label:"여러 품사", color:"#B9A2FF", rows:multi }] : []),
         ...byPos,
         ...(none.length ? [{ key:"none", label:"품사 미지정", color:C.muted, rows:none }] : []),
       ];
@@ -276,38 +276,38 @@ function StudyVocab({ data, mutate, apiKey }) {
       {/* 요약 */}
       <Card>
         <Row><span style={lbl}>단어장</span>
-          <span style={{ fontSize:11.5, color:C.muted }}>{vocab.length}개 등록</span>
+          <span style={{ fontSize:12, color:C.muted }}>{vocab.length}개 등록</span>
         </Row>
         {vocab.length===0 ? (
-          <div style={{ fontSize:12.5, color:C.muted, marginTop:10, lineHeight:1.65 }}>
+          <div style={{ fontSize:13, color:C.muted, marginTop:10, lineHeight:1.65 }}>
             헷갈리는 단어·숙어·문법을 모아두는 곳이에요. 아래 <b style={{color:C.text}}>+ 추가</b>로 하나씩 쌓아보세요.
           </div>
         ) : (<>
           <div style={{ display:"flex", alignItems:"baseline", gap:8, marginTop:12 }}>
-            <span style={{ fontSize:32, fontWeight:800, color:STUDY_ACCENT, letterSpacing:-1 }}>{mastered}</span>
+            <span style={{ fontSize:28, fontWeight:700, color:STUDY_ACCENT, letterSpacing:-1 }}>{mastered}</span>
             <span style={{ fontSize:14, color:C.muted }}>/ {vocab.length}개 외움 ({pct}%)</span>
           </div>
-          <div style={{ height:8, background:C.surface2, borderRadius:99, overflow:"hidden", marginTop:9 }}>
-            <div style={{ width:`${pct}%`, height:"100%", borderRadius:99,
-              background:`linear-gradient(90deg, ${tint(STUDY_ACCENT,0.5)}, ${STUDY_ACCENT})`, transition:"width .4s" }} />
+          <div style={{ height:8, background:C.surface2, borderRadius:3, overflow:"hidden", marginTop:9 }}>
+            <div style={{ width:`${pct}%`, height:"100%", borderRadius:3,
+              background:STUDY_ACCENT, transition:"width .4s" }} />
           </div>
           <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:9 }}>
-            <span style={{ fontSize:11, color:C.muted }}>
-              오늘 <b style={{ color: todayReviewed>=goal?TYPES.legs.color:STUDY_ACCENT }}>{todayReviewed}</b>
+            <span style={{ fontSize:12, color:C.muted }}>
+              오늘 <b style={{ color: todayReviewed>=goal?C.good:STUDY_ACCENT }}>{todayReviewed}</b>
               {" / "}
               <input value={goal} onChange={(e)=>{
                   const n = Math.round(num(e.target.value.replace(/[^0-9]/g,""))) || 1;
                   mutate((prev)=>({ ...prev, vocabGoal: Math.max(1, Math.min(200, n)) }));
                 }}
                 inputMode="numeric"
-                style={{...inp, width:40, padding:"3px 4px", textAlign:"center", fontSize:11.5}} />
+                style={{...inp, width:40, padding:"3px 4px", textAlign:"center", fontSize:12}} />
               {" 개"}
             </span>
-            <span style={{ fontSize:10.5, color: dueAll>0?C.amber:TYPES.legs.color, fontWeight:700 }}>
+            <span style={{ fontSize:11, color: dueAll>0?C.amber:C.good, fontWeight:600 }}>
               {dueAll>0 ? `오늘 볼 것 ${dueAll}개` : "오늘 몫 완료 ✓"}
             </span>
           </div>
-          <div style={{ fontSize:10.5, color:C.muted, marginTop:5, lineHeight:1.5 }}>
+          <div style={{ fontSize:11, color:C.muted, marginTop:5, lineHeight:1.5 }}>
             숙련도가 오를수록 복습 간격이 늘어나요 (1→2→4→7→14→30일)
           </div>
 
@@ -315,23 +315,23 @@ function StudyVocab({ data, mutate, apiKey }) {
           {(reviewStreak>=2 || thisWeekCnt>0) && (
             <div style={{ display:"flex", gap:6, marginTop:11 }}>
               {reviewStreak>=2 && (
-                <div style={{ flex:1, background:tint("#FF8C42",0.12), border:`1px solid ${tint("#FF8C42",0.4)}`,
-                  borderRadius:10, padding:"9px 8px", textAlign:"center" }}>
-                  <div style={{ fontSize:15, fontWeight:800, color:"#FF8C42" }}>🔥 {reviewStreak}일</div>
-                  <div style={{ fontSize:9.5, color:C.muted, marginTop:1 }}>연속 복습</div>
+                <div style={{ flex:1, background:tint("#FF9A5C",0.12), border:`1px solid ${tint("#FF9A5C",0.4)}`,
+                  borderRadius:6, padding:"9px 8px", textAlign:"center" }}>
+                  <div style={{ fontSize:16, fontWeight:700, color:"#FF9A5C" }}>{reviewStreak}일</div>
+                  <div style={{ fontSize:11, color:C.muted, marginTop:1 }}>연속 복습</div>
                 </div>
               )}
-              <div style={{ flex:1, background:C.surface2, borderRadius:10, padding:"9px 8px", textAlign:"center" }}>
-                <div style={{ fontSize:15, fontWeight:800, color:STUDY_ACCENT }}>{thisWeekCnt}개</div>
-                <div style={{ fontSize:9.5, color:C.muted, marginTop:1 }}>이번 주 복습</div>
+              <div style={{ flex:1, background:C.surface2, borderRadius:6, padding:"9px 8px", textAlign:"center" }}>
+                <div style={{ fontSize:16, fontWeight:700, color:STUDY_ACCENT }}>{thisWeekCnt}개</div>
+                <div style={{ fontSize:11, color:C.muted, marginTop:1 }}>이번 주 복습</div>
               </div>
               {lastWeekCnt>0 && (
-                <div style={{ flex:1, background:C.surface2, borderRadius:10, padding:"9px 8px", textAlign:"center" }}>
-                  <div style={{ fontSize:15, fontWeight:800,
-                    color: weekDiff>0?TYPES.legs.color : weekDiff<0?C.danger:C.muted }}>
+                <div style={{ flex:1, background:C.surface2, borderRadius:6, padding:"9px 8px", textAlign:"center" }}>
+                  <div style={{ fontSize:16, fontWeight:700,
+                    color: weekDiff>0?C.good : weekDiff<0?C.danger:C.muted }}>
                     {weekDiff>0?"+":""}{weekDiff}
                   </div>
-                  <div style={{ fontSize:9.5, color:C.muted, marginTop:1 }}>지난주 대비</div>
+                  <div style={{ fontSize:11, color:C.muted, marginTop:1 }}>지난주 대비</div>
                 </div>
               )}
             </div>
@@ -339,17 +339,17 @@ function StudyVocab({ data, mutate, apiKey }) {
           {(starCount>0 || wrongCount>0) && (
             <div style={{ display:"flex", gap:6, marginTop:10 }}>
               {starCount>0 && (
-                <button onClick={()=>setFilterMode("star")} style={{ flex:1, background:tint("#FFD24B",0.12),
-                  border:`1px solid ${tint("#FFD24B",0.4)}`, borderRadius:10, padding:"8px 6px", cursor:"pointer", textAlign:"center" }}>
-                  <div style={{ fontSize:15, fontWeight:800, color:"#FFD24B" }}>⭐ {starCount}</div>
-                  <div style={{ fontSize:9.5, color:C.muted, marginTop:1 }}>별표</div>
+                <button onClick={()=>setFilterMode("star")} style={{ flex:1, background:tint("#F7C325",0.12),
+                  border:`1px solid ${tint("#F7C325",0.4)}`, borderRadius:6, padding:"8px 6px", cursor:"pointer", textAlign:"center" }}>
+                  <div style={{ fontSize:16, fontWeight:700, color:"#F7C325" }}>★ {starCount}</div>
+                  <div style={{ fontSize:11, color:C.muted, marginTop:1 }}>별표</div>
                 </button>
               )}
               {wrongCount>0 && (
                 <button onClick={()=>setFilterMode("wrong")} style={{ flex:1, background:tint(C.danger,0.1),
-                  border:`1px solid ${tint(C.danger,0.35)}`, borderRadius:10, padding:"8px 6px", cursor:"pointer", textAlign:"center" }}>
-                  <div style={{ fontSize:15, fontWeight:800, color:C.danger }}>{wrongCount}</div>
-                  <div style={{ fontSize:9.5, color:C.muted, marginTop:1 }}>자주 틀림</div>
+                  border:`1px solid ${tint(C.danger,0.35)}`, borderRadius:6, padding:"8px 6px", cursor:"pointer", textAlign:"center" }}>
+                  <div style={{ fontSize:16, fontWeight:700, color:C.danger }}>{wrongCount}</div>
+                  <div style={{ fontSize:11, color:C.muted, marginTop:1 }}>자주 틀림</div>
                 </button>
               )}
             </div>
@@ -357,9 +357,9 @@ function StudyVocab({ data, mutate, apiKey }) {
           <div style={{ display:"flex", gap:7, marginTop:12 }}>
             {queue.length>0 && (
               <button onClick={()=>{ setReviewOn(v=>!v); setQi(0); setRevealed(false); }}
-                style={{...ghost, flex:1}}>{reviewOn ? "복습 끝내기" : `🔁 오늘 복습 ${queue.length}개`}</button>
+                style={{...ghost, flex:1}}>{reviewOn ? "복습 끝내기" : `오늘 복습 ${queue.length}개`}</button>
             )}
-            <button onClick={()=>setQuizOpen(true)} style={{...primary(STUDY_ACCENT), flex:1}}>🎯 단어 퀴즈</button>
+            <button onClick={()=>setQuizOpen(true)} style={{...primary(STUDY_ACCENT), flex:1}}>단어 퀴즈</button>
           </div>
         </>)}
       </Card>
@@ -368,43 +368,43 @@ function StudyVocab({ data, mutate, apiKey }) {
       {reviewOn && cur && (
         <Card>
           <Row><span style={lbl}>복습</span>
-            <span style={{ fontSize:11.5, color:C.muted }}>{qi+1} / {queue.length}</span>
+            <span style={{ fontSize:12, color:C.muted }}>{qi+1} / {queue.length}</span>
           </Row>
           <div onClick={()=>setRevealed(true)}
-            style={{ marginTop:12, padding:"26px 16px", borderRadius:13, background:C.surface2, cursor:"pointer",
-              border:`1px solid ${C.line}`, textAlign:"center", minHeight:96, display:"flex",
+            style={{ marginTop:12, padding:"26px 16px", borderRadius:8, background:C.surface2, cursor:"pointer",
+              border:"none", textAlign:"center", minHeight:96, display:"flex",
               flexDirection:"column", alignItems:"center", justifyContent:"center", gap:9 }}>
-            <div style={{ fontSize:10.5, color:vocabTypeInfo(cur.type).color, fontWeight:800 }}>
-              {vocabTypeInfo(cur.type).icon} {vocabTypeInfo(cur.type).label}
+            <div style={{ fontSize:11, color:vocabTypeInfo(cur.type).color, fontWeight:700 }}>
+              <Ico e={vocabTypeInfo(cur.type).icon} /> {vocabTypeInfo(cur.type).label}
               {posList(cur.pos).length?` · ${posList(cur.pos).map(p=>p.short).join(" ")}`:""}{cur.tag?` · ${cur.tag}`:""}
             </div>
             <div style={{ display:"flex", alignItems:"center", gap:8 }}>
-              <span style={{ fontSize:20, fontWeight:800, lineHeight:1.35, wordBreak:"break-word" }}>{cur.term}</span>
+              <span style={{ fontSize:22, fontWeight:700, lineHeight:1.35, wordBreak:"break-word" }}>{cur.term}</span>
               {cur.type!=="grammar" && (
                 <button onClick={(e)=>{ e.stopPropagation(); speakWord(cur.term); }} title="발음 듣기"
-                  style={{ background:"none", border:"none", cursor:"pointer", fontSize:16, padding:2, opacity:0.7 }}>🔊</button>
+                  style={{ background:"none", border:"none", cursor:"pointer", fontSize:16, padding:2, opacity:0.7 }}><Icon name="sound" size={18} /></button>
               )}
             </div>
             {revealed ? (<>
               <div style={{ height:1, width:44, background:C.line }} />
-              <div style={{ fontSize:15, color:STUDY_ACCENT, fontWeight:700, lineHeight:1.6, whiteSpace:"pre-wrap" }}>
+              <div style={{ fontSize:16, color:STUDY_ACCENT, fontWeight:600, lineHeight:1.6, whiteSpace:"pre-wrap" }}>
                 {cur.meaning ? <Marked text={cur.meaning} /> : "(뜻 없음)"}
               </div>
-              {cur.note && <div style={{ fontSize:11.5, color:C.muted, lineHeight:1.55 }}>{cur.note}</div>}
+              {cur.note && <div style={{ fontSize:12, color:C.muted, lineHeight:1.55 }}>{cur.note}</div>}
             </>) : (
-              <div style={{ fontSize:11.5, color:C.muted }}>탭해서 뜻 보기</div>
+              <div style={{ fontSize:12, color:C.muted }}>탭해서 뜻 보기</div>
             )}
           </div>
           <div style={{ display:"flex", gap:7, marginTop:11, alignItems:"stretch" }}>
             <button onClick={()=>toggleStar(cur.id)} title="별표"
-              style={{ background: cur.starred?tint("#FFD24B",0.15):C.surface2, border:`1px solid ${cur.starred?"#FFD24B":C.line}`,
-                borderRadius:10, padding:"0 13px", cursor:"pointer", fontSize:17, flexShrink:0 }}>
-              {cur.starred ? "⭐" : "☆"}
+              style={{ background: cur.starred?tint("#F7C325",0.15):C.surface2, border:`1px solid ${cur.starred?"#F7C325":"transparent"}`,
+                borderRadius:6, padding:"0 13px", cursor:"pointer", fontSize:18, flexShrink:0 }}>
+              {cur.starred ? "★" : "☆"}
             </button>
             <button onClick={()=>answer(-1)} style={{...ghost, flex:1, color:C.amber, borderColor:tint(C.amber,0.45)}}>헷갈려요</button>
-            <button onClick={()=>answer(1)} style={{...primary(TYPES.legs.color), flex:1}}>알아요</button>
+            <button onClick={()=>answer(1)} style={{...primary(C.accent), flex:1}}>알아요</button>
           </div>
-          <div style={{ fontSize:10.5, color:C.muted, marginTop:8, textAlign:"center", lineHeight:1.5 }}>
+          <div style={{ fontSize:11, color:C.muted, marginTop:8, textAlign:"center", lineHeight:1.5 }}>
             숙련도 {num(cur.level)}/5 · "알아요"를 {MASTER_LEVEL-num(cur.level)}번 더 하면 외운 것으로 넘어가요
           </div>
         </Card>
@@ -414,7 +414,7 @@ function StudyVocab({ data, mutate, apiKey }) {
       {tagStats.length>0 && (
         <Card>
           <Row><span style={lbl}>약점 섹션</span>
-            <span style={{ fontSize:11, color:C.muted }}>미숙련 많은 순</span>
+            <span style={{ fontSize:12, color:C.muted }}>미숙련 많은 순</span>
           </Row>
           <div style={{ display:"flex", flexDirection:"column", gap:7, marginTop:11 }}>
             {tagStats.map((t)=>{
@@ -422,20 +422,20 @@ function StudyVocab({ data, mutate, apiKey }) {
               return (
                 <div key={t.tag} onClick={()=>{ setTagFilter(t.tag===tagFilter?"":t.tag); setTab("all"); setQ(""); }}
                   style={{ display:"flex", alignItems:"center", gap:9, cursor:"pointer" }}>
-                  <span style={{ fontSize:11.5, fontWeight:700, width:96, flexShrink:0, overflow:"hidden",
+                  <span style={{ fontSize:12, fontWeight:600, width:96, flexShrink:0, overflow:"hidden",
                     textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{t.tag}</span>
-                  <div style={{ flex:1, height:11, background:C.surface2, borderRadius:99, overflow:"hidden" }}>
-                    <div style={{ width:`${p}%`, height:"100%", borderRadius:99,
-                      background: p>=80?TYPES.legs.color:p>=50?C.amber:C.danger }} />
+                  <div style={{ flex:1, height:11, background:C.surface2, borderRadius:3, overflow:"hidden" }}>
+                    <div style={{ width:`${p}%`, height:"100%", borderRadius:3,
+                      background: p>=80?C.good:p>=50?C.amber:C.danger }} />
                   </div>
-                  <span style={{ fontSize:10.5, fontWeight:800, color: t.weak>0?C.amber:TYPES.legs.color, width:52, textAlign:"right", flexShrink:0 }}>
+                  <span style={{ fontSize:11, fontWeight:700, color: t.weak>0?C.amber:C.good, width:52, textAlign:"right", flexShrink:0 }}>
                     {t.weak>0?`${t.weak}개 남음`:"완료"}
                   </span>
                 </div>
               );
             })}
           </div>
-          <div style={{ fontSize:10.5, color:C.muted, marginTop:9, lineHeight:1.5 }}>
+          <div style={{ fontSize:11, color:C.muted, marginTop:9, lineHeight:1.5 }}>
             추가할 때 "섹션·태그"에 교재 섹션(예: Section 10 도치)을 적으면 여기에 모여요
           </div>
         </Card>
@@ -445,12 +445,12 @@ function StudyVocab({ data, mutate, apiKey }) {
       <Card>
         <Row><span style={lbl}>목록</span>
           <span style={{ display:"flex", gap:12 }}>
-            <button onClick={()=>setShareOpen(true)} style={{ background:"none", border:"none", color:"#6BC5F0",
-              fontSize:12, fontWeight:800, cursor:"pointer", padding:0 }}>📤 옮기기</button>
-            <button onClick={()=>setBulkOpen(true)} style={{ background:"none", border:"none", color:"#C9A6FF",
-              fontSize:12, fontWeight:800, cursor:"pointer", padding:0 }}>📥 여러 개</button>
+            <button onClick={()=>setShareOpen(true)} style={{ background:"none", border:"none", color:"#6FB9F2",
+              fontSize:13, fontWeight:700, cursor:"pointer", padding:0 }}>옮기기</button>
+            <button onClick={()=>setBulkOpen(true)} style={{ background:"none", border:"none", color:"#B9A2FF",
+              fontSize:13, fontWeight:700, cursor:"pointer", padding:0 }}>여러 개</button>
             <button onClick={()=>setAddOpen(v=>!v)} style={{ background:"none", border:"none", color:STUDY_ACCENT,
-              fontSize:12, fontWeight:800, cursor:"pointer", padding:0 }}>{addOpen?"닫기":"+ 추가"}</button>
+              fontSize:13, fontWeight:700, cursor:"pointer", padding:0 }}>{addOpen?"닫기":"+ 추가"}</button>
           </span>
         </Row>
 
@@ -474,27 +474,27 @@ function StudyVocab({ data, mutate, apiKey }) {
             <div style={{ display:"flex", alignItems:"center", gap:7, marginTop:6, flexWrap:"wrap" }}>
               {VOCAB_TYPES.map((t)=>(
                 <button key={t.k} onClick={()=>setQuickType(t.k)}
-                  style={{...chip(quickType===t.k, t.color), padding:"4px 9px", fontSize:10.5}}>
-                  {t.icon} {t.label}
+                  style={{...chip(quickType===t.k, t.color), padding:"4px 9px", fontSize:11}}>
+                  <Ico e={t.icon} /> {t.label}
                 </button>
               ))}
               {draft.tag && (
-                <span style={{ fontSize:10, color:C.muted }}>태그: {draft.tag}</span>
+                <span style={{ fontSize:11, color:C.muted }}>태그: {draft.tag}</span>
               )}
-              {quickMsg && <span style={{ fontSize:10.5, color:TYPES.legs.color, fontWeight:700 }}>{quickMsg}</span>}
+              {quickMsg && <span style={{ fontSize:11, color:C.good, fontWeight:600 }}>{quickMsg}</span>}
             </div>
           </div>
         )}
 
         {addOpen && (
-          <div style={{ marginTop:11, padding:"12px", background:C.surface2, borderRadius:11 }}>
+          <div style={{ marginTop:11, padding:"12px", background:C.surface2, borderRadius:6 }}>
             <div style={{ display:"flex", gap:6 }}>
               {VOCAB_TYPES.map((t)=>(
                 <button key={t.k} onClick={()=>setDraft({...draft, type:t.k})}
-                  style={{ flex:1, padding:"8px 0", borderRadius:9, cursor:"pointer", fontSize:11.5, fontWeight:800,
-                    border:`1.5px solid ${draft.type===t.k?t.color:C.line}`,
+                  style={{ flex:1, padding:"8px 0", borderRadius:6, cursor:"pointer", fontSize:12, fontWeight:700,
+                    border:`1.5px solid ${draft.type===t.k?t.color:"transparent"}`,
                     background: draft.type===t.k?tint(t.color,0.15):C.surface,
-                    color: draft.type===t.k?t.color:C.muted }}>{t.icon} {t.label}</button>
+                    color: draft.type===t.k?t.color:C.muted }}><Ico e={t.icon} /> {t.label}</button>
               ))}
             </div>
             <input value={draft.term} onChange={(e)=>setDraft({...draft, term:e.target.value})}
@@ -509,7 +509,7 @@ function StudyVocab({ data, mutate, apiKey }) {
               <div style={{ display:"flex", gap:4, marginTop:7, flexWrap:"wrap" }}>
                 {POS_LIST.map((pp)=>(
                   <button key={pp.k} onClick={()=>setDraft({...draft, pos: togglePos(draft.pos, pp.k)})}
-                    style={{...chip(hasPos(draft.pos, pp.k), pp.color), padding:"5px 10px", fontSize:11}}>{pp.label}</button>
+                    style={{...chip(hasPos(draft.pos, pp.k), pp.color), padding:"5px 10px", fontSize:12}}>{pp.label}</button>
                 ))}
               </div>
             )}
@@ -522,23 +522,23 @@ function StudyVocab({ data, mutate, apiKey }) {
               placeholder="예문 (선택)" style={{ marginTop:6 }} />
             <input value={draft.tag} onChange={(e)=>setDraft({...draft, tag:e.target.value})}
               placeholder="섹션·태그 (선택 · 예: Section 10 도치)" style={{...inp, width:"100%", boxSizing:"border-box", marginTop:6}} />
-            <div style={{ fontSize:10, color:C.muted, marginTop:8, lineHeight:1.65 }}>
+            <div style={{ fontSize:11, color:C.muted, marginTop:8, lineHeight:1.65 }}>
               {draft.type==="grammar" && <>제목 끝 괄호에 목록을 적으면 따로 떼어 보여줘요 — 2형식 동사(be, become, seem)<br/></>}
               중요한 부분은 글자를 선택하고 <b style={{color:STUDY_ACCENT}}>강조</b>·<b style={{textDecoration:"underline"}}>밑줄</b>·<b style={{color:C.danger}}>주의</b> 버튼을 누르세요
             </div>
             <button onClick={add} disabled={!draft.term.trim()}
               style={{...primary(STUDY_ACCENT), width:"100%", marginTop:9, opacity:draft.term.trim()?1:0.45}}>추가</button>
             {dupMsg && (
-              <div style={{ fontSize:11.5, color:C.amber, fontWeight:700, marginTop:7 }}>{dupMsg}</div>
+              <div style={{ fontSize:12, color:C.amber, fontWeight:600, marginTop:7 }}>{dupMsg}</div>
             )}
           </div>
         )}
 
         {vocab.length>0 && (<>
           <div style={{ display:"flex", gap:5, marginTop:11, overflowX:"auto" }}>
-            {[["all","전체"], ...VOCAB_TYPES.map(t=>[t.k, `${t.icon} ${t.label}`])].map(([k,label])=>(
+            {[["all","전체"], ...VOCAB_TYPES.map(t=>[t.k, t.label])].map(([k,label])=>(
               <button key={k} onClick={()=>setTab(k)}
-                style={{...chip(tab===k, k==="all"?STUDY_ACCENT:vocabTypeInfo(k).color), padding:"5px 11px", fontSize:11.5, whiteSpace:"nowrap", flexShrink:0}}>{label}</button>
+                style={{...chip(tab===k, k==="all"?STUDY_ACCENT:vocabTypeInfo(k).color), padding:"5px 11px", fontSize:12, whiteSpace:"nowrap", flexShrink:0}}>{label}</button>
             ))}
           </div>
           <div style={{ display:"flex", gap:6, marginTop:8 }}>
@@ -548,22 +548,22 @@ function StudyVocab({ data, mutate, apiKey }) {
 
           {/* 무엇을 기준으로 묶어 볼지 — 같은 품사끼리, 같은 뜻끼리 모아 보면 헷갈리는 걸 잡기 쉽다 */}
           <div style={{ display:"flex", gap:5, marginTop:7 }}>
-            {[["tag","📂 섹션"],["pos","🏷 품사"],["syn","🔗 같은 뜻"],["none","목록"]].map(([k,label])=>(
+            {[["tag","섹션"],["pos","품사"],["syn","같은 뜻"],["none","목록"]].map(([k,label])=>(
               <button key={k} onClick={()=>setGroupBy(k)}
-                style={{ flex:1, padding:"7px 0", borderRadius:9, cursor:"pointer", fontSize:11, fontWeight:800,
-                  border:`1.5px solid ${groupBy===k?STUDY_ACCENT:C.line}`,
+                style={{ flex:1, padding:"7px 0", borderRadius:6, cursor:"pointer", fontSize:12, fontWeight:700,
+                  border:`1.5px solid ${groupBy===k?STUDY_ACCENT:"transparent"}`,
                   background: groupBy===k?tint(STUDY_ACCENT,0.15):C.surface2,
                   color: groupBy===k?STUDY_ACCENT:C.muted }}>{label}</button>
             ))}
           </div>
           <div style={{ display:"flex", gap:5, marginTop:8, overflowX:"auto" }}>
             {[["all","전체",STUDY_ACCENT,vocab.length],
-              ["star","⭐ 별표","#FFD24B",starCount],
+              ["star","★ 별표","#F7C325",starCount],
               ["wrong","자주 틀림",C.danger,wrongCount],
               ["weak","미숙련",C.amber,vocab.filter(v=>!isMastered(v)).length],
-              ["poly","🔀 여러 뜻","#C9A6FF",polyCount]].map(([k,label,col,n])=>(
+              ["poly","여러 뜻","#B9A2FF",polyCount]].map(([k,label,col,n])=>(
               <button key={k} onClick={()=>setFilterMode(k)}
-                style={{...chip(filterMode===k, col), padding:"5px 11px", fontSize:11.5, whiteSpace:"nowrap", flexShrink:0}}>
+                style={{...chip(filterMode===k, col), padding:"5px 11px", fontSize:12, whiteSpace:"nowrap", flexShrink:0}}>
                 {label}{n>0?` ${n}`:""}
               </button>
             ))}
@@ -572,12 +572,12 @@ function StudyVocab({ data, mutate, apiKey }) {
           {groupBy === "pos" && allGroups.length > 1 && (
             <div style={{ display:"flex", gap:5, marginTop:7, flexWrap:"wrap" }}>
               <button onClick={()=>setOnlyPos(null)}
-                style={{ ...chip(!onlyPos, STUDY_ACCENT), padding:"5px 11px", fontSize:11 }}>
+                style={{ ...chip(!onlyPos, STUDY_ACCENT), padding:"5px 11px", fontSize:12 }}>
                 전체
               </button>
               {allGroups.map((g)=>(
                 <button key={g.key} onClick={()=>setOnlyPos(onlyPos===g.key ? null : g.key)}
-                  style={{ ...chip(onlyPos===g.key, g.color), padding:"5px 11px", fontSize:11,
+                  style={{ ...chip(onlyPos===g.key, g.color), padding:"5px 11px", fontSize:12,
                     display:"flex", alignItems:"center", gap:5 }}>
                   <span style={{ width:7, height:7, borderRadius:"50%", background:g.color }} />
                   {g.label.replace(/\s*\(.*\)$/, "")}
@@ -597,18 +597,18 @@ function StudyVocab({ data, mutate, apiKey }) {
           ) : (
             <div style={{ display:"flex", gap:7, marginTop:9 }}>
               <button onClick={()=>{ setBi(0); setBrowseOn(true); }}
-                style={{ flex:1, padding:"11px 0", borderRadius:11, cursor:"pointer",
+                style={{ flex:1, padding:"11px 0", borderRadius:6, cursor:"pointer",
                   background:tint(STUDY_ACCENT,0.1), border:`1px solid ${tint(STUDY_ACCENT,0.35)}`,
-                  color:STUDY_ACCENT, fontSize:12.5, fontWeight:800 }}>
-                📖 하나씩 보기
-                <span style={{ fontSize:10.5, fontWeight:600, opacity:0.75, marginLeft:6 }}>{listed.length}</span>
+                  color:STUDY_ACCENT, fontSize:13, fontWeight:700 }}>
+                하나씩 보기
+                <span style={{ fontSize:11, fontWeight:600, opacity:0.75, marginLeft:6 }}>{listed.length}</span>
               </button>
               {speechReady() && (
                 <button onClick={()=>{ primeSpeech(); setListenOn(true); }}
-                  style={{ flex:1, padding:"11px 0", borderRadius:11, cursor:"pointer",
-                    background:tint("#8FD3FF",0.1), border:`1px solid ${tint("#8FD3FF",0.35)}`,
-                    color:"#8FD3FF", fontSize:12.5, fontWeight:800 }}>
-                  🎧 듣기 모드
+                  style={{ flex:1, padding:"11px 0", borderRadius:6, cursor:"pointer",
+                    background:tint("#6FB9F2",0.1), border:`1px solid ${tint("#6FB9F2",0.35)}`,
+                    color:"#6FB9F2", fontSize:13, fontWeight:700 }}>
+                  듣기 모드
                 </button>
               )}
             </div>
@@ -617,18 +617,18 @@ function StudyVocab({ data, mutate, apiKey }) {
           {/* 섹션(태그)으로 좁혀 본 상태를 눈에 보이게 — 왜 목록이 짧은지 알 수 있게 */}
           {tagFilter && (
             <div style={{ display:"flex", alignItems:"center", gap:7, marginTop:8, padding:"8px 11px",
-              background:tint(STUDY_ACCENT,0.1), border:`1px solid ${tint(STUDY_ACCENT,0.35)}`, borderRadius:10 }}>
-              <span style={{ fontSize:11, color:C.muted, fontWeight:700, flexShrink:0 }}>섹션</span>
-              <span style={{ flex:1, minWidth:0, fontSize:11.5, fontWeight:800, color:STUDY_ACCENT,
+              background:tint(STUDY_ACCENT,0.1), border:`1px solid ${tint(STUDY_ACCENT,0.35)}`, borderRadius:6 }}>
+              <span style={{ fontSize:12, color:C.muted, fontWeight:600, flexShrink:0 }}>섹션</span>
+              <span style={{ flex:1, minWidth:0, fontSize:12, fontWeight:700, color:STUDY_ACCENT,
                 overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{tagFilter}</span>
               <button onClick={()=>setTagFilter("")} style={{ background:"none", border:"none",
-                color:C.muted, fontSize:11, fontWeight:700, cursor:"pointer", padding:"0 2px", flexShrink:0 }}>해제</button>
+                color:C.muted, fontSize:12, fontWeight:600, cursor:"pointer", padding:"0 2px", flexShrink:0 }}>해제</button>
             </div>
           )}
 
           <div style={{ marginTop:11 }}>
             {listed.length===0 ? (
-              <div style={{ fontSize:12, color:C.muted, padding:"12px 0", textAlign:"center" }}>해당하는 항목이 없어요</div>
+              <div style={{ fontSize:13, color:C.muted, padding:"12px 0", textAlign:"center" }}>해당하는 항목이 없어요</div>
             ) : visibleGroups.map((g)=>(
               <div key={g.key}>
                 {groupBy !== "none" && (
@@ -639,11 +639,11 @@ function StudyVocab({ data, mutate, apiKey }) {
                       textAlign:"left" }}>
                     {/* 품사마다 색 점을 찍어 스크롤 중에도 어느 구간인지 바로 보이게 한다 */}
                     <span style={{ width:9, height:9, borderRadius:"50%", background:g.color, flexShrink:0 }} />
-                    <span style={{ fontSize:13, fontWeight:800, color:g.color }}>{g.label}</span>
-                    <span style={{ fontSize:10.5, fontWeight:700, color:g.color, opacity:0.75,
-                      background:tint(g.color,0.14), borderRadius:999, padding:"2px 8px" }}>{g.rows.length}</span>
+                    <span style={{ fontSize:14, fontWeight:700, color:g.color }}>{g.label}</span>
+                    <span style={{ fontSize:11, fontWeight:600, color:g.color, opacity:0.75,
+                      background:tint(g.color,0.14), borderRadius:6, padding:"2px 8px" }}>{g.rows.length}</span>
                     <div style={{ flex:1 }} />
-                    <span style={{ fontSize:11, color:C.muted }}>{folded.includes(g.key) ? "▸ 펼치기" : "▾"}</span>
+                    <span style={{ fontSize:12, color:C.muted }}>{folded.includes(g.key) ? "▸ 펼치기" : "▾"}</span>
                   </button>
                 )}
                 {(folded.includes(g.key) ? [] : g.rows).map((v)=>{
@@ -654,52 +654,52 @@ function StudyVocab({ data, mutate, apiKey }) {
                 <div key={v.id} style={{ padding:"11px 0", borderBottom:`1px solid ${C.line}` }}>
                   <div style={{ minWidth:0 }}>
                     <div style={{ display:"flex", alignItems:"center", gap:6, flexWrap:"wrap" }}>
-                      <span style={{ fontSize: isG?14:13.5, fontWeight:800, wordBreak:"break-word" }}>
+                      <span style={{ fontSize: isG?14:13.5, fontWeight:700, wordBreak:"break-word" }}>
                         <Marked text={isG ? splitTermList(v.term).head : v.term} />
                       </span>
-                      <span style={{ fontSize:9.5, fontWeight:800, color:ti.color, background:tint(ti.color,0.14),
-                        borderRadius:999, padding:"1px 7px" }}>{ti.label}</span>
+                      <span style={{ fontSize:11, fontWeight:700, color:ti.color, background:tint(ti.color,0.14),
+                        borderRadius:6, padding:"1px 7px" }}>{ti.label}</span>
                       {/* 품사 배지 — 테두리를 넣어 다른 배지(종류·오늘)와 확실히 구분되게 한다.
                           품사가 2개 이상이면 앞에 표시를 붙여 한눈에 알아보게 한다. */}
                       {posList(v.pos).length >= 2 && (
-                        <span style={{ fontSize:9, fontWeight:800, color:"#E08CFF",
-                          background:tint("#E08CFF",0.16), border:`1px solid ${tint("#E08CFF",0.45)}`,
-                          borderRadius:999, padding:"1px 6px" }}>다품사</span>
+                        <span style={{ fontSize:10, fontWeight:700, color:"#B9A2FF",
+                          background:tint("#B9A2FF",0.16), border:`1px solid ${tint("#B9A2FF",0.45)}`,
+                          borderRadius:6, padding:"1px 6px" }}>다품사</span>
                       )}
                       {posList(v.pos).map(pi=>(
-                        <span key={pi.k} style={{ fontSize:10, fontWeight:800, color:pi.color,
+                        <span key={pi.k} style={{ fontSize:11, fontWeight:700, color:pi.color,
                           background:tint(pi.color,0.16), border:`1px solid ${tint(pi.color,0.4)}`,
-                          borderRadius:6, padding:"1px 7px" }}>{pi.short}</span>
+                          borderRadius:4, padding:"1px 7px" }}>{pi.short}</span>
                       ))}
-                      {isMastered(v) && <span style={{ fontSize:9.5, fontWeight:800, color:TYPES.legs.color }}>✓ 외움</span>}
-                      {isDueToday(v) && <span style={{ fontSize:9, fontWeight:800, color:STUDY_ACCENT,
-                        background:tint(STUDY_ACCENT,0.14), borderRadius:999, padding:"1px 6px" }}>오늘</span>}
+                      {isMastered(v) && <span style={{ fontSize:11, fontWeight:700, color:C.good }}>✓ 외움</span>}
+                      {isDueToday(v) && <span style={{ fontSize:10, fontWeight:700, color:STUDY_ACCENT,
+                        background:tint(STUDY_ACCENT,0.14), borderRadius:6, padding:"1px 6px" }}>오늘</span>}
                       {v.type!=="grammar" && (
                         <button onClick={(e)=>{ e.stopPropagation(); speakWord(stripMarkup(v.term)); }} title="발음"
-                          style={{ background:"none", border:"none", cursor:"pointer", fontSize:12, padding:0, opacity:0.55 }}>🔊</button>
+                          style={{ background:"none", border:"none", cursor:"pointer", fontSize:13, padding:0, opacity:0.55 }}><Icon name="sound" size={18} /></button>
                       )}
                       {isPolysemous(v) && !isG && (
-                        <span style={{ fontSize:9, fontWeight:800, color:"#C9A6FF",
-                          background:tint("#C9A6FF",0.14), borderRadius:999, padding:"1px 6px" }}>
+                        <span style={{ fontSize:10, fontWeight:700, color:"#B9A2FF",
+                          background:tint("#B9A2FF",0.14), borderRadius:6, padding:"1px 6px" }}>
                           뜻 {Math.max(meaningCount(v), posList(v.pos).length)}개
                         </span>
                       )}
-                      {isOftenWrong(v) && <span style={{ fontSize:9, fontWeight:800, color:C.danger,
-                        background:tint(C.danger,0.13), borderRadius:999, padding:"1px 6px" }}>{num(v.wrong)}번 틀림</span>}
+                      {isOftenWrong(v) && <span style={{ fontSize:10, fontWeight:700, color:C.danger,
+                        background:tint(C.danger,0.13), borderRadius:6, padding:"1px 6px" }}>{num(v.wrong)}번 틀림</span>}
                     </div>
                     {isG ? <div style={{ marginTop:8 }}><GrammarBody v={v} /></div> : (<>
-                      {v.meaning && <div style={{ fontSize:12, color:C.muted, marginTop:3, lineHeight:1.55,
+                      {v.meaning && <div style={{ fontSize:13, color:C.muted, marginTop:3, lineHeight:1.55,
                         whiteSpace:"pre-wrap", wordBreak:"break-word", overflowWrap:"anywhere" }}><Marked text={v.meaning} /></div>}
-                      {v.note && <div style={{ fontSize:11, color:C.muted, marginTop:3, opacity:0.8, lineHeight:1.55,
+                      {v.note && <div style={{ fontSize:12, color:C.muted, marginTop:3, opacity:0.8, lineHeight:1.55,
                         whiteSpace:"pre-wrap", wordBreak:"break-word", overflowWrap:"anywhere" }}><Marked text={v.note} /></div>}
-                      {v.ex && <div style={{ fontSize:11, color:C.muted, marginTop:5, lineHeight:1.55, fontStyle:"italic",
+                      {v.ex && <div style={{ fontSize:12, color:C.muted, marginTop:5, lineHeight:1.55, fontStyle:"italic",
                         paddingLeft:9, borderLeft:`2px solid ${C.line}`, whiteSpace:"pre-wrap",
                         wordBreak:"break-word", overflowWrap:"anywhere" }}><Marked text={v.ex} /></div>}
                     </>)}
                     {/* 태그·숙련도와 버튼을 한 줄에 둔다. 세로로 쌓인 버튼 기둥이
                         본문 폭을 좁혀서 긴 문법 내용이 더 답답해 보였다. */}
                     <div style={{ display:"flex", alignItems:"center", gap:7, marginTop:9, flexWrap:"wrap" }}>
-                      {v.tag && <span style={{ fontSize:9.5, color:C.muted, background:C.surface2, borderRadius:999, padding:"2px 8px" }}>{v.tag}</span>}
+                      {v.tag && <span style={{ fontSize:11, color:C.muted, background:C.surface2, borderRadius:6, padding:"2px 8px" }}>{v.tag}</span>}
                       <div style={{ display:"flex", gap:2.5 }}>
                         {[0,1,2,3,4].map(i=>(
                           <span key={i} style={{ width:5, height:5, borderRadius:"50%",
@@ -710,18 +710,18 @@ function StudyVocab({ data, mutate, apiKey }) {
                       {/* 아이콘 버튼들이 13~15px로 작고 삭제 버튼과 붙어 있어 오작동이 나기 쉬웠다.
                           글리프 크기는 그대로 두고 누를 수 있는 면적만 34px로 넓힌다. */}
                       <button onClick={()=>toggleStar(v.id)} title={v.starred?"별표 해제":"별표"}
-                        style={{ background:"none", border:"none", cursor:"pointer", fontSize:15,
+                        style={{ background:"none", border:"none", cursor:"pointer", fontSize:16,
                           width:34, height:34, display:"inline-flex", alignItems:"center", justifyContent:"center",
                           padding:0, opacity: v.starred?1:0.3, lineHeight:1 }}>
-                        {v.starred ? "⭐" : "☆"}
+                        {v.starred ? "★" : "☆"}
                       </button>
                       <button onClick={()=>setEditId(editId===v.id?null:v.id)} title="수정"
                         style={{ background:"none", border:"none", cursor:"pointer", fontSize:14,
                           width:34, height:34, display:"inline-flex", alignItems:"center", justifyContent:"center",
-                          padding:0, opacity:0.7 }}>✏️</button>
+                          padding:0, opacity:0.7 }}><Icon name="note" size={16} /></button>
                       <button onClick={()=>bump(v.id, 1)} title="외웠어요"
-                        style={{ background:"none", border:`1px solid ${tint(TYPES.legs.color,0.4)}`, color:TYPES.legs.color,
-                          borderRadius:8, minWidth:38, height:34, cursor:"pointer", fontSize:12,
+                        style={{ background:"none", border:`1px solid ${tint(C.good,0.4)}`, color:C.good,
+                          borderRadius:6, minWidth:38, height:34, cursor:"pointer", fontSize:13,
                           display:"inline-flex", alignItems:"center", justifyContent:"center", padding:"0 8px" }}>✓</button>
                       <button onClick={()=>remove(v.id)} style={xBtn}>×</button>
                     </div>
@@ -739,13 +739,13 @@ function StudyVocab({ data, mutate, apiKey }) {
           {listed.length>limit && (
             <div style={{ marginTop:11 }}>
               <button onClick={()=>setLimit(l=>l+PAGE)}
-                style={{...ghost, width:"100%", fontSize:12.5, padding:"12px 0"}}>
+                style={{...ghost, width:"100%", fontSize:13, padding:"12px 0"}}>
                 더 보기 <span style={{ opacity:0.7 }}>· {listed.length-limit}개 남음</span>
               </button>
               {listed.length-limit > PAGE && (
                 <button onClick={()=>setLimit(listed.length)}
                   style={{ width:"100%", marginTop:7, background:"none", border:"none", color:C.muted,
-                    fontSize:11, cursor:"pointer", textDecoration:"underline" }}>
+                    fontSize:12, cursor:"pointer", textDecoration:"underline" }}>
                   전체 {listed.length}개 한 번에 보기
                 </button>
               )}

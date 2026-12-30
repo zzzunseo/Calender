@@ -103,31 +103,31 @@ export function VocabQuiz({ vocab, onAnswer, onStar, onClose }) {
         <div style={{ flexShrink:0 }}>
           <div style={grip} />
           <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:12 }}>
-            <span style={{ fontSize:16, fontWeight:800 }}>단어 퀴즈</span>
+            <span style={{ fontSize:16, fontWeight:700 }}>단어 퀴즈</span>
             <div style={{ display:"flex", alignItems:"center", gap:9 }}>
               {canSpeak && (
                 <button onClick={()=>{ const on = !autoSpeak; if (on) primeSpeech(); setAutoSpeak(on); }}
                   title="문제가 넘어갈 때 발음 자동 재생"
-                  style={{ fontSize:10.5, fontWeight:800, cursor:"pointer", padding:"4px 9px", borderRadius:999,
+                  style={{ fontSize:11, fontWeight:700, cursor:"pointer", padding:"4px 9px", borderRadius:6,
                     background: autoSpeak ? tint(STUDY_ACCENT,0.18) : "transparent",
-                    border:`1px solid ${autoSpeak ? STUDY_ACCENT : C.line}`,
+                    border:`1px solid ${autoSpeak ? STUDY_ACCENT :"transparent"}`,
                     color: autoSpeak ? STUDY_ACCENT : C.muted }}>
-                  🔊 자동 {autoSpeak ? "켬" : "끔"}
+                  자동 {autoSpeak ? "켬" : "끔"}
                 </button>
               )}
-              {started && !done && <span style={{ fontSize:12, color:C.muted }}>{qi+1} / {qs.length}</span>}
+              {started && !done && <span style={{ fontSize:13, color:C.muted }}>{qi+1} / {qs.length}</span>}
             </div>
           </div>
         </div>
 
         <div style={{ flex:"1 1 auto", minHeight:0, overflowY:"auto", paddingRight:2, overscrollBehavior:"contain" }}>
           {!enough ? (
-            <div style={{ fontSize:12.5, color:C.muted, lineHeight:1.7, padding:"14px 0" }}>
+            <div style={{ fontSize:13, color:C.muted, lineHeight:1.7, padding:"14px 0" }}>
               퀴즈를 내려면 뜻이 있는 단어가 <b style={{color:C.text}}>4개 이상</b> 필요해요.
               지금은 {pool.length}개예요 — 단어를 조금 더 추가해보세요.
             </div>
           ) : !started ? (<>
-            <div style={{ fontSize:11, color:C.muted, fontWeight:700, marginBottom:7 }}>문제 방향</div>
+            <div style={{ fontSize:12, color:C.muted, fontWeight:600, marginBottom:7 }}>문제 방향</div>
             <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:6 }}>
               {[["t2m","단어 → 뜻"],["m2t","뜻 → 단어"],["cloze","빈칸 채우기"],["pos","품사 맞히기"]].map(([k,l])=>{
                 const n = k==="cloze" ? vocab.filter(clozeReady).length
@@ -137,73 +137,73 @@ export function VocabQuiz({ vocab, onAnswer, onStar, onClose }) {
                 return (
                   <button key={k} onClick={()=>!off && setDir(k)} disabled={off}
                     style={{...chip(dir===k, STUDY_ACCENT), flex:1, textAlign:"center", padding:"9px 0",
-                      fontSize:11.5, opacity: off?0.4:1}}>{l}</button>
+                      fontSize:12, opacity: off?0.4:1}}>{l}</button>
                 );
               })}
             </div>
             {dir==="pos" && (
-              <div style={{ fontSize:10.5, color:C.muted, marginTop:6, lineHeight:1.55 }}>
+              <div style={{ fontSize:11, color:C.muted, marginTop:6, lineHeight:1.55 }}>
                 품사가 <b style={{color:C.text}}>하나만</b> 입력된 단어로 문제를 만들어요
                 ({vocab.filter(v=>v.term && posList(v.pos).length===1).length}개).
                 품사가 둘 이상이면 정답이 여러 개라 제외돼요.
               </div>
             )}
             {dir==="cloze" && (
-              <div style={{ fontSize:10.5, color:C.muted, marginTop:6, lineHeight:1.55 }}>
+              <div style={{ fontSize:11, color:C.muted, marginTop:6, lineHeight:1.55 }}>
                 예문이 있는 단어로 문제를 만들어요 ({vocab.filter(clozeReady).length}개).
                 예문은 단어 추가·수정할 때 <b style={{color:C.text}}>예문·메모</b> 칸에 적으면 돼요.
               </div>
             )}
-            <div style={{ fontSize:11, color:C.muted, fontWeight:700, margin:"14px 0 7px" }}>범위</div>
+            <div style={{ fontSize:12, color:C.muted, fontWeight:600, margin:"14px 0 7px" }}>범위</div>
             <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:6 }}>
               {[["weak","아직 못 외운 것", pool.filter(v=>!isMastered(v)).length, C.amber],
-                ["star","⭐ 별표", pool.filter(v=>v.starred).length, "#FFD24B"],
+                ["star","★ 별표", pool.filter(v=>v.starred).length, "#F7C325"],
                 ["wrong","자주 틀림", pool.filter(isOftenWrong).length, C.danger],
-                ["poly","🔀 여러 뜻", pool.filter(isPolysemous).length, "#C9A6FF"],
+                ["poly","여러 뜻", pool.filter(isPolysemous).length, "#B9A2FF"],
                 ["all","전체", pool.length, STUDY_ACCENT]].map(([k,l,n,col])=>(
                 <button key={k} onClick={()=>setScope(k)} disabled={n===0 && k!=="all"}
-                  style={{...chip(scope===k, col), textAlign:"center", padding:"9px 0", fontSize:11.5,
+                  style={{...chip(scope===k, col), textAlign:"center", padding:"9px 0", fontSize:12,
                     opacity:(n===0&&k!=="all")?0.35:1,
                     // 5개라 2열 격자에서 마지막 하나가 혼자 남으므로 "전체"는 한 줄을 다 쓰게 한다
                     ...(k==="all" ? { gridColumn:"1 / -1" } : {})}}>{l} {n}</button>
               ))}
             </div>
             {scoped.length>0 && scoped.length<4 && (
-              <div style={{ fontSize:10.5, color:C.muted, marginTop:7, lineHeight:1.5 }}>
+              <div style={{ fontSize:11, color:C.muted, marginTop:7, lineHeight:1.5 }}>
                 이 범위는 {scoped.length}개뿐이라 보기를 채우려고 다른 단어도 섞여요.
               </div>
             )}
             <button onClick={build} style={{...primary(STUDY_ACCENT), width:"100%", marginTop:16}}>퀴즈 시작 (최대 10문제)</button>
-            <div style={{ fontSize:10.5, color:C.muted, marginTop:9, lineHeight:1.55 }}>
+            <div style={{ fontSize:11, color:C.muted, marginTop:9, lineHeight:1.55 }}>
               맞히면 숙련도가 오르고, 틀리면 내려가서 복습 대기열로 다시 들어와요.
             </div>
           </>) : done ? (<>
             <div style={{ textAlign:"center", padding:"18px 0" }}>
-              <div style={{ fontSize:34, fontWeight:800, color: correct===qs.length?TYPES.legs.color:STUDY_ACCENT, letterSpacing:-1 }}>
+              <div style={{ fontSize:28, fontWeight:700, color: correct===qs.length?C.good:STUDY_ACCENT, letterSpacing:-1 }}>
                 {correct} / {qs.length}
               </div>
-              <div style={{ fontSize:13, color:C.muted, marginTop:6 }}>
-                {correct===qs.length ? "전부 맞혔어요! 🎉" : `정답률 ${Math.round(correct/qs.length*100)}%`}
+              <div style={{ fontSize:14, color:C.muted, marginTop:6 }}>
+                {correct===qs.length ? "전부 맞혔어요!" : `정답률 ${Math.round(correct/qs.length*100)}%`}
               </div>
             </div>
             {wrongList.length>0 && (
               <div style={{ marginTop:6 }}>
-                <div style={{ fontSize:11.5, color:C.amber, fontWeight:800, marginBottom:8 }}>틀린 단어 {wrongList.length}개 — 다시 볼까요?</div>
+                <div style={{ fontSize:12, color:C.amber, fontWeight:700, marginBottom:8 }}>틀린 단어 {wrongList.length}개 — 다시 볼까요?</div>
                 {wrongList.map((v)=>{
                   const pl = posList(v.pos);
                   return (
                     <div key={v.id} style={{ display:"flex", alignItems:"center", gap:8, padding:"9px 0", borderBottom:`1px solid ${C.line}` }}>
                       <div style={{ flex:1, minWidth:0 }}>
                         <div style={{ display:"flex", alignItems:"center", gap:6, flexWrap:"wrap" }}>
-                          <span style={{ fontSize:13, fontWeight:800 }}>{v.term}</span>
-                          {pl.map(p=>(<span key={p.k} style={{ fontSize:9, fontWeight:800, color:p.color, background:tint(p.color,0.14), borderRadius:999, padding:"1px 6px", marginRight:3 }}>{p.short}</span>))}
+                          <span style={{ fontSize:14, fontWeight:700 }}>{v.term}</span>
+                          {pl.map(p=>(<span key={p.k} style={{ fontSize:10, fontWeight:700, color:p.color, background:tint(p.color,0.14), borderRadius:6, padding:"1px 6px", marginRight:3 }}>{p.short}</span>))}
                         </div>
-                        <div style={{ fontSize:12, color:STUDY_ACCENT, marginTop:3 }}>{v.meaning}</div>
+                        <div style={{ fontSize:13, color:STUDY_ACCENT, marginTop:3 }}>{v.meaning}</div>
                       </div>
                       <button onClick={()=>{ onStar(v.id); setStarred(x=>({...x,[v.id]:!x[v.id]})); }}
                         style={{ background:"none", border:"none", cursor:"pointer", fontSize:18, padding:"0 2px",
                           opacity: (starredMap[v.id] ?? v.starred) ? 1 : 0.3, flexShrink:0 }}>
-                        {(starredMap[v.id] ?? v.starred) ? "⭐" : "☆"}
+                        {(starredMap[v.id] ?? v.starred) ? "★" : "☆"}
                       </button>
                     </div>
                   );
@@ -216,37 +216,37 @@ export function VocabQuiz({ vocab, onAnswer, onStar, onClose }) {
             </div>
           </>) : cur ? (<>
             {/* 진행바 */}
-            <div style={{ height:5, background:C.surface2, borderRadius:99, overflow:"hidden", marginBottom:14 }}>
-              <div style={{ width:`${Math.round(qi/qs.length*100)}%`, height:"100%", background:STUDY_ACCENT, borderRadius:99, transition:"width .3s" }} />
+            <div style={{ height:5, background:C.surface2, borderRadius:3, overflow:"hidden", marginBottom:14 }}>
+              <div style={{ width:`${Math.round(qi/qs.length*100)}%`, height:"100%", background:STUDY_ACCENT, borderRadius:3, transition:"width .3s" }} />
             </div>
 
-            <div style={{ padding:"22px 14px", borderRadius:13, background:C.surface2, textAlign:"center",
-              border:`1px solid ${C.line}`, minHeight:74, display:"flex", flexDirection:"column",
+            <div style={{ padding:"22px 14px", borderRadius:8, background:C.surface2, textAlign:"center",
+              border:"none", minHeight:74, display:"flex", flexDirection:"column",
               alignItems:"center", justifyContent:"center", gap:7 }}>
               {dir==="pos" ? (
                 <>
-                  <div style={{ fontSize:21, fontWeight:800, lineHeight:1.3, wordBreak:"break-word" }}>{cur.v.term}</div>
+                  <div style={{ fontSize:22, fontWeight:700, lineHeight:1.3, wordBreak:"break-word" }}>{cur.v.term}</div>
                   {cur.v.meaning && (
-                    <div style={{ fontSize:12.5, color:C.muted, marginTop:2 }}>{hidePos(cur.v.meaning)}</div>
+                    <div style={{ fontSize:13, color:C.muted, marginTop:2 }}>{hidePos(cur.v.meaning)}</div>
                   )}
-                  <div style={{ fontSize:10.5, color:STUDY_ACCENT, fontWeight:700, marginTop:4 }}>이 단어의 품사는?</div>
+                  <div style={{ fontSize:11, color:STUDY_ACCENT, fontWeight:600, marginTop:4 }}>이 단어의 품사는?</div>
                 </>
               ) : dir==="cloze" ? (
-                <div style={{ fontSize:16, fontWeight:700, lineHeight:1.6, wordBreak:"break-word", textAlign:"left" }}>
+                <div style={{ fontSize:16, fontWeight:600, lineHeight:1.6, wordBreak:"break-word", textAlign:"left" }}>
                   {cur.cloze}
                 </div>
               ) : (
-                <div style={{ fontSize:20, fontWeight:800, lineHeight:1.35, wordBreak:"break-word" }}>{question(cur.v)}</div>
+                <div style={{ fontSize:22, fontWeight:700, lineHeight:1.35, wordBreak:"break-word" }}>{question(cur.v)}</div>
               )}
-              {cur.v.tag && <div style={{ fontSize:10, color:C.muted }}>{cur.v.tag}</div>}
+              {cur.v.tag && <div style={{ fontSize:11, color:C.muted }}>{cur.v.tag}</div>}
 
               {/* 발음 듣기 — 아직 답을 못 고른 상태에서 답이 새는 방향은 버튼을 숨긴다 */}
               {canSpeak && speakable && (
                 <button onClick={()=>speakWord(stripMarkup(speakable))} title="발음 듣기"
                   style={{ marginTop:2, display:"flex", alignItems:"center", gap:5, cursor:"pointer",
                     background:tint(STUDY_ACCENT,0.12), border:`1px solid ${tint(STUDY_ACCENT,0.35)}`,
-                    borderRadius:999, padding:"5px 12px", color:STUDY_ACCENT, fontSize:11, fontWeight:800 }}>
-                  🔊 발음 듣기
+                    borderRadius:6, padding:"5px 12px", color:STUDY_ACCENT, fontSize:12, fontWeight:700 }}>
+                  발음 듣기
                 </button>
               )}
             </div>
@@ -256,18 +256,18 @@ export function VocabQuiz({ vocab, onAnswer, onStar, onClose }) {
                 const isAns = o.id===(cur.answerId ?? cur.v.id);
                 const isPicked = picked && picked.id===o.id;
                 const show = !!picked;
-                const bg = show && isAns ? tint(TYPES.legs.color,0.16)
+                const bg = show && isAns ? tint(C.good,0.16)
                   : show && isPicked ? tint(C.danger,0.14) : C.surface2;
-                const bd = show && isAns ? TYPES.legs.color
+                const bd = show && isAns ? C.good
                   : show && isPicked ? C.danger : C.line;
                 return (
                   <button key={o.id} onClick={()=>choose(o)} disabled={!!picked}
-                    style={{ textAlign:"left", padding:"13px 14px", borderRadius:11, cursor:picked?"default":"pointer",
-                      background:bg, border:`1.5px solid ${bd}`, color:C.text, fontSize:13.5, fontWeight:700,
+                    style={{ textAlign:"left", padding:"13px 14px", borderRadius:6, cursor:picked?"default":"pointer",
+                      background:bg, border:`1.5px solid ${bd}`, color:C.text, fontSize:14, fontWeight:600,
                       display:"flex", alignItems:"center", justifyContent:"space-between", gap:8, transition:"all .15s" }}>
                     <span style={{ flex:1, minWidth:0, wordBreak:"break-word" }}>{label(o)}</span>
-                    {show && isAns && <span style={{ color:TYPES.legs.color, fontWeight:900, flexShrink:0 }}>✓</span>}
-                    {show && isPicked && !isAns && <span style={{ color:C.danger, fontWeight:900, flexShrink:0 }}>✕</span>}
+                    {show && isAns && <span style={{ color:C.good, fontWeight:700, flexShrink:0 }}>✓</span>}
+                    {show && isPicked && !isAns && <span style={{ color:C.danger, fontWeight:700, flexShrink:0 }}>✕</span>}
                   </button>
                 );
               })}
@@ -275,11 +275,11 @@ export function VocabQuiz({ vocab, onAnswer, onStar, onClose }) {
 
             {/* 답을 고른 뒤에는 원래 문장과 뜻을 보여줘 문맥째로 익히게 한다 */}
             {picked && dir==="cloze" && (
-              <div style={{ marginTop:11, padding:"11px 12px", background:C.surface2, borderRadius:10 }}>
-                <div style={{ fontSize:12.5, lineHeight:1.6, color:C.text }}>
+              <div style={{ marginTop:11, padding:"11px 12px", background:C.surface2, borderRadius:6 }}>
+                <div style={{ fontSize:13, lineHeight:1.6, color:C.text }}>
                   {String(cur.v.note||"")}
                 </div>
-                <div style={{ fontSize:11.5, color:STUDY_ACCENT, fontWeight:700, marginTop:5 }}>
+                <div style={{ fontSize:12, color:STUDY_ACCENT, fontWeight:600, marginTop:5 }}>
                   {cur.v.term} — {cur.v.meaning}
                 </div>
               </div>

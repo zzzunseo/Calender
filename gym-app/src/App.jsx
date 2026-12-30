@@ -14,7 +14,7 @@ const Body = lazy(() => import("./tabs/Body.jsx"));
 // 탭을 불러오는 잠깐 동안 보여줄 자리표시
 function TabFallback() {
   return (
-    <div style={{ padding:"48px 18px", textAlign:"center", color:C.muted, fontSize:12.5 }}>
+    <div style={{ padding:"48px 18px", textAlign:"center", color:C.muted, fontSize:13 }}>
       불러오는 중…
     </div>
   );
@@ -25,7 +25,9 @@ export default function App() {
   // 설정 항목이 몸 탭 여기저기에 흩어져 있어서, 어디서 바꾸는지 매번 헤매게 된다.
   // 탭만 옮기면 사용자가 다시 찾아 내려가야 하므로 "어느 카드로 갈지"를 함께 넘긴다.
   const [tabFocus, setTabFocus] = useState(null);
-  const goToTab = (t, focus=null) => { setTab(t); setTabFocus(focus); };
+  const [quickOpen, setQuickOpen] = useState(false);   // 빠른 기록 메뉴 (오늘 탭은 입력칸 옆 + 로 연다)
+  const [foodSheet, setFoodSheet] = useState(false);   // 오늘 탭 음식 기록 시트
+  const goToTab = (t, focus=null) => { setTab(t); setTabFocus(focus); setQuickOpen(false); window.scrollTo(0, 0); };
   const [data, setData] = useState(normalize({}));
   const [loading, setLoading] = useState(true);
   const [saveStatus, setSaveStatus] = useState("idle"); // idle | pending | saving | saved | error
@@ -326,19 +328,19 @@ export default function App() {
     const [lo,hi] = proteinRangeKg(data.profile);
     return { low:Math.round(w*lo), high:Math.round(w*hi) }; };
 
-  if (loading) return <div style={{ background:C.bg,color:C.muted,minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"system-ui" }}>불러오는 중…</div>;
+  if (loading) return <div style={{ background:C.bg,color:C.muted,minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center" }}>불러오는 중…</div>;
 
   const favProps = { favorites:data.favorites, addFavorite, removeFavorite };
 
   return (
-    <div style={{ background:`linear-gradient(180deg, #17181e 0%, ${C.bg} 220px)`, color:C.text, minHeight:"100vh", maxWidth:460, margin:"0 auto",
-      fontFamily:"system-ui, -apple-system, sans-serif", paddingBottom:84, paddingTop:"env(safe-area-inset-top)" }}>
+    <div style={{ background:C.bg, color:C.text, minHeight:"100vh", maxWidth:460, margin:"0 auto",
+      paddingBottom:84, paddingTop:"env(safe-area-inset-top)" }}>
       <div key={tab} className="tab-content">
         {/* 탭 코드를 불러오는 동안 자리표시를 보여준다 */}
         <Suspense fallback={<TabFallback />}>
-          {tab==="today" && <Today data={viewData} updateDay={updateDay} addFoodsToday={addFoodsToday} target={proteinTarget()} tdee={tdeeNow()} weight={latestWeight()} favProps={favProps} apiKey={data.profile.apiKey} customFoods={data.customFoods} mutate={mutate} goToTab={goToTab} />}
+          {tab==="today" && <Today data={viewData} updateDay={updateDay} addFoodsToday={addFoodsToday} target={proteinTarget()} tdee={tdeeNow()} weight={latestWeight()} favProps={favProps} apiKey={data.profile.apiKey} customFoods={data.customFoods} mutate={mutate} goToTab={goToTab} onQuick={()=>setQuickOpen(true)} foodSheet={foodSheet} setFoodSheet={setFoodSheet} />}
           {tab==="calendar" && <Calendar data={data} persist={persist} updateDay={updateDay} favProps={favProps} apiKey={data.profile.apiKey} customFoods={data.customFoods} routines={data.routines} mutate={mutate} />}
-          {tab==="foods" && <Foods addFoodsToday={addFoodsToday} apiKey={data.profile.apiKey} customFoods={data.customFoods} mutate={mutate} schedule={data.schedule} favorites={data.favorites} mealSets={data.mealSets} target={proteinTarget()} tdee={tdeeNow()} surplus={surplusNow} addFavorite={addFavorite} removeFavorite={removeFavorite} barcodes={data.barcodes} foodPrefs={data.foodPrefs||{}} />}
+          {tab==="foods" && <Foods addFoodsToday={addFoodsToday} apiKey={data.profile.apiKey} customFoods={data.customFoods} mutate={mutate} schedule={data.schedule} favorites={data.favorites} mealSets={data.mealSets} target={proteinTarget()} tdee={tdeeNow()} surplus={surplusNow} addFavorite={addFavorite} removeFavorite={removeFavorite} barcodes={data.barcodes} foodPrefs={data.foodPrefs||{}} focus={tabFocus} onFocusDone={()=>setTabFocus(null)} />}
           {tab==="study" && <Study data={data} persist={persist} mutate={mutate} />}
           {tab==="stats" && <Stats data={viewData} target={proteinTarget()} tdee={tdeeNow()} weight={latestWeight()} mutate={mutate} />}
           {tab==="body" && <Body data={data} persist={persist} mutate={mutate} target={proteinTarget()} latestWeight={latestWeight()} tdee={computeTDEE(data.profile, latestWeight())} cloud={cloud} focus={tabFocus} onFocusDone={()=>setTabFocus(null)} />}
@@ -346,16 +348,17 @@ export default function App() {
       </div>
       <CloudIncomingBanner incoming={incoming} onApply={applyIncoming} onDismiss={()=>setIncoming(null)} />
       <SaveBadge status={saveStatus} onRetry={flushWrite} />
-      <UndoToast state={undoState} onUndo={runUndo} onClose={()=>setUndoState(null)} />
+      <UndoToast lift={tab==="today"?66:0} state={undoState} onUndo={runUndo} onClose={()=>setUndoState(null)} />
       <QuickAdd day={data.schedule[todayKey()] || emptyDay()} updateToday={(patch)=>updateDay(todayKey(), patch)}
-        weight={latestWeight()} onGoToday={()=>setTab("today")}
+        weight={latestWeight()} open={quickOpen} setOpen={setQuickOpen} docked={tab==="today"}
+        onGoToday={()=>{ setTab("today"); setFoodSheet(true); }}
         onAddVocab={({term, meaning})=>mutate((prev)=>{
           const exists = (prev.vocab||[]).some(v=>String(v.term).trim().toLowerCase()===term.toLowerCase());
           if (exists) return prev;
           return { ...prev, vocab:[...(prev.vocab||[]), { id:uid(), type:"word", term, meaning,
             note:"", tag:"", pos:"", level:0, reviewCount:0, wrong:0, starred:false, lastReview:null, created:todayKey() }] };
         })} />
-      <TabBar tab={tab} setTab={setTab} />
+      <TabBar tab={tab} setTab={goToTab} />
     </div>
   );
 }
@@ -374,38 +377,38 @@ function CloudIncomingBanner({ incoming, onApply, onDismiss }) {
   const loses = rows.some(([, a, b]) => a > b);
   return (
     <div style={{ position:"fixed", left:12, right:12, bottom:"calc(150px + env(safe-area-inset-bottom))", zIndex:60, maxWidth:436, margin:"0 auto",
-      background:C.surface, border:`1px solid ${tint("#8FD3FF",0.45)}`, borderRadius:16, padding:"14px 15px",
+      background:C.surface, border:"none", borderRadius:8, padding:"16px",
       boxShadow:"0 8px 26px rgba(0,0,0,0.45)" }}>
-      <div style={{ fontSize:13, fontWeight:800, color:"#8FD3FF" }}>
-        ☁️ 다른 기기의 최신 기록이 있어요
+      <div style={{ fontSize:14, fontWeight:700, color:"#6FB9F2" }}>
+        다른 기기의 최신 기록이 있어요
       </div>
-      <div style={{ fontSize:11.5, color:C.muted, marginTop:5, lineHeight:1.55 }}>
+      <div style={{ fontSize:12, color:C.muted, marginTop:5, lineHeight:1.55 }}>
         {incoming.device ? `${incoming.device}에서 ` : ""}{fmtAgo(incoming.remoteStamp)}에 저장됐어요.
       </div>
       {rows.length > 0 && (
-        <div style={{ marginTop:9, background:C.surface2, borderRadius:10, padding:"9px 11px" }}>
+        <div style={{ marginTop:9, background:C.surface2, borderRadius:6, padding:"9px 11px" }}>
           {rows.map(([k, a, b])=>(
-            <div key={k} style={{ display:"flex", justifyContent:"space-between", fontSize:11.5, padding:"2px 0" }}>
+            <div key={k} style={{ display:"flex", justifyContent:"space-between", fontSize:12, padding:"2px 0" }}>
               <span style={{ color:C.muted }}>{k}</span>
-              <span style={{ color:C.text, fontWeight:700 }}>
-                {a ?? 0} → <span style={{ color: b > (a ?? 0) ? "#B6E34B" : C.danger }}>{b ?? 0}</span>
+              <span style={{ color:C.text, fontWeight:600 }}>
+                {a ?? 0} → <span style={{ color: b > (a ?? 0) ? "#4FC27E" : C.danger }}>{b ?? 0}</span>
               </span>
             </div>
           ))}
         </div>
       )}
       {loses && (
-        <div style={{ fontSize:11, color:C.amber, marginTop:8, lineHeight:1.5 }}>
-          ⚠️ 이 기기에만 있는 기록이 사라질 수 있어요. 가져오기 후 9초 안에 되돌릴 수 있어요.
+        <div style={{ fontSize:12, color:C.amber, marginTop:8, lineHeight:1.5 }}>
+          이 기기에만 있는 기록이 사라질 수 있어요. 가져오기 후 9초 안에 되돌릴 수 있어요.
         </div>
       )}
       <div style={{ display:"flex", gap:8, marginTop:11 }}>
-        <button onClick={onDismiss} style={{ flex:1, padding:"11px", borderRadius:11, cursor:"pointer",
-          background:"transparent", border:`1px solid ${C.line}`, color:C.muted, fontSize:12.5, fontWeight:700 }}>
+        <button onClick={onDismiss} style={{ flex:1, padding:"11px", borderRadius:6, cursor:"pointer",
+          background:"transparent", border:`1px solid ${C.line}`, color:C.muted, fontSize:13, fontWeight:600 }}>
           이 기기 유지
         </button>
-        <button onClick={onApply} style={{ flex:1.4, padding:"11px", borderRadius:11, cursor:"pointer",
-          background:"#8FD3FF", border:"none", color:"#141519", fontSize:12.5, fontWeight:800 }}>
+        <button onClick={onApply} style={{ flex:1.4, padding:"11px", borderRadius:6, cursor:"pointer",
+          background:"#6FB9F2", border:"none", color:"#1D1F24", fontSize:13, fontWeight:700 }}>
           가져오기
         </button>
       </div>

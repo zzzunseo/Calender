@@ -9,10 +9,10 @@ export const DEFAULT_SUBJECTS = ["토익", "자격증"];
 // 토익 학습 영역 — 기록·점수를 파트 단위로 쪼개서 약점을 보이게 한다
 
 export const TOEIC_PARTS = [
-  { k:"lc",  label:"LC",   desc:"Part 1~4", color:"#5AA9FF" },
-  { k:"rc",  label:"RC",   desc:"Part 5~7", color:"#FFB74B" },
-  { k:"voca",label:"어휘", desc:"단어·숙어", color:"#C9A6FF" },
-  { k:"gram",label:"문법", desc:"교재 섹션", color:"#5AD1A0" },
+  { k:"lc",  label:"LC",   desc:"Part 1~4", color:"#7FAEFF" },
+  { k:"rc",  label:"RC",   desc:"Part 5~7", color:"#F7C325" },
+  { k:"voca",label:"어휘", desc:"단어·숙어", color:"#B9A2FF" },
+  { k:"gram",label:"문법", desc:"교재 섹션", color:"#4FC27E" },
 ];
 
 export const partInfo = (k)=> TOEIC_PARTS.find(p=>p.k===k) || null;
@@ -139,7 +139,7 @@ export const parseVocabLines = (text) => {
 // 숙련도 0~5. 복습에서 "알아요"면 +1, "헷갈려요"면 -1(최소 0)
 
 
-export const STUDY_PALETTE = ["#7C9CFF", "#FF9F6B", "#5AD1A0", "#E08CFF", "#FFD24B", "#4FC0D0"];
+export const STUDY_PALETTE = ["#7FAEFF", "#FF9A5C", "#4FC27E", "#B9A2FF", "#F7C325", "#6FB9F2"];
 
 export const colorForSubject = (name) => { let h=0; for(const c of String(name)) h=(h*31+c.charCodeAt(0))>>>0; return STUDY_PALETTE[h % STUDY_PALETTE.length]; };
 

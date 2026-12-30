@@ -1,25 +1,35 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { lookupLocalFoods } from "./foodDB.js";
+import { lookupLocalFoods, searchAllFoods } from "./foodDB.js";
+import { Icon } from "./icons.jsx";
+
+export const C = {
+  bg:"#2A2C32", surface:"#35383F", surface2:"#434750", line:"#4C515B", text:"#FFFFFF", muted:"#BFC3CB",
+  accent:"#F7C325", amber:"#F7C325", danger:"#FF7B72", good:"#4FC27E", info:"#6FB9F2", steel:"#8D939E", ink:"#1D1F24",
+};
+// 바벨 원판 색 — 실제 역도 원판처럼 무거울수록 빨강
+export const PLATE = { red:"#E03C3C", blue:"#3B78EC", yellow:"#F7C325", green:"#35AE63" };
+// 제목·큰 숫자용 글꼴. 굵기는 글꼴 자체에 들어 있어 400으로 둔다
+export const disp = { fontFamily:"'Black Han Sans', Pretendard, sans-serif", fontWeight:400, letterSpacing:0 };
 
 export const TYPES = {
-  push:  { label: "PUSH",  sub: "가슴·어깨·삼두", color: "#FF6B3D" },
-  pull:  { label: "PULL",  sub: "등·이두",       color: "#35C4D8" },
-  legs:  { label: "LEGS",  sub: "하체·복근",     color: "#B6E34B" },
-  upper: { label: "상체",  sub: "가슴·등·어깨",   color: "#A97BFF" },
-  lower: { label: "하체+팔", sub: "하체·팔 보완", color: "#FF5C8A" },
-  custom:{ label: "직접선택", sub: "",            color: "#EDE9E0" },
-  rest:  { label: "휴식",  sub: "",              color: "#565963" },
+  push:  { label: "PUSH",  sub: "가슴·어깨·삼두", color: "#FF9A5C" },
+  pull:  { label: "PULL",  sub: "등·이두",       color: "#6FB9F2" },
+  legs:  { label: "LEGS",  sub: "하체·복근",     color: "#4FC27E" },
+  upper: { label: "상체",  sub: "가슴·등·어깨",   color: "#B9A2FF" },
+  lower: { label: "하체+팔", sub: "하체·팔 보완", color: "#FF9BB8" },
+  custom:{ label: "직접선택", sub: "",            color: "#FFFFFF" },
+  rest:  { label: "휴식",  sub: "",              color: "#8D939E" },
 };
 
 export const PARTS = ["가슴", "가슴안쪽", "등", "어깨", "후면어깨", "하체", "둔근", "이두", "삼두", "복근"];
 // 부위를 큰 갈래로 묶어 색으로 구분한다. 캘린더에서 "등·삼두" 같은 조합도 색으로 한눈에 보이게.
 
 export const PART_GROUPS = [
-  { key:"당기기", parts:["등","후면어깨","이두"],           color:"#35C4D8" },
-  { key:"밀기",   parts:["가슴","가슴안쪽","어깨","삼두"], color:"#FF7A45" },
-  { key:"하체",   parts:["하체","둔근"],                   color:"#B6E34B" },
-  { key:"코어",   parts:["복근"],                          color:"#FFC24B" },
+  { key:"당기기", parts:["등","후면어깨","이두"],           color:"#6FB9F2" },
+  { key:"밀기",   parts:["가슴","가슴안쪽","어깨","삼두"], color:"#FF9A5C" },
+  { key:"하체",   parts:["하체","둔근"],                   color:"#4FC27E" },
+  { key:"코어",   parts:["복근"],                          color:"#F7C325" },
 ];
 
 export const partBreakdown = (partSets) => {
@@ -35,10 +45,10 @@ export const partBreakdown = (partSets) => {
 };
 
 export const CARDIO = {
-  treadmill: { label: "트레드밀", color: "#FFC24B" },
-  stairs:    { label: "천국의 계단", color: "#FF8C42" },
-  running:   { label: "런닝머신", color: "#5AD1A0" },
-  etc:       { label: "기타", color: "#9AA3AF" },   // 사이클·수영·등산 등
+  treadmill: { label: "트레드밀", color: "#F7C325" },
+  stairs:    { label: "천국의 계단", color: "#FF9A5C" },
+  running:   { label: "런닝머신", color: "#4FC27E" },
+  etc:       { label: "기타", color: "#BFC3CB" },   // 사이클·수영·등산 등
 };
 // 저장된 기록의 유산소 종류가 위 목록에 없을 수도 있다(예전 데이터·백업 복원 등).
 // 그때 CARDIO[없는키].color 를 읽으면 화면 전체가 죽으므로 항상 이 함수로 조회한다.
@@ -47,21 +57,21 @@ export const cardioInfo = (k)=> CARDIO[k] || CARDIO.etc;
 export const WEEKDAYS = ["일","월","화","수","목","금","토"];
 
 export const VOCAB_TYPES = [
-  { k:"word",    label:"단어",  icon:"📝", color:"#5AA9FF" },
-  { k:"idiom",   label:"숙어",  icon:"🔗", color:"#C9A6FF" },
-  { k:"grammar", label:"문법",  icon:"📐", color:"#5AD1A0" },
+  { k:"word",    label:"단어",  icon:"📝", color:"#7FAEFF" },
+  { k:"idiom",   label:"숙어",  icon:"🔗", color:"#B9A2FF" },
+  { k:"grammar", label:"문법",  icon:"📐", color:"#4FC27E" },
 ];
 
 export const vocabTypeInfo = (k)=> VOCAB_TYPES.find(t=>t.k===k) || VOCAB_TYPES[0];
 // 품사 — 토익 Part 5에서 품사 구분이 자주 나오므로 단어마다 표시
 
 export const POS_LIST = [
-  { k:"n",    label:"명사",   short:"n.",    color:"#5AA9FF" },
-  { k:"v",    label:"동사",   short:"v.",    color:"#FF8C42" },
-  { k:"adj",  label:"형용사", short:"adj.",  color:"#5AD1A0" },
-  { k:"adv",  label:"부사",   short:"adv.",  color:"#C9A6FF" },
-  { k:"prep", label:"전치사", short:"prep.", color:"#FFB74B" },
-  { k:"conj", label:"접속사", short:"conj.", color:"#FF8FB0" },
+  { k:"n",    label:"명사",   short:"n.",    color:"#7FAEFF" },
+  { k:"v",    label:"동사",   short:"v.",    color:"#FF9A5C" },
+  { k:"adj",  label:"형용사", short:"adj.",  color:"#4FC27E" },
+  { k:"adv",  label:"부사",   short:"adv.",  color:"#B9A2FF" },
+  { k:"prep", label:"전치사", short:"prep.", color:"#F7C325" },
+  { k:"conj", label:"접속사", short:"conj.", color:"#FF9BB8" },
 ];
 
 export const posInfo = (k)=> POS_LIST.find(p=>p.k===k) || null;
@@ -160,12 +170,12 @@ export function Marked({ text, color }) {
     <>
       {parts.map((seg, i) => {
         if (/^\*[^*\n]+\*$/.test(seg))
-          return <b key={i} style={{ color:acc, fontWeight:800 }}>{seg.slice(1,-1)}</b>;
+          return <b key={i} style={{ color:acc, fontWeight:700 }}>{seg.slice(1,-1)}</b>;
         if (/^_[^_\n]+_$/.test(seg))
           return <u key={i} style={{ textDecorationColor:acc, textUnderlineOffset:3,
             textDecorationThickness:2 }}>{seg.slice(1,-1)}</u>;
         if (/^![^!\n]+!$/.test(seg))
-          return <b key={i} style={{ color:C.danger, fontWeight:800 }}>{seg.slice(1,-1)}</b>;
+          return <b key={i} style={{ color:C.danger, fontWeight:700 }}>{seg.slice(1,-1)}</b>;
         return <span key={i}>{seg}</span>;
       })}
     </>
@@ -330,22 +340,19 @@ export const reviewScore = (v) => {
   return (5-lvl)*10 + Math.min(days, 60);
 };
 
-export const STUDY_ACCENT = "#7C9CFF";
+export const STUDY_ACCENT = "#7FAEFF";
 
-export const SLEEP_ACCENT = "#8FD3FF";
+export const SLEEP_ACCENT = "#6FB9F2";
 
 export const MOODS = [
-  { v:1, emoji:"😞", label:"별로", color:"#FF7A7A" },
-  { v:2, emoji:"😐", label:"그냥", color:"#FF9F5A" },
-  { v:3, emoji:"🙂", label:"괜찮음", color:"#FFC24B" },
-  { v:4, emoji:"😊", label:"좋음", color:"#8FD3FF" },
-  { v:5, emoji:"🤩", label:"최고", color:"#7DDB8A" },
+  { v:1, emoji:"😞", label:"별로", color:"#FF7B72" },
+  { v:2, emoji:"😐", label:"그냥", color:"#FF9A5C" },
+  { v:3, emoji:"🙂", label:"괜찮음", color:"#F7C325" },
+  { v:4, emoji:"😊", label:"좋음", color:"#6FB9F2" },
+  { v:5, emoji:"🤩", label:"최고", color:"#4FC27E" },
 ];
 
-export const C = {
-  bg:"#141519", surface:"#1E2027", surface2:"#262932",
-  line:"#31343E", text:"#F5F3EF", muted:"#8A8D98", amber:"#FFC24B", danger:"#FF7A7A",
-};
+
 
 // ================= 유틸 =================
 
@@ -541,16 +548,16 @@ export const burnedKcal = (entry, weight) => {
 //  감량기엔 근손실을 막으려고 범위 위쪽을 쓴다. 지방은 총열량 20% 이상)
 // carb/protein/fat(%)는 체중·유지 칼로리를 아직 모를 때만 쓰는 예비 비율이다.
 export const MACRO_GOALS = {
-  lean:   { key:"lean",   label:"린매스업", desc:"근육 위주로 천천히", color:"#B6E34B",
+  lean:   { key:"lean",   label:"린매스업", desc:"근육 위주로 천천히", color:"#4FC27E",
             proteinKg:[1.6, 2.0], fatKg:0.9, surplus:[150, 300],  surplusDefault:200,  rate:{ lo:0.10, hi:0.30 },
             carb:45, protein:30, fat:25 },
-  bulk:   { key:"bulk",   label:"벌크업",   desc:"체중 증량 우선",     color:"#FF8C42",
+  bulk:   { key:"bulk",   label:"벌크업",   desc:"체중 증량 우선",     color:"#FF9A5C",
             proteinKg:[1.6, 2.0], fatKg:1.0, surplus:[300, 500],  surplusDefault:400,  rate:{ lo:0.30, hi:0.70 },
             carb:50, protein:25, fat:25 },
-  recomp: { key:"recomp", label:"리컴프",   desc:"체중 유지·근육↑지방↓", color:"#B58CFF",
+  recomp: { key:"recomp", label:"리컴프",   desc:"체중 유지·근육↑지방↓", color:"#B9A2FF",
             proteinKg:[1.6, 2.2], fatKg:0.9, surplus:[-100, 100], surplusDefault:0,    rate:{ lo:-0.15, hi:0.15 },
             carb:40, protein:35, fat:25 },
-  cut:    { key:"cut",    label:"다이어트", desc:"체지방 감량",        color:"#35C4D8",
+  cut:    { key:"cut",    label:"다이어트", desc:"체지방 감량",        color:"#6FB9F2",
             proteinKg:[1.6, 2.2], fatKg:0.7, surplus:[-600, -300], surplusDefault:-400, rate:{ lo:-1.00, hi:-0.40 },
             carb:35, protein:40, fat:25 },
 };
@@ -750,11 +757,11 @@ export const macroTargets = (tdee, surplus, weight, proteinG, goalKey, pKg) => {
 // 종류가 없는 예전 계획은 "공부"로 본다 (예전 색이 STUDY_ACCENT였음)
 export const PLAN_CATS = [
   { k:"study", label:"공부", icon:"📚", color:STUDY_ACCENT },
-  { k:"class", label:"수업", icon:"🏫", color:"#6BA8FF" },
-  { k:"exam",  label:"시험", icon:"📝", color:"#FF6B6B" },
-  { k:"meet",  label:"약속", icon:"🤝", color:"#FFC24B" },
-  { k:"due",   label:"기한", icon:"🎟️", color:"#C79BFF" },   // 쿠폰·마감: 날짜 = 마지막 날. 체크할 때까지 오늘 탭에 매일 뜬다
-  { k:"etc",   label:"기타", icon:"📌", color:"#A0A6B4" },
+  { k:"class", label:"수업", icon:"🏫", color:"#7FAEFF" },
+  { k:"exam",  label:"시험", icon:"📝", color:"#FF7B72" },
+  { k:"meet",  label:"약속", icon:"🤝", color:"#F7C325" },
+  { k:"due",   label:"기한", icon:"🎟️", color:"#B9A2FF" },   // 쿠폰·마감: 날짜 = 마지막 날. 체크할 때까지 오늘 탭에 매일 뜬다
+  { k:"etc",   label:"기타", icon:"📌", color:"#BFC3CB" },
 ];
 export const planCat = (p) => PLAN_CATS.find((c) => c.k === p?.cat) || PLAN_CATS[0];
 export const planTimeLabel = (p) => p?.cat === "due" ? "이 날까지" : p?.allDay ? "하루 종일" : `${p?.start || ""}${p?.end ? `~${p.end}` : ""}`;
@@ -790,17 +797,17 @@ export const planDate = (dateKey, hhmm) => {
   return new Date(y, m-1, d, hh||0, mi||0, 0, 0);
 };
 
-export function UndoToast({ state, onUndo, onClose }) {
+export function UndoToast({ state, onUndo, onClose, lift=0 }) {
   if (!state) return null;
   return (
-    <div style={{ position:"fixed", bottom:"calc(78px + env(safe-area-inset-bottom))", left:16, right:80, zIndex:65,
-      background:C.surface, border:`1px solid ${tint(C.amber,0.5)}`, borderRadius:12, padding:"11px 13px",
+    <div style={{ position:"fixed", bottom:`calc(${76+lift}px + env(safe-area-inset-bottom))`, left:16, right:lift?16:80, zIndex:65,
+      background:C.surface, border:`1px solid ${tint(C.amber,0.5)}`, borderRadius:8, padding:"11px 13px",
       display:"flex", alignItems:"center", gap:10, boxShadow:"0 6px 20px rgba(0,0,0,0.45)" }}>
-      <span style={{ flex:1, minWidth:0, fontSize:12, color:C.text, fontWeight:600, overflow:"hidden",
+      <span style={{ flex:1, minWidth:0, fontSize:13, color:C.text, fontWeight:600, overflow:"hidden",
         textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{state.label} 삭제됨</span>
       <button onClick={onUndo} style={{ background:tint(C.amber,0.16), border:`1px solid ${C.amber}`, color:C.amber,
-        borderRadius:999, padding:"6px 13px", fontSize:11.5, fontWeight:800, cursor:"pointer", flexShrink:0 }}>되돌리기</button>
-      <button onClick={onClose} style={{ background:"none", border:"none", color:C.muted, fontSize:15,
+        borderRadius:6, padding:"6px 13px", fontSize:12, fontWeight:700, cursor:"pointer", flexShrink:0 }}>되돌리기</button>
+      <button onClick={onClose} style={{ background:"none", border:"none", color:C.muted, fontSize:16,
         cursor:"pointer", padding:"0 2px", flexShrink:0 }}>×</button>
     </div>
   );
@@ -808,8 +815,8 @@ export function UndoToast({ state, onUndo, onClose }) {
 
 // 어느 탭에서나 자주 쓰는 기록을 바로 남기는 버튼 (오늘 날짜에 반영)
 
-export function QuickAdd({ day, updateToday, weight, onGoToday, onAddVocab }) {
-  const [open, setOpen] = useState(false);
+// docked: 오늘 탭에서는 입력칸 옆 + 버튼이 대신 열어 주므로 떠 있는 버튼을 숨긴다
+export function QuickAdd({ day, updateToday, weight, onGoToday, onAddVocab, open, setOpen, docked }) {
   const [flash, setFlash] = useState("");
   const [wordOpen, setWordOpen] = useState(false);
   const [w, setW] = useState({ term:"", meaning:"" });
@@ -818,15 +825,15 @@ export function QuickAdd({ day, updateToday, weight, onGoToday, onAddVocab }) {
   const water = num(day.water);
   const steps = num(day.steps);
   const actions = [
-    { key:"water", icon:"💧", label:"물 +1잔", color:"#6BC5F0",
+    { key:"water", icon:"drop", label:"물 한 잔", color:"#6FB9F2",
       sub:`${water}잔`, run:()=>{ updateToday({ water: water+1 }); show(`물 ${water+1}잔`); } },
-    { key:"steps", icon:"🚶", label:"걸음 +1천", color:"#5AD1A0",
+    { key:"steps", icon:"steps", label:"걸음 1천 보", color:"#4FC27E",
       sub: steps>0 ? `${(steps/1000).toFixed(1)}천보` : "미기록",
       run:()=>{ const n=steps+1000; updateToday({ steps:n }); show(`${(n/1000).toFixed(1)}천보 · ≈${stepsToKcal(n,weight)}kcal`); } },
-    { key:"word", icon:"📖", label:"단어 추가", color:STUDY_ACCENT,
+    { key:"word", icon:"book", label:"단어 추가", color:STUDY_ACCENT,
       sub:"떠오를 때", run:()=>{ setWordOpen(true); setOpen(false); } },
-    { key:"go", icon:"📝", label:"오늘 탭에서 기록", color:TYPES.push.color,
-      sub:"음식 · 세트", run:()=>{ onGoToday(); setOpen(false); } },
+    { key:"go", icon:"fork", label:docked?"먹은 것 기록":"오늘 탭에서 기록", color:C.accent,
+      sub:"음식", run:()=>{ onGoToday(); setOpen(false); } },
   ];
   const saveWord = () => {
     if (!w.term.trim()) return;
@@ -857,8 +864,8 @@ export function QuickAdd({ day, updateToday, weight, onGoToday, onAddVocab }) {
       {/* 방금 기록한 내용 알림 */}
       {flash && (
         <div style={{ position:"fixed", bottom:150, left:"50%", transform:"translateX(-50%)", zIndex:70,
-          background:C.surface, color:C.text, fontSize:12.5, fontWeight:700, padding:"9px 16px",
-          borderRadius:999, border:`1px solid ${tint(TYPES.legs.color,0.5)}`, whiteSpace:"nowrap",
+          background:C.surface, color:C.text, fontSize:13, fontWeight:600, padding:"9px 16px",
+          borderRadius:6, border:`1px solid ${tint(C.good,0.5)}`, whiteSpace:"nowrap",
           boxShadow:"0 6px 20px rgba(0,0,0,0.45)" }}>{flash} 기록됐어요</div>
       )}
 
@@ -866,15 +873,14 @@ export function QuickAdd({ day, updateToday, weight, onGoToday, onAddVocab }) {
       {open && (
         <>
           <div onClick={()=>setOpen(false)} style={{ position:"fixed", inset:0, zIndex:55, background:"rgba(0,0,0,0.4)" }} />
-          <div style={{ position:"fixed", right:16, bottom:"calc(140px + env(safe-area-inset-bottom))", zIndex:58,
+          <div style={{ position:"fixed", right:16, bottom:"calc(142px + env(safe-area-inset-bottom))", zIndex:58,
             display:"flex", flexDirection:"column", gap:8, alignItems:"flex-end" }}>
             {actions.map((a)=>(
-              <button key={a.key} onClick={a.run} style={{ display:"flex", alignItems:"center", gap:9,
-                background:C.surface, border:`1px solid ${tint(a.color,0.45)}`, borderRadius:999,
-                padding:"10px 15px", cursor:"pointer", boxShadow:"0 4px 16px rgba(0,0,0,0.4)" }}>
-                <span style={{ fontSize:10.5, color:C.muted }}>{a.sub}</span>
-                <span style={{ fontSize:12.5, fontWeight:800, color:a.color, whiteSpace:"nowrap" }}>{a.label}</span>
-                <span style={{ fontSize:15 }}>{a.icon}</span>
+              <button key={a.key} onClick={a.run} style={{ display:"flex", alignItems:"center", gap:12, minWidth:210, minHeight:50,
+                background:C.surface, border:"none", borderRadius:8, padding:"0 16px", cursor:"pointer", color:C.text, boxShadow:"0 6px 20px rgba(0,0,0,0.35)" }}>
+                <span style={{ color:a.color, lineHeight:0 }}><Icon name={a.icon} size={20} stroke={2} /></span>
+                <span style={{ flex:1, textAlign:"left", fontSize:16, fontWeight:600, whiteSpace:"nowrap" }}>{a.label}</span>
+                <span style={{ fontSize:13, color:C.muted }}>{a.sub}</span>
               </button>
             ))}
           </div>
@@ -887,8 +893,8 @@ export function QuickAdd({ day, updateToday, weight, onGoToday, onAddVocab }) {
           <div onClick={(e)=>e.stopPropagation()} style={{...sheet, minHeight:"auto", maxHeight:"none",
             paddingBottom:"calc(18px + env(safe-area-inset-bottom))"}}>
             <div style={grip} />
-            <div style={{ fontSize:16, fontWeight:800 }}>단어 추가</div>
-            <div style={{ fontSize:11, color:C.muted, marginTop:4, marginBottom:12 }}>
+            <div style={{ fontSize:16, fontWeight:700 }}>단어 추가</div>
+            <div style={{ fontSize:12, color:C.muted, marginTop:4, marginBottom:12 }}>
               떠오를 때 바로 넣어두고, 뜻은 나중에 채워도 돼요.
             </div>
             <input value={w.term} onChange={(e)=>setW({...w, term:e.target.value})} autoFocus
@@ -905,18 +911,16 @@ export function QuickAdd({ day, updateToday, weight, onGoToday, onAddVocab }) {
       )}
 
       {/* 버튼 */}
-      <button onClick={()=>setOpen(v=>!v)} aria-label="빠른 기록"
+      {!docked && <button onClick={()=>setOpen(v=>!v)} aria-label="빠른 기록" aria-expanded={open}
         style={{ position:"fixed", right:16, bottom:"calc(78px + env(safe-area-inset-bottom))", zIndex:59,
-          width:52, height:52, borderRadius:"50%", cursor:"pointer",
-          background: open ? C.surface : TYPES.legs.color,
-          border: open ? `1px solid ${C.line}` : "none",
-          color: open ? C.muted : "#141519", fontSize:open?20:26, fontWeight:800,
-          boxShadow:"0 6px 20px rgba(0,0,0,0.45)", transition:"transform .22s, opacity .22s",
-          transform: open ? "rotate(45deg)" : (fabHidden ? "translateY(140px)" : "none"),
+          width:52, height:52, borderRadius:8, cursor:"pointer", border:"none", padding:0,
+          background: open ? C.surface2 : C.accent, color: open ? C.text : C.ink,
+          boxShadow:"0 6px 20px rgba(0,0,0,0.35)", transition:"transform .22s, opacity .22s",
+          transform: (!open && fabHidden) ? "translateY(140px)" : "none",
           opacity: (!open && fabHidden) ? 0 : 1, pointerEvents: (!open && fabHidden) ? "none" : "auto",
-          display:"flex", alignItems:"center", justifyContent:"center" }}>
-        +
-      </button>
+          display:"grid", placeItems:"center" }}>
+        <Icon name="plus" size={24} style={{ transform: open?"rotate(45deg)":"none", transition:"transform .22s" }} />
+      </button>}
     </>
   );
 }
@@ -934,8 +938,8 @@ export function SaveBadge({ status, onRetry }) {
   return (
     <div onClick={(status==="error"||status==="offline")?onRetry:undefined} style={{
       position:"fixed", top:14, left:"50%", transform:"translateX(-50%)", zIndex:60,
-      background:s.bg, color:s.color, fontSize:11.5, fontWeight:700, padding:"6px 14px",
-      borderRadius:999, border:`1px solid ${s.color}`, cursor: (status==="error"||status==="offline")?"pointer":"default",
+      background:s.bg, color:s.color, fontSize:12, fontWeight:600, padding:"6px 14px",
+      borderRadius:6, border:`1px solid ${s.color}`, cursor: (status==="error"||status==="offline")?"pointer":"default",
     }}>{s.text}</div>
   );
 }
@@ -983,28 +987,28 @@ export function QuickWorkoutBlock({ partSets, mainLift, onChangePartSets, onChan
   };
   return (
     <div>
-      <div style={{ fontSize:11, color:C.muted, marginBottom:6 }}>부위 탭해서 선택 → 세트수는 직접 입력하거나 ± 로 조절</div>
+      <div style={{ fontSize:12, color:C.muted, marginBottom:6 }}>부위 탭해서 선택 → 세트수는 직접 입력하거나 ± 로 조절</div>
       <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
         {PARTS.map((p)=>{
           const on = ps[p] != null;
           return (
-            <span key={p} style={{ display:"inline-flex", alignItems:"center", gap:0, borderRadius:999, overflow:"hidden",
-              border:`1px solid ${on?TYPES.push.color:C.line}`, background:on?tint(TYPES.push.color,0.12):"transparent" }}>
+            <span key={p} style={{ display:"inline-flex", alignItems:"center", gap:0, borderRadius:6, overflow:"hidden",
+              border:`1px solid ${on?C.accent:"transparent"}`, background:on?tint(C.accent,0.12):C.surface2 }}>
               <button onClick={()=>togglePart(p)} style={{ background:"none", border:"none", cursor:"pointer", padding:"8px 10px",
-                fontSize:12, fontWeight:800, color:on?TYPES.push.color:C.muted }}>{p}</button>
+                fontSize:13, fontWeight:700, color:on?C.accent:C.muted }}>{p}</button>
               {on && <>
-                <button onClick={()=>bump(p,-1)} style={{ background:"none", border:"none", borderLeft:`1px solid ${tint(TYPES.push.color,0.35)}`, color:TYPES.push.color, fontWeight:800, padding:"8px 10px", cursor:"pointer", fontSize:13 }}>–</button>
+                <button onClick={()=>bump(p,-1)} style={{ background:"none", border:"none", borderLeft:`1px solid ${tint(C.accent,0.35)}`, color:C.accent, fontWeight:700, padding:"8px 10px", cursor:"pointer", fontSize:14 }}>–</button>
                 <input value={editSet[p] ?? String(ps[p])} onChange={(e)=>typeSet(p, e.target.value.replace(/[^0-9]/g,""))} onFocus={(e)=>e.target.select()} onBlur={()=>blurSet(p)}
-                  inputMode="numeric" style={{ width:26, textAlign:"center", background:"none", border:"none", borderLeft:`1px solid ${tint(TYPES.push.color,0.35)}`,
-                  color:TYPES.push.color, fontWeight:800, fontSize:13, padding:"8px 0", outline:"none" }} />
-                <span style={{ fontSize:11, color:TYPES.push.color, fontWeight:700, paddingRight:2 }}>세트</span>
-                <button onClick={()=>bump(p,1)} style={{ background:"none", border:"none", borderLeft:`1px solid ${tint(TYPES.push.color,0.35)}`, color:TYPES.push.color, fontWeight:800, padding:"8px 10px", cursor:"pointer", fontSize:13 }}>+</button>
+                  inputMode="numeric" style={{ width:26, textAlign:"center", background:"none", border:"none", borderLeft:`1px solid ${tint(C.accent,0.35)}`,
+                  color:C.accent, fontWeight:700, fontSize:14, padding:"8px 0", outline:"none" }} />
+                <span style={{ fontSize:12, color:C.accent, fontWeight:600, paddingRight:2 }}>세트</span>
+                <button onClick={()=>bump(p,1)} style={{ background:"none", border:"none", borderLeft:`1px solid ${tint(C.accent,0.35)}`, color:C.accent, fontWeight:700, padding:"8px 10px", cursor:"pointer", fontSize:14 }}>+</button>
               </>}
             </span>
           );
         })}
       </div>
-      <div style={{ fontSize:11, color:C.muted, margin:"14px 0 6px" }}>오늘의 대표운동 <span style={{ opacity:0.7 }}>(하나만, 최고 세트 기준)</span></div>
+      <div style={{ fontSize:12, color:C.muted, margin:"14px 0 6px" }}>오늘의 대표운동 <span style={{ opacity:0.7 }}>(하나만, 최고 세트 기준)</span></div>
       <div style={{ display:"flex", gap:6 }}>
         <input value={ml.name} onChange={(e)=>setMl({name:e.target.value})} placeholder="운동명" style={{...inp, flex:2, minWidth:0}} />
         <input value={ml.w} onChange={(e)=>setMl({w:e.target.value})} placeholder="kg" inputMode="decimal" style={{...inp, flex:1, minWidth:0}} />
@@ -1025,11 +1029,11 @@ export function QuickWorkoutBlock({ partSets, mainLift, onChangePartSets, onChan
             {list.map((x)=>(
               <button key={x.name}
                 onClick={()=>onChangeMainLift({ name:x.name, w:x.w||"", r:x.r||"" })}
-                style={{ background:C.surface2, border:`1px solid ${C.line}`, borderRadius:999,
-                  padding:"6px 11px", cursor:"pointer", color:C.text, fontSize:11.5, fontWeight:700,
+                style={{ background:C.surface2, border:"none", borderRadius:6,
+                  padding:"6px 11px", cursor:"pointer", color:C.text, fontSize:12, fontWeight:600,
                   display:"flex", alignItems:"center", gap:5 }}>
                 {x.name}
-                {num(x.w)>0 && <span style={{ fontSize:10, color:C.muted, fontWeight:600 }}>{num(x.w)}kg</span>}
+                {num(x.w)>0 && <span style={{ fontSize:11, color:C.muted, fontWeight:600 }}>{num(x.w)}kg</span>}
               </button>
             ))}
           </div>
@@ -1049,23 +1053,23 @@ export function SleepBlock({ value, onChange }) {
   const setCondition = (c) => onChange({ ...v, condition: v.condition === c ? null : c });
   return (
     <div>
-      <div style={{ fontSize: 11, color: C.muted, marginBottom: 6 }}>수면시간 · <b style={{ color: SLEEP_ACCENT }}>{v.hours}시간</b></div>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, background: C.surface2, borderRadius: 10, padding: "6px 10px" }}>
+      <div style={{ fontSize: 12, color: C.muted, margin: "10px 0 6px" }}>수면시간 · <b style={{ color: SLEEP_ACCENT }}>{v.hours}시간</b></div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, background: C.surface2, borderRadius: 6, padding: "6px 10px" }}>
         <button onClick={() => setHours(v.hours - 0.5)} style={stepBtn}>–</button>
-        <span style={{ flex: 1, textAlign: "center", fontWeight: 800 }}>{v.hours}시간</span>
+        <span style={{ flex: 1, textAlign: "center", fontWeight: 700 }}>{v.hours}시간</span>
         <button onClick={() => setHours(v.hours + 0.5)} style={stepBtn}>+</button>
       </div>
-      <div style={{ fontSize: 11, color: C.muted, margin: "12px 0 6px" }}>컨디션</div>
+      <div style={{ fontSize: 12, color: C.muted, margin: "12px 0 6px" }}>컨디션</div>
       <div style={{ display: "flex", gap: 6 }}>
         {[1,2,3,4,5].map((c) => (
           <button key={c} onClick={() => setCondition(c)} style={{ ...chip(v.condition===c, SLEEP_ACCENT), flex:1, textAlign:"center", padding:"9px 4px" }}>
-            <div style={{ fontSize:13, fontWeight:800 }}>{c}</div>
-            <div style={{ fontSize:9, color:C.muted, marginTop:1 }}>{CONDITION_LABELS[c]}</div>
+            <div style={{ fontSize:14, fontWeight:700 }}>{c}</div>
+            <div style={{ fontSize:10, color:C.muted, marginTop:1 }}>{CONDITION_LABELS[c]}</div>
           </button>
         ))}
       </div>
       {value && (
-        <button onClick={()=>onChange(null)} style={{ background:"none", border:"none", color:C.muted, fontSize:11, marginTop:8, cursor:"pointer", padding:0, textDecoration:"underline" }}>지우기</button>
+        <button onClick={()=>onChange(null)} style={{ background:"none", border:"none", color:C.muted, fontSize:12, marginTop:8, cursor:"pointer", padding:0, textDecoration:"underline" }}>지우기</button>
       )}
     </div>
   );
@@ -1073,34 +1077,27 @@ export function SleepBlock({ value, onChange }) {
 
 // ================= 음식 (검색 · 내 음식 · 외식추천) =================
 
-export function FoodSection({ foods, addFoods, removeFood, updateFood, favorites, addFavorite, removeFavorite, compact, brief, apiKey, customFoods }) {
+export function FoodSection({ foods, addFoods, removeFood, updateFood, favorites, addFavorite, removeFavorite, compact, apiKey, customFoods }) {
   const [editId, setEditId] = useState(null);
-  // brief(오늘 탭): 최근 3개만, 한 줄 요약. 자세한 값은 눌러서
-  const [all, setAll] = useState(false);
-  const cutOff = brief && !all && foods.length > 4 ? foods.length - 3 : 0;
   return (
     <div>
       {favorites.length>0 && (
         <div style={{ display:"flex", flexWrap:"wrap", gap:7, marginTop:10 }}>
           {favorites.map((f)=>(
-            <span key={f.id} style={{ display:"inline-flex", alignItems:"center", gap:6, padding:"7px 8px 7px 12px", borderRadius:999,
-              border:`1px solid ${C.line}`, background:C.surface2, fontSize:12.5, fontWeight:700 }}>
+            <span key={f.id} style={{ display:"inline-flex", alignItems:"center", gap:6, padding:"7px 8px 7px 12px", borderRadius:6,
+              border:"none", background:C.surface2, fontSize:13, fontWeight:600 }}>
               <span onClick={()=>addFoods([{ id:uid(), name:f.name, protein:f.protein, carbs:num(f.carbs), sugar:num(f.sugar), fat:num(f.fat), kcal:f.kcal, liquidMl:num(f.liquidMl) }])} style={{ cursor:"pointer" }}>+ {f.name}</span>
               <span onClick={()=>removeFavorite(f.id)} style={{ cursor:"pointer", color:C.muted }}>×</span>
             </span>
           ))}
         </div>
       )}
-      {brief && foods.length > 4 && (
-        <button onClick={()=>setAll(v=>!v)} style={{ width:"100%", background:"none", border:"none", borderBottom:`1px solid ${C.line}`, color:C.muted, fontSize:11.5, fontWeight:700, padding:"11px 0", cursor:"pointer", textAlign:"left", fontFamily:"inherit" }}>
-          {all ? "최근 3개만 보기 ▴" : `앞에 먹은 ${cutOff}개 더 보기 ▾`}</button>
-      )}
-      {foods.slice(cutOff).map((f)=>(
+      {foods.map((f)=>(
         <div key={f.id} style={{ borderBottom:`1px solid ${C.line}` }}>
           <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"9px 0" }}>
             <div style={{ flex:1, minWidth:0, cursor:"pointer" }} onClick={()=>updateFood && setEditId(editId===f.id?null:f.id)}>
-              <div style={{ fontSize:14, fontWeight:600 }}>{f.name} {updateFood && <span style={{ fontSize:10, color:C.muted }}>{editId===f.id?"▲":"✏️"}</span>}</div>
-              <div style={{ fontSize:12, color:C.muted }}>{brief ? `${Math.round(num(f.kcal))}kcal · 단백질 ${show1(f.protein)}g · 당 ${show1(f.sugar)}g` : <>단백질 {show1(f.protein)}g · 탄수 {show1(f.carbs)}g · 당 {show1(f.sugar)}g · 지방 {show1(f.fat)}g{num(f.kcal)>0?` · ${Math.round(num(f.kcal))}kcal`:""}{num(f.liquidMl)>0?` · 💧${Math.round(num(f.liquidMl))}ml`:""}</>}</div>
+              <div style={{ fontSize:14, fontWeight:600 }}>{f.name} {updateFood && <span style={{ fontSize:11, color:C.muted }}>{editId===f.id?"▲":"수정"}</span>}</div>
+              <div style={{ fontSize:13, color:C.muted }}>단백질 {show1(f.protein)}g · 탄수 {show1(f.carbs)}g · 당 {show1(f.sugar)}g · 지방 {show1(f.fat)}g{num(f.kcal)>0?` · ${Math.round(num(f.kcal))}kcal`:""}{num(f.liquidMl)>0?` · 💧${Math.round(num(f.liquidMl))}ml`:""}</div>
             </div>
             <button onClick={()=>addFavorite(f)} title="즐겨찾기" style={{ ...xBtn, color:C.amber, marginRight:6 }}>★</button>
             <ConfirmX onConfirm={()=>removeFood(f.id)} label="삭제" />
@@ -1110,7 +1107,7 @@ export function FoodSection({ foods, addFoods, removeFood, updateFood, favorites
           )}
         </div>
       ))}
-      <FoodAI onAdd={addFoods} compact={compact} brief={brief} apiKey={apiKey} customFoods={customFoods} />
+      <FoodAI onAdd={addFoods} compact={compact} apiKey={apiKey} customFoods={customFoods} />
     </div>
   );
 }
@@ -1133,14 +1130,14 @@ export function FoodEditRow({ food, onSave, onCancel }) {
   const addOil = (o) => setV((s)=>({ ...s, kcal:String(num(s.kcal)+o.kcal), fat:String(Math.round((num(s.fat)+o.fat)*10)/10) }));
   const F = (label, key, unit) => (
     <div style={{ flex:1, minWidth:60 }}>
-      <div style={{ fontSize:9.5, color:C.muted, marginBottom:3 }}>{label}</div>
+      <div style={{ fontSize:11, color:C.muted, marginBottom:3 }}>{label}</div>
       <input value={v[key]} onChange={(e)=>setV({...v,[key]:e.target.value})} inputMode="decimal"
-        style={{...inp, width:"100%", boxSizing:"border-box", padding:"7px 8px", fontSize:13}} />
+        style={{...inp, width:"100%", boxSizing:"border-box", padding:"7px 8px", fontSize:14}} />
     </div>
   );
   return (
-    <div style={{ background:C.surface2, borderRadius:12, padding:"12px", marginBottom:10 }}>
-      <div style={{ fontSize:11, color:C.muted, fontWeight:700, marginBottom:7 }}>영양성분 수정</div>
+    <div style={{ background:C.surface2, borderRadius:8, padding:"12px", marginBottom:10 }}>
+      <div style={{ fontSize:12, color:C.muted, fontWeight:600, marginBottom:7 }}>영양성분 수정</div>
       <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
         {F("단백질 g","protein")}{F("탄수 g","carbs")}{F("당류 g","sugar")}
       </div>
@@ -1148,24 +1145,30 @@ export function FoodEditRow({ food, onSave, onCancel }) {
         {F("지방 g","fat")}{F("칼로리","kcal")}{F("수분 ml","liquidMl")}
       </div>
 
-      <div style={{ fontSize:11, color:C.muted, fontWeight:700, margin:"12px 0 6px" }}>🛢️ 구이·조리 기름 추가 <span style={{opacity:0.7}}>(탭하면 칼로리·지방 더해짐)</span></div>
+      <div style={{ fontSize:12, color:C.muted, fontWeight:600, margin:"12px 0 6px" }}>구이·조리 기름 추가 <span style={{opacity:0.7}}>(탭하면 칼로리·지방 더해짐)</span></div>
       <div style={{ display:"flex", gap:5, flexWrap:"wrap" }}>
         {OIL_PRESETS.map((o)=>(
-          <button key={o.label} onClick={()=>addOil(o)} style={{ ...chip(false, C.amber), padding:"6px 9px", fontSize:11 }}>+ {o.label}</button>
+          <button key={o.label} onClick={()=>addOil(o)} style={{ ...chip(false, C.amber), padding:"6px 9px", fontSize:12 }}>+ {o.label}</button>
         ))}
       </div>
 
       <div style={{ display:"flex", gap:8, marginTop:12 }}>
         <button onClick={onCancel} style={{...ghost, flex:1}}>취소</button>
         <button onClick={()=>onSave({ protein:num(v.protein), carbs:num(v.carbs), sugar:num(v.sugar), fat:num(v.fat), kcal:num(v.kcal), liquidMl:num(v.liquidMl) })}
-          style={{...primary(TYPES.legs.color), flex:2}}>저장</button>
+          style={{...primary(C.accent), flex:2}}>저장</button>
       </div>
     </div>
   );
 }
 
-export function FoodAI({ onAdd, compact, brief, apiKey, customFoods }) {
+// live: 적는 동안 무엇으로 인식했는지 바로 보여준다 (오늘 탭 기록 시트)
+export function FoodAI({ onAdd, compact, live, apiKey, customFoods }) {
   const [text, setText] = useState("");
+  const found = useMemo(()=> live && text.trim() ? lookupLocalFoods(text.trim(), customFoods) : null, [live, text, customFoods]);
+  // 마지막에 적고 있는 음식과 비슷한 이름 — 누르면 그 이름으로 바꿔 준다
+  const tail = live ? text.split(/[,\n·、]/).pop().trim() : "";
+  const hints = useMemo(()=> tail && !/\d/.test(tail) ? searchAllFoods(tail, customFoods||[]).map(e=>e.key).filter(k=>k!==tail).slice(0, 6) : [], [tail, customFoods]);
+  const pickHint = (key) => setText((t)=> t.slice(0, t.length - (t.split(/[,\n·、]/).pop().trimStart()).length) + key + " ");
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
   const [manualOn, setManualOn] = useState(false);
@@ -1183,15 +1186,15 @@ export function FoodAI({ onAdd, compact, brief, apiKey, customFoods }) {
           const aiItems = (parsed.items||[]).map((it)=>({ id:uid(), name:String(it.name), protein:num(it.protein), carbs:num(it.carbs), sugar:num(it.sugar), fat:num(it.fat), kcal:num(it.kcal) }));
           items = [...items, ...aiItems];
         } else if (!items.length) {
-          throw new Error(`"${unmatched.join(", ")}"는 로컬 목록에 없어요. API 키를 넣거나 직접 입력해주세요.`);
+          throw new Error(`"${unmatched.join(", ")}"는 목록에 없어요. 아래 "직접 숫자로 입력할래요"로 넣어 주세요.`);
         }
       }
       if(!items.length) throw new Error("항목을 못 읽었어요");
-      onAdd(items); setText("");
+      onAdd(items, apiKey&&apiKey.trim() ? [] : unmatched); setText(unmatched.length && live && !(apiKey&&apiKey.trim()) ? unmatched.join(", ") : "");
       if (unmatched.length && !(apiKey&&apiKey.trim())) {
-        setErr(`나머지는 추가했어요. "${unmatched.join(", ")}"는 로컬 목록에 없어 직접 입력이 필요해요.`);
+        setErr(`나머지는 기록했어요. "${unmatched.join(", ")}"는 목록에 없어서 직접 숫자로 넣어 주세요.`);
       }
-    } catch(e){ setErr(`계산 실패: ${e.message}`); } finally { setLoading(false); }
+    } catch(e){ setErr(e.message); } finally { setLoading(false); }
   };
 
   const addManual = () => {
@@ -1202,16 +1205,37 @@ export function FoodAI({ onAdd, compact, brief, apiKey, customFoods }) {
 
   return (
     <div style={{ marginTop: compact?6:10 }}>
-      <textarea value={text} onChange={(e)=>setText(e.target.value)} rows={brief && !text ? 1 : 2}
-        placeholder={brief ? "먹은 걸 적어요 (예: 닭가슴살 200g, 밥)" : "먹은 걸 편하게 적어요\n예: 닭가슴살 200g, 밥 한 공기, 프로틴 1스쿱"}
-        style={{...inp, width:"100%", boxSizing:"border-box", resize:"none", lineHeight:1.4, fontFamily:"inherit"}} />
-      {(!brief || text.trim() || loading) && <button onClick={calc} disabled={loading} style={{...primary(TYPES.legs.color), width:"100%", marginTop:8, opacity:loading?0.6:1}}>{loading?"계산 중…":"단백질·칼로리 계산"}</button>}
-      {err && <div style={{ fontSize:12, color:C.danger, marginTop:8, lineHeight:1.5 }}>{err}</div>}
-      <button onClick={()=>setManualOn(v=>!v)} style={{ background:"none", border:"none", color:C.muted, fontSize:11.5, fontWeight:700, marginTop:10, cursor:"pointer", padding:0, textDecoration:"underline" }}>
+      <textarea value={text} onChange={(e)=>{ setText(e.target.value); setErr(""); }} rows={2} autoFocus={live} aria-label="먹은 음식"
+        placeholder={"먹은 걸 편하게 적어요\n예: 닭가슴살 200g, 밥 한 공기, 프로틴 1스쿱"}
+        style={{...inp, width:"100%", boxSizing:"border-box", resize:"none", lineHeight:1.5, fontSize:live?16:14}} />
+      {hints.length>0 && (
+        <div style={{ display:"flex", gap:6, overflowX:"auto", marginTop:8 }}>
+          {hints.map((h)=> <button key={h} onClick={()=>pickHint(h)} style={{ ...chip(false, C.accent), whiteSpace:"nowrap", flexShrink:0 }}>{h}</button>)}
+        </div>
+      )}
+      {found && (found.matched.length>0 || found.unmatched.length>0) && (
+        <div style={{ marginTop:10 }}>
+          {found.matched.map((m,i)=>(
+            <div key={i} style={{ display:"flex", alignItems:"baseline", gap:10, padding:"7px 0", fontSize:14 }}>
+              <span style={{ flex:1, minWidth:0, fontSize:16, fontWeight:600, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{m.name}</span>
+              <span style={{ color:C.muted, flexShrink:0 }}>단백질 <b style={{ color:C.text }}>{show1(m.protein)}g</b></span>
+              <span style={{ color:C.muted, flexShrink:0 }}>당 {show1(m.sugar)}g</span>
+              <span style={{ color:C.muted, flexShrink:0 }}>{Math.round(num(m.kcal))}kcal</span>
+            </div>
+          ))}
+          {found.unmatched.map((u,i)=>(
+            <div key={"u"+i} style={{ padding:"7px 0", fontSize:14, color:C.amber }}>{u}: 목록에 없는 음식이에요</div>
+          ))}
+        </div>
+      )}
+      <button onClick={calc} disabled={loading || (live && !text.trim())} style={{...primary(C.accent), width:"100%", marginTop:10, minHeight:live?50:undefined, fontSize:live?16:14, opacity:loading||(live && !text.trim())?0.5:1}}>
+        {loading ? "계산 중…" : live ? (found?.matched.length ? `${found.matched.length}개 기록하기` : "기록하기") : "단백질·칼로리 계산"}</button>
+      {err && <div style={{ fontSize:13, color:C.danger, marginTop:8, lineHeight:1.5 }}>{err}</div>}
+      <button onClick={()=>setManualOn(v=>!v)} style={{ background:"none", border:"none", color:C.muted, fontSize:12, fontWeight:600, marginTop:10, cursor:"pointer", padding:0, textDecoration:"underline" }}>
         {manualOn?"직접 입력 닫기":"직접 숫자로 입력할래요"}
       </button>
       {manualOn && (
-        <div style={{ marginTop:8, background:C.surface2, borderRadius:12, padding:"10px 12px" }}>
+        <div style={{ marginTop:8, background:C.surface2, borderRadius:8, padding:"10px 12px" }}>
           <input value={man.name} onChange={(e)=>setMan({...man,name:e.target.value})} placeholder="음식 이름" style={{...inp, width:"100%", boxSizing:"border-box"}} />
           <div style={{ display:"flex", gap:6, marginTop:6, flexWrap:"wrap" }}>
             <input value={man.protein} onChange={(e)=>setMan({...man,protein:e.target.value})} placeholder="단백질g" inputMode="decimal" style={{...inp, flex:1, minWidth:70}} />
@@ -1222,7 +1246,7 @@ export function FoodAI({ onAdd, compact, brief, apiKey, customFoods }) {
             <input value={man.fat} onChange={(e)=>setMan({...man,fat:e.target.value})} placeholder="지방g" inputMode="decimal" style={{...inp, flex:1, minWidth:0}} />
             <input value={man.kcal} onChange={(e)=>setMan({...man,kcal:e.target.value})} placeholder="kcal" inputMode="numeric" style={{...inp, flex:1, minWidth:0}} />
           </div>
-          <button onClick={addManual} style={{...primary(TYPES.legs.color), width:"100%", marginTop:8}}>직접 입력으로 추가</button>
+          <button onClick={addManual} style={{...primary(C.accent), width:"100%", marginTop:8}}>직접 입력으로 추가</button>
         </div>
       )}
     </div>
@@ -1232,8 +1256,8 @@ export function FoodAI({ onAdd, compact, brief, apiKey, customFoods }) {
 // ================= 공용: 차트 =================
 
 export function LineChart({ points, color, unit, empty }) {
-  if (!points || points.length<2) return <div style={{ color:C.muted, fontSize:13, padding:"14px 0" }}>{empty||"데이터를 2개 이상 기록하면 그래프가 나와요."}</div>;
-  const W=320,H=120,pT=14,pB=22,pL=6,pR=6;
+  if (!points || points.length<2) return <div style={{ color:C.muted, fontSize:14, padding:"14px 0" }}>{empty||"데이터를 2개 이상 기록하면 그래프가 나와요."}</div>;
+  const W=320,H=128,pT=24,pB=22,pL=6,pR=6;
   const vs=points.map(p=>p.value); let min=Math.min(...vs),max=Math.max(...vs); if(min===max){min-=1;max+=1;}
   const x=(i)=>pL+(i/(points.length-1))*(W-pL-pR);
   const y=(v)=>pT+(1-(v-min)/(max-min))*(H-pT-pB);
@@ -1245,7 +1269,7 @@ export function LineChart({ points, color, unit, empty }) {
         <g key={i}>
           <circle cx={x(i)} cy={y(p.value)} r="3.5" fill={C.bg} stroke={color} strokeWidth="2" />
           {(i===0||i===points.length-1) && <text x={x(i)} y={y(p.value)-8} fill={C.text} fontSize="11" fontWeight="700" textAnchor={i===0?"start":"end"}>{p.value}{unit||""}</text>}
-          <text x={x(i)} y={H-6} fill={C.muted} fontSize="9" textAnchor="middle">{p.label}</text>
+          <text x={x(i)} y={H-6} fill={C.muted} fontSize="10" textAnchor={i===0?"start":i===points.length-1?"end":"middle"}>{p.label}</text>
         </g>
       ))}
     </svg>
@@ -1260,9 +1284,9 @@ export function Bars7({ values, color, target, suffix, hoursLabel }) {
       {values.map((v,i)=>{ const hgt=Math.max(3,(v/max)*74); const isToday=i===6;
         return (
           <div key={i} style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", gap:5 }}>
-            <div style={{ fontSize:9, color:C.muted, height:11 }}>{v?(hoursLabel?Math.round(v/6)/10+"h":show1(v)):""}</div>
-            <div style={{ width:"72%", height:hgt, borderRadius:5, background:v?color:C.surface2, opacity:isToday?1:0.7 }} />
-            <div style={{ fontSize:10, fontWeight:700, color:isToday?C.text:C.muted }}>{WEEKDAYS[dowOf(days[i])]}</div>
+            <div style={{ fontSize:10, color:C.muted, height:11 }}>{v?(hoursLabel?Math.round(v/6)/10+"h":show1(v)):""}</div>
+            <div style={{ width:"72%", height:hgt, borderRadius:4, background:v?color:C.surface2, opacity:isToday?1:0.7 }} />
+            <div style={{ fontSize:11, fontWeight:600, color:isToday?C.text:C.muted }}>{WEEKDAYS[dowOf(days[i])]}</div>
           </div>
         ); })}
     </div>
@@ -1272,37 +1296,31 @@ export function Bars7({ values, color, target, suffix, hoursLabel }) {
 // ================= 통계 =================
 
 export function TabBar({ tab, setTab }) {
-  const items = [["today","오늘","☀️"],["calendar","캘린더","📅"],["foods","음식","🍽️"],["study","공부","📚"],["stats","통계","📊"],["body","몸","💪"]];
+  const items = [["today","오늘","barbell"],["calendar","캘린더","calendar"],["foods","음식","fork"],["study","공부","book"],["stats","통계","chart"],["body","몸","person"]];
   return (
-    <div style={{ position:"fixed", bottom:0, left:0, right:0, maxWidth:460, margin:"0 auto", display:"flex", background:C.surface, borderTop:`1px solid ${C.line}`, height:64, paddingBottom:"env(safe-area-inset-bottom)" }}>
+    <nav aria-label="메뉴" style={{ position:"fixed", bottom:0, left:0, right:0, maxWidth:460, margin:"0 auto", display:"flex", boxSizing:"border-box", background:C.bg,
+      height:"calc(64px + env(safe-area-inset-bottom))", paddingBottom:"env(safe-area-inset-bottom)", zIndex:41, borderTop:tab==="today"?"none":`1px solid ${C.line}` }}>
       {items.map(([k,label,icon])=>(
-        <button key={k} onClick={()=>setTab(k)} style={{ flex:1, background:"transparent", border:"none", cursor:"pointer",
-          display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:2, padding:0,
-          color:tab===k?TYPES.push.color:C.muted, fontSize:10, fontWeight:800,
-          borderTop:tab===k?`2px solid ${TYPES.push.color}`:"2px solid transparent" }}>
-          <span style={{ fontSize:16, filter:tab===k?"none":"grayscale(1) opacity(0.55)" }}>{icon}</span>
+        <button key={k} onClick={()=>setTab(k)} aria-current={tab===k?"page":undefined} style={{ flex:1, minWidth:0, background:"transparent", border:"none", cursor:"pointer",
+          display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:5, padding:0,
+          color:tab===k?C.accent:C.muted, fontSize:12, fontWeight:tab===k?700:400 }}>
+          <Icon name={icon} size={22} />
           {label}
         </button>
       ))}
-    </div>
+    </nav>
   );
 }
 
 // ================= 재사용 UI =================
 
-export const Card = ({children}) => <div style={{ background:C.surface, border:`1px solid ${C.line}`, borderRadius:16, padding:"15px 16px", marginTop:12, boxShadow:"0 2px 10px rgba(0,0,0,0.18)" }}>{children}</div>;
+export const Card = ({children}) => <div style={{ background:C.surface, borderRadius:8, padding:"16px", marginTop:10 }}>{children}</div>;
 
 // 유리질감 카드
 
-export const GlassCard = ({children, glow, slim}) => (
-  <div style={{ position:"relative", borderRadius:slim?16:20, padding:slim?"10px 16px":"18px", marginTop:12, overflow:"hidden",
-    background:"linear-gradient(155deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02))",
-    border:"1px solid rgba(255,255,255,0.1)", backdropFilter:"blur(12px)", WebkitBackdropFilter:"blur(12px)",
-    boxShadow: glow ? `0 8px 32px ${tint(glow,0.22)}, inset 0 1px 0 rgba(255,255,255,0.12)` : "0 8px 30px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.1)" }}>
-    {glow && <div style={{ position:"absolute", top:-60, right:-40, width:160, height:160, borderRadius:"50%",
-      background:`radial-gradient(circle, ${tint(glow,0.35)}, transparent 70%)`, pointerEvents:"none" }} />}
-    <div style={{ position:"relative" }}>{children}</div>
-  </div>
+// 종합 점수 같은 요약 카드
+export const GlassCard = ({children, slim}) => (
+  <div style={{ borderRadius:8, padding:slim?"10px 16px":"18px", marginTop:10, background:C.surface }}>{children}</div>
 );
 
 // 숫자 카운트업
@@ -1330,9 +1348,9 @@ export function useCountUp(target, dur=650) {
 export const Row = ({children}) => <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>{children}</div>;
 
 export const MiniCard = ({label,value,unit,color}) => (
-  <div style={{ flex:1, minWidth:0, background:C.surface, border:`1px solid ${C.line}`, borderRadius:14, padding:"12px", marginTop:12 }}>
-    <div style={{ fontSize:10.5, color:C.muted, fontWeight:600 }}>{label}</div>
-    <div style={{ fontSize:20, fontWeight:800, color, marginTop:2, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{value}<span style={{ fontSize:12, color:C.muted, marginLeft:2 }}>{unit}</span></div>
+  <div style={{ flex:1, minWidth:0, background:C.surface, borderRadius:8, padding:"12px", marginTop:12 }}>
+    <div style={{ fontSize:11, color:C.muted, fontWeight:600 }}>{label}</div>
+    <div style={{ ...disp, fontSize:22, color, marginTop:3, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{value}<span style={{ fontFamily:"Pretendard, sans-serif", fontSize:13, fontWeight:600, color:C.muted, marginLeft:3 }}>{unit}</span></div>
   </div>
 );
 // 음식 카드의 영양성분 셀 (라벨 위 / 값 아래)
@@ -1342,16 +1360,16 @@ export function Collapsible({ title, summary, accent, defaultOpen=false, openSig
   // 밖에서 "열어줘" 신호를 보내면 펼친다 (예: 수면 미기입 알림 탭)
   useEffect(()=>{ if (openSignal) setOpen(true); }, [openSignal]);
   return (
-    <div style={{ marginBottom:12 }}>
+    <div style={{ marginTop:10 }}>
       <button onClick={()=>setOpen(v=>!v)} style={{ width:"100%", display:"flex", alignItems:"center",
-        justifyContent:"space-between", gap:10, padding:"13px 15px", borderRadius:14, cursor:"pointer",
-        background:C.surface, border:`1px solid ${open?tint(accent||C.text,0.35):C.line}`, textAlign:"left" }}>
+        justifyContent:"space-between", gap:10, padding:"13px 15px", borderRadius:8, cursor:"pointer",
+        background:C.surface, border:`1px solid ${open?tint(accent||C.text,0.35):"transparent"}`, textAlign:"left" }}>
         <span style={{ display:"flex", alignItems:"center", gap:8, minWidth:0 }}>
-          <span style={{ fontSize:13, fontWeight:800, color:open?(accent||C.text):C.text }}>{title}</span>
-          {!open && summary && <span style={{ fontSize:11, color:C.muted, overflow:"hidden",
+          <span style={{ fontSize:14, fontWeight:700, color:open?(accent||C.text):C.text }}>{title}</span>
+          {!open && summary && <span style={{ fontSize:12, color:C.muted, overflow:"hidden",
             textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{summary}</span>}
         </span>
-        <span style={{ fontSize:11, color:C.muted, flexShrink:0 }}>{open?"▴":"▾"}</span>
+        <span style={{ fontSize:12, color:C.muted, flexShrink:0 }}>{open?"▴":"▾"}</span>
       </button>
       {open && <div style={{ marginTop:10 }}>{children}</div>}
     </div>
@@ -1381,7 +1399,7 @@ export function ConfirmX({ onConfirm, label="삭제", size=15 }) {
     return (
       <button onClick={(e)=>{ e.stopPropagation(); setArmed(false); onConfirm(); }}
         style={{ background:tint(C.danger,0.16), border:`1px solid ${C.danger}`, color:C.danger,
-          borderRadius:8, padding:"8px 11px", minHeight:34, cursor:"pointer", fontSize:11, fontWeight:800,
+          borderRadius:6, padding:"8px 11px", minHeight:34, cursor:"pointer", fontSize:12, fontWeight:700,
           whiteSpace:"nowrap", flexShrink:0 }}>
         {label}?
       </button>
@@ -1395,29 +1413,29 @@ export function ConfirmX({ onConfirm, label="삭제", size=15 }) {
   );
 }
 
-export const lbl = { fontSize:13, fontWeight:800, color:C.muted };
+export const lbl = { fontSize:16, fontWeight:700, color:C.text };
 
-export const inp = { padding:"11px 12px", background:C.surface2, border:`1px solid ${C.line}`, borderRadius:10, color:C.text, fontSize:14, outline:"none" };
+export const inp = { padding:"11px 12px", background:C.surface2, border:"1px solid transparent", borderRadius:6, color:C.text, fontSize:14, outline:"none" };
 
-export const primary = (color) => ({ padding:"12px", borderRadius:12, cursor:"pointer", border:"none", background:color, color:"#141519", fontSize:13.5, fontWeight:800 });
+export const primary = (color) => ({ padding:"12px", borderRadius:8, cursor:"pointer", border:"none", background:color, color:"#1D1F24", fontSize:14, fontWeight:700 });
 
-export const ghost = { padding:"12px 18px", borderRadius:12, cursor:"pointer", background:"transparent", border:`1px solid ${C.line}`, color:C.muted, fontSize:13.5, fontWeight:700 };
+export const ghost = { padding:"12px 18px", borderRadius:8, cursor:"pointer", background:C.surface2, border:"none", color:C.text, fontSize:14, fontWeight:600 };
 
-export const stepBtn = { width:28, height:28, borderRadius:8, cursor:"pointer", background:C.surface, border:`1px solid ${C.line}`, color:C.text, fontSize:16, fontWeight:700, lineHeight:1 };
+export const stepBtn = { width:28, height:28, borderRadius:6, cursor:"pointer", background:C.surface2, border:"none", color:C.text, fontSize:16, fontWeight:600, lineHeight:1 };
 
 // 삭제 버튼. 26px였을 때 옆 버튼과 붙어 있어 잘못 누르기 쉬웠다.
 // 손가락 접촉면(약 9mm)을 감안해 34px로 넓히고, 글리프는 가운데 정렬한다.
-export const xBtn = { width:34, height:34, borderRadius:9, cursor:"pointer", background:C.surface2,
-  border:`1px solid ${C.line}`, color:C.muted, fontSize:16, lineHeight:1, flexShrink:0,
+export const xBtn = { width:34, height:34, borderRadius:6, cursor:"pointer", background:C.surface2,
+  border:"none", color:C.muted, fontSize:16, lineHeight:1, flexShrink:0,
   display:"inline-flex", alignItems:"center", justifyContent:"center", padding:0 };
 
-export const chip = (on,color) => ({ padding:"8px 12px", borderRadius:999, cursor:"pointer", fontSize:12.5, fontWeight:700, border:`1.5px solid ${on?color:C.line}`, background:on?tint(color,0.18):C.surface2, color:C.text });
+export const chip = (on,color) => ({ padding:"9px 12px", borderRadius:6, cursor:"pointer", fontSize:13, fontWeight:600, border:"none", background:on?color:C.surface2, color:on?C.ink:C.text });
 
 export const sheetBg = { position:"fixed", inset:0, background:"rgba(0,0,0,0.55)", display:"flex", alignItems:"flex-end", justifyContent:"center", zIndex:61 };   // 떠 있는 + 버튼(59)보다 위 — 시트 아래쪽 버튼을 가리지 않게
 // 모바일 주소창을 감안해 dvh 사용. 헤더/푸터는 고정하고 가운데만 스크롤되도록 flex 컬럼 구성
 
-export const sheet = { background:C.surface, width:"100%", maxWidth:460, borderTopLeftRadius:22, borderTopRightRadius:22,
-  padding:"14px 18px 0", border:`1px solid ${C.line}`, borderBottom:"none",
+export const sheet = { background:C.surface, width:"100%", maxWidth:460, borderTopLeftRadius:12, borderTopRightRadius:12,
+  padding:"14px 18px 0", border:"none", borderBottom:"none",
   // 높이를 내용에 맡기면 안쪽 스크롤 영역이 0으로 찌그러져 내용이 안 보이는 일이 생긴다.
   // 최소 높이를 정해 두면 어떤 브라우저에서도 시트가 확실히 펼쳐진다.
   minHeight:"55dvh", maxHeight:"92dvh", display:"flex", flexDirection:"column", boxSizing:"border-box" };
@@ -1435,7 +1453,7 @@ export function ListenPlayer({ rows, accent, onClose, getSteps, renderItem }) {
   const [loop, setLoop] = useState(true);
   const spk = useRef(null);
   const idxRef = useRef(0);
-  const acc = accent || "#8FD3FF";
+  const acc = accent || "#6FB9F2";
 
   useEffect(()=>{ idxRef.current = idx; }, [idx]);
 
@@ -1475,17 +1493,17 @@ export function ListenPlayer({ rows, accent, onClose, getSteps, renderItem }) {
   if (!cur) return null;
 
   return (
-    <div style={{ marginTop:11, padding:"14px", borderRadius:13, background:C.surface2,
+    <div style={{ marginTop:11, padding:"14px", borderRadius:8, background:C.surface2,
       border:`1px solid ${tint(acc,0.4)}` }}>
       <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:10 }}>
-        <span style={{ fontSize:11.5, fontWeight:800, color:acc }}>🎧 듣기 모드</span>
+        <span style={{ fontSize:12, fontWeight:700, color:acc }}>듣기 모드</span>
         <div style={{ flex:1 }} />
-        <span style={{ fontSize:11, color:C.muted, fontWeight:700 }}>{idx+1} / {rows.length}</span>
+        <span style={{ fontSize:12, color:C.muted, fontWeight:600 }}>{idx+1} / {rows.length}</span>
         <button onClick={()=>{ stop(); onClose(); }} style={{ background:"none", border:"none",
-          color:C.muted, fontSize:15, cursor:"pointer", padding:"0 2px", lineHeight:1 }}>×</button>
+          color:C.muted, fontSize:16, cursor:"pointer", padding:"0 2px", lineHeight:1 }}>×</button>
       </div>
 
-      <div style={{ height:3, background:C.surface, borderRadius:99, overflow:"hidden", marginBottom:12 }}>
+      <div style={{ height:3, background:C.surface, borderRadius:3, overflow:"hidden", marginBottom:12 }}>
         <div style={{ width:`${((idx+1)/rows.length)*100}%`, height:"100%", background:acc, transition:"width .25s" }} />
       </div>
 
@@ -1497,29 +1515,29 @@ export function ListenPlayer({ rows, accent, onClose, getSteps, renderItem }) {
         <button onClick={()=>jump(-1)} style={{...ghost, flex:1, fontSize:16, padding:"11px 0"}}>⏮</button>
         <button onClick={()=> playing ? stop() : run(idx)}
           style={{...primary(acc), flex:2, fontSize:14, padding:"11px 0"}}>
-          {playing ? "⏸ 일시정지" : "▶ 재생"}
+          {playing ? "일시정지" : "▶ 재생"}
         </button>
         <button onClick={()=>jump(1)} style={{...ghost, flex:1, fontSize:16, padding:"11px 0"}}>⏭</button>
       </div>
 
       <div style={{ display:"flex", gap:6, marginTop:9, flexWrap:"wrap" }}>
         <button onClick={()=>setWithMeaning(v=>!v)}
-          style={{...chip(withMeaning, acc), padding:"5px 10px", fontSize:11}}>
+          style={{...chip(withMeaning, acc), padding:"5px 10px", fontSize:12}}>
           뜻도 읽기 {withMeaning?"✓":""}
         </button>
         <button onClick={()=>setLoop(v=>!v)}
-          style={{...chip(loop, acc), padding:"5px 10px", fontSize:11}}>
+          style={{...chip(loop, acc), padding:"5px 10px", fontSize:12}}>
           반복 {loop?"✓":""}
         </button>
         {[0.75, 0.95, 1.2].map(r=>(
           <button key={r} onClick={()=>{ setRate(r); if (playing) { setTimeout(()=>run(idxRef.current), 0); } }}
-            style={{...chip(Math.abs(rate-r)<0.01, acc), padding:"5px 10px", fontSize:11}}>
+            style={{...chip(Math.abs(rate-r)<0.01, acc), padding:"5px 10px", fontSize:12}}>
             {r}x
           </button>
         ))}
       </div>
 
-      <div style={{ fontSize:10, color:C.muted, marginTop:9, lineHeight:1.5 }}>
+      <div style={{ fontSize:11, color:C.muted, marginTop:9, lineHeight:1.5 }}>
         화면을 꺼도 소리는 이어지지만, 브라우저가 절전으로 들어가면 멈출 수 있어요.
         {!hasKoreanVoice() && " 이 기기에 한국어 음성이 없어 뜻이 어색하게 읽힐 수 있어요."}
       </div>

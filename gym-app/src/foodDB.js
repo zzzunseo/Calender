@@ -1530,11 +1530,11 @@ export function localBrandSearch(text, customEntries = []) {
 // ===== 카테고리 묶음 (가로 스크롤 대신 2단계로) =====
 // 24개를 한 줄에 늘어놓으면 뒤쪽이 안 보여서, 큰 갈래로 먼저 고르게 한다.
 export const CATEGORY_GROUPS = [
-  { key:"집밥",   icon:"🍚", color:"#FF7A45", cats:["한식","반찬·야채","국·탕","분식"] },
-  { key:"외식",   icon:"🍜", color:"#FFC24B", cats:["면류","중식","일식","아시안","고기·구이","샐러드·건강식"] },
-  { key:"배달·패스트푸드", icon:"🍗", color:"#FF6B6B", cats:["치킨","버거","피자"] },
-  { key:"간식·음료", icon:"🍫", color:"#C9A6FF", cats:["간식","디저트","빵류","카페","음료","술·안주","편의점"] },
-  { key:"재료·보충제", icon:"💪", color:"#B6E34B", cats:["기본재료","유제품·보충제","과일","소스·양념"] },
+  { key:"집밥",   icon:"🍚", color:"#FF9A5C", cats:["한식","반찬·야채","국·탕","분식"] },
+  { key:"외식",   icon:"🍜", color:"#F7C325", cats:["면류","중식","일식","아시안","고기·구이","샐러드·건강식"] },
+  { key:"배달·패스트푸드", icon:"🍗", color:"#FF7B72", cats:["치킨","버거","피자"] },
+  { key:"간식·음료", icon:"🍫", color:"#B9A2FF", cats:["간식","디저트","빵류","카페","음료","술·안주","편의점"] },
+  { key:"재료·보충제", icon:"💪", color:"#4FC27E", cats:["기본재료","유제품·보충제","과일","소스·양념"] },
 ];
 export const CAT_ICON = {
   "한식":"🍚","반찬·야채":"🥬","국·탕":"🍲","분식":"🌭","면류":"🍜","중식":"🥟","일식":"🍣",
@@ -1580,13 +1580,13 @@ export function categoryUsage(schedule, customEntries = []) {
 
 // 영양 기준 빠른 필터 — 카테고리보다 이게 더 쓸모 있을 때가 많다
 export const NUTRI_FILTERS = [
-  { key:"highProtein", label:"고단백", icon:"🥩", color:"#B6E34B",
+  { key:"highProtein", label:"고단백", icon:"🥩", color:"#4FC27E",
     desc:"100kcal당 단백질 10g 이상", test:(e)=> e.kcal>0 && (e.protein/e.kcal*100) >= 10 },
-  { key:"lowCal", label:"저칼로리", icon:"🪶", color:"#35C4D8",
+  { key:"lowCal", label:"저칼로리", icon:"🪶", color:"#6FB9F2",
     desc:"1회분 150kcal 이하", test:(e)=> e.kcal>0 && e.kcal <= 150 },
-  { key:"lowFat", label:"저지방", icon:"💧", color:"#6BA8FF",
+  { key:"lowFat", label:"저지방", icon:"💧", color:"#7FAEFF",
     desc:"지방이 전체 칼로리의 25% 이하", test:(e)=> e.kcal>0 && (e.fat*9/e.kcal) <= 0.25 },
-  { key:"lowSugar", label:"저당", icon:"🚫", color:"#FF8FB0",
+  { key:"lowSugar", label:"저당", icon:"🚫", color:"#FF9BB8",
     desc:"1회분 당류 5g 이하", test:(e)=> (e.sugar||0) <= 5 },
 ];
 // 단백질 효율 — 같은 칼로리로 단백질을 얼마나 얻는지 (벌크·컷 모두에서 유용)

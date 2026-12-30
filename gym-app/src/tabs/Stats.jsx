@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
-import { TYPES, PARTS, CARDIO, isMastered, isOftenWrong, isStudying, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, tint, num, fmtMin, lastNDays, didWorkout, burnedKcal, rd1, macroTargets, LineChart, Card, GlassCard, useCountUp, Row, lbl, chip, cardioInfo, inp, ghost, primary, ConfirmX, weekStreak, weekGoalFor, mondayOf, addDaysKey, busyUsage, busyStatus, proteinRangeKg } from "../shared.jsx";
+import { disp, TYPES, PARTS, CARDIO, isMastered, isOftenWrong, isStudying, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, tint, num, fmtMin, lastNDays, didWorkout, burnedKcal, rd1, macroTargets, LineChart, Card, GlassCard, useCountUp, Row, lbl, chip, cardioInfo, inp, ghost, primary, ConfirmX, weekStreak, weekGoalFor, mondayOf, addDaysKey, busyUsage, busyStatus, proteinRangeKg } from "../shared.jsx";
+import { Ico, Icon } from "../icons.jsx";
 import { coachReport } from "../coach.js";
 import { findPatterns } from "../patterns.js";
 
@@ -138,10 +139,10 @@ function LiftProgressCard({ schedule, mutate }) {
     return (
       <Card>
         <Row><span style={lbl}>중량 성장</span></Row>
-        <div style={{ fontSize:12.5, color:C.muted, marginTop:10, lineHeight:1.7 }}>
-          오늘 탭 <b style={{color:C.text}}>퀵 운동 기록</b>의 "오늘의 대표운동"에 종목·무게·횟수를 남기면
+        <div style={{ fontSize:13, color:C.muted, marginTop:10, lineHeight:1.7 }}>
+          오늘 탭 <b style={{color:C.text}}>운동 기록</b>의 "오늘의 대표운동"에 종목·무게·횟수를 남기면
           여기서 <b style={{color:C.text}}>중량 추이와 최고 기록</b>을 볼 수 있어요.
-          <div style={{ fontSize:11, marginTop:6 }}>체중이 늘 때 근육이 늘고 있는지 판단하는 가장 확실한 근거예요.</div>
+          <div style={{ fontSize:12, marginTop:6 }}>체중이 늘 때 근육이 늘고 있는지 판단하는 가장 확실한 근거예요.</div>
         </div>
       </Card>
     );
@@ -153,15 +154,15 @@ function LiftProgressCard({ schedule, mutate }) {
   return (
     <Card>
       <Row><span style={lbl}>중량 성장</span>
-        <span style={{ fontSize:11, color:C.muted }}>{stats.length}개 종목</span>
+        <span style={{ fontSize:12, color:C.muted }}>{stats.length}개 종목</span>
       </Row>
 
       {/* 최근 최고 기록 갱신 */}
       {prs.length>0 && (
-        <div style={{ marginTop:11, padding:"11px 12px", borderRadius:10,
-          background:tint(TYPES.legs.color,0.1), border:`1px solid ${tint(TYPES.legs.color,0.4)}` }}>
-          <div style={{ fontSize:12, fontWeight:800, color:TYPES.legs.color }}>🏆 최근 최고 기록</div>
-          <div style={{ fontSize:11.5, color:C.muted, marginTop:4, lineHeight:1.6 }}>
+        <div style={{ marginTop:11, padding:"11px 12px", borderRadius:6,
+          background:tint(C.good,0.1), border:`1px solid ${tint(C.good,0.4)}` }}>
+          <div style={{ fontSize:13, fontWeight:700, color:C.good }}>최근 최고 기록</div>
+          <div style={{ fontSize:12, color:C.muted, marginTop:4, lineHeight:1.6 }}>
             {prs.slice(0,3).map(x=>`${x.name} ${x.bestW.w}kg`).join(" · ")}
             {prs.length>3?` 외 ${prs.length-3}개`:""}
           </div>
@@ -173,7 +174,7 @@ function LiftProgressCard({ schedule, mutate }) {
         <div style={{ display:"flex", gap:5, marginTop:11, overflowX:"auto" }}>
           {stats.map((x)=>(
             <button key={x.name} onClick={()=>{ setPick(x.name); setRenaming(false); }}
-              style={{...chip(sel.name===x.name, TYPES.push.color), padding:"5px 11px", fontSize:11.5, whiteSpace:"nowrap", flexShrink:0}}>
+              style={{...chip(sel.name===x.name, C.accent), padding:"5px 11px", fontSize:12, whiteSpace:"nowrap", flexShrink:0}}>
               {x.name}
             </button>
           ))}
@@ -182,19 +183,19 @@ function LiftProgressCard({ schedule, mutate }) {
 
       {/* 종목 이름 바꾸기 — 같은 운동을 다른 이름으로 적어 따로 잡힌 걸 합칠 때 쓴다 */}
       <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:10 }}>
-        <span style={{ fontSize:12.5, fontWeight:800 }}>{sel.name}</span>
+        <span style={{ fontSize:13, fontWeight:700 }}>{sel.name}</span>
         <span style={{ display:"flex", alignItems:"center", gap:10 }}>
           <button onClick={()=>{ setRenaming(v=>!v); setNewName(sel.name); setRenameMsg(""); }}
-            style={{ background:"none", border:"none", color:TYPES.push.color, fontSize:11.5,
-              fontWeight:800, cursor:"pointer", padding:0 }}>
-            {renaming ? "닫기" : "✏️ 이름 바꾸기"}
+            style={{ background:"none", border:"none", color:C.accent, fontSize:12,
+              fontWeight:700, cursor:"pointer", padding:0 }}>
+            {renaming ? "닫기" : "이름 바꾸기"}
           </button>
           <ConfirmX onConfirm={doDelete} label={`${sel.count}건 삭제`} />
         </span>
       </div>
 
       {renaming && (
-        <div style={{ marginTop:9, padding:"12px", background:C.surface2, borderRadius:11 }}>
+        <div style={{ marginTop:9, padding:"12px", background:C.surface2, borderRadius:6 }}>
           <input value={newName} onChange={(e)=>{ setNewName(e.target.value); setRenameMsg(""); }}
             placeholder="새 종목 이름"
             style={{...inp, width:"100%", boxSizing:"border-box"}} />
@@ -203,11 +204,11 @@ function LiftProgressCard({ schedule, mutate }) {
             const t = newName.trim();
             const merge = t && stats.find(x=>x.name!==sel.name && x.name.toLowerCase()===t.toLowerCase());
             return merge ? (
-              <div style={{ fontSize:11, color:C.amber, marginTop:7, lineHeight:1.55 }}>
+              <div style={{ fontSize:12, color:C.amber, marginTop:7, lineHeight:1.55 }}>
                 "{merge.name}" 과 합쳐져요. 두 기록({sel.count}회 + {merge.count}회)이 한 종목이 돼요.
               </div>
             ) : (
-              <div style={{ fontSize:10.5, color:C.muted, marginTop:7, lineHeight:1.55 }}>
+              <div style={{ fontSize:11, color:C.muted, marginTop:7, lineHeight:1.55 }}>
                 지금까지 이 이름으로 남긴 기록 {sel.count}건이 모두 새 이름으로 바뀌어요.
               </div>
             );
@@ -216,16 +217,16 @@ function LiftProgressCard({ schedule, mutate }) {
             <div style={{ display:"flex", gap:5, flexWrap:"wrap", marginTop:8 }}>
               {stats.filter(x=>x.name!==sel.name).map(x=>(
                 <button key={x.name} onClick={()=>setNewName(x.name)}
-                  style={{...chip(false, C.amber), padding:"4px 9px", fontSize:10.5}}>
+                  style={{...chip(false, C.amber), padding:"4px 9px", fontSize:11}}>
                   {x.name}에 합치기
                 </button>
               ))}
             </div>
           )}
-          {renameMsg && <div style={{ fontSize:11.5, color:C.danger, marginTop:7 }}>{renameMsg}</div>}
+          {renameMsg && <div style={{ fontSize:12, color:C.danger, marginTop:7 }}>{renameMsg}</div>}
           <div style={{ display:"flex", gap:7, marginTop:10 }}>
             <button onClick={()=>setRenaming(false)} style={{...ghost, flex:1}}>취소</button>
-            <button onClick={doRename} style={{...primary(TYPES.push.color), flex:2}}>이름 바꾸기</button>
+            <button onClick={doRename} style={{...primary(C.accent), flex:2}}>이름 바꾸기</button>
           </div>
         </div>
       )}
@@ -233,19 +234,19 @@ function LiftProgressCard({ schedule, mutate }) {
       {/* 선택 종목 요약 */}
       <div style={{ display:"flex", gap:6, marginTop:12 }}>
         {[["최근", `${sel.last.w}`, `kg×${sel.last.r||1}`, C.text],
-          ["최고 중량", `${sel.bestW.w}`, "kg", TYPES.push.color],
-          ["추정 1RM", sel.best1.e1!=null?`${sel.best1.e1}`:"—", "kg", TYPES.pull.color]].map(([label,v,unit,col])=>(
-          <div key={label} style={{ flex:1, minWidth:0, background:C.surface2, borderRadius:10, padding:"9px 6px", textAlign:"center" }}>
-            <div style={{ fontSize:9.5, color:C.muted, fontWeight:600 }}>{label}</div>
-            <div style={{ fontSize:16, fontWeight:800, color:col, marginTop:2 }}>{v}<span style={{ fontSize:9, color:C.muted }}>{unit}</span></div>
+          ["최고 중량", `${sel.bestW.w}`, "kg", C.accent],
+          ["추정 1RM", sel.best1.e1!=null?`${sel.best1.e1}`:"—", "kg", C.info]].map(([label,v,unit,col])=>(
+          <div key={label} style={{ flex:1, minWidth:0, background:C.surface2, borderRadius:6, padding:"9px 6px", textAlign:"center" }}>
+            <div style={{ fontSize:11, color:C.muted, fontWeight:600 }}>{label}</div>
+            <div style={{ fontSize:16, fontWeight:700, color:col, marginTop:2 }}>{v}<span style={{ fontSize:10, color:C.muted }}>{unit}</span></div>
           </div>
         ))}
       </div>
 
       {sel.count>=2 && (
-        <div style={{ fontSize:11, color:C.muted, marginTop:8, lineHeight:1.55 }}>
+        <div style={{ fontSize:12, color:C.muted, marginTop:8, lineHeight:1.55 }}>
           처음 기록({sel.first.date.slice(5).replace("-",".")} {sel.first.w}kg) 대비{" "}
-          <b style={{ color: sel.gain>0?TYPES.legs.color : sel.gain<0?C.danger:C.muted }}>
+          <b style={{ color: sel.gain>0?C.good : sel.gain<0?C.danger:C.muted }}>
             {sel.gain>0?"+":""}{sel.gain}kg
           </b>
           {" · "}{sel.count}회 기록 · 마지막 {sel.daysAgo===0?"오늘":`${sel.daysAgo}일 전`}
@@ -254,10 +255,10 @@ function LiftProgressCard({ schedule, mutate }) {
 
       {hist.length>=2 ? (
         <div style={{ marginTop:10 }}>
-          <LineChart points={hist} color={TYPES.push.color} unit="kg" />
+          <LineChart points={hist} color={C.accent} unit="kg" />
         </div>
       ) : (
-        <div style={{ fontSize:11.5, color:C.muted, marginTop:10 }}>
+        <div style={{ fontSize:12, color:C.muted, marginTop:10 }}>
           같은 종목을 2회 이상 기록하면 추이 그래프가 나와요.
         </div>
       )}
@@ -265,7 +266,7 @@ function LiftProgressCard({ schedule, mutate }) {
       {/* 최고 기록 갱신 이력 (7번) */}
       {sel.prs.length>1 && (
         <div style={{ marginTop:14 }}>
-          <div style={{ fontSize:11, color:C.muted, fontWeight:700, marginBottom:8 }}>
+          <div style={{ fontSize:12, color:C.muted, fontWeight:600, marginBottom:8 }}>
             최고 기록 갱신 {sel.prs.length}회
           </div>
           <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
@@ -274,31 +275,31 @@ function LiftProgressCard({ schedule, mutate }) {
               return (
                 <div key={pr.date} style={{ display:"flex", alignItems:"center", gap:9 }}>
                   <span style={{ width:6, height:6, borderRadius:"50%", flexShrink:0,
-                    background: newest?TYPES.push.color:C.line }} />
-                  <span style={{ fontSize:10.5, color:C.muted, width:48, flexShrink:0 }}>
+                    background: newest?C.accent:C.line }} />
+                  <span style={{ fontSize:11, color:C.muted, width:48, flexShrink:0 }}>
                     {pr.date.slice(2).replace(/-/g,".")}
                   </span>
-                  <span style={{ fontSize:12.5, fontWeight:800, color: newest?TYPES.push.color:C.text }}>
-                    {pr.w}kg<span style={{ fontSize:9.5, color:C.muted, fontWeight:600 }}>×{pr.r}</span>
+                  <span style={{ fontSize:13, fontWeight:700, color: newest?C.accent:C.text }}>
+                    {pr.w}kg<span style={{ fontSize:11, color:C.muted, fontWeight:600 }}>×{pr.r}</span>
                   </span>
                   {pr.gain!=null && (
-                    <span style={{ fontSize:10.5, fontWeight:800, color:TYPES.legs.color }}>+{pr.gain}kg</span>
+                    <span style={{ fontSize:11, fontWeight:700, color:C.good }}>+{pr.gain}kg</span>
                   )}
-                  {newest && <span style={{ fontSize:9.5, color:TYPES.push.color, fontWeight:800, marginLeft:"auto" }}>최고</span>}
+                  {newest && <span style={{ fontSize:11, color:C.accent, fontWeight:700, marginLeft:"auto" }}>최고</span>}
                 </div>
               );
             })}
           </div>
           {sel.prs.length>1 && (
-            <div style={{ fontSize:10.5, color:C.muted, marginTop:8, lineHeight:1.5 }}>
+            <div style={{ fontSize:11, color:C.muted, marginTop:8, lineHeight:1.5 }}>
               {sel.prs[0].date.slice(5).replace("-",".")} {sel.prs[0].w}kg에서 시작해
-              <b style={{ color:TYPES.legs.color }}> +{rd1(sel.bestW.w - sel.prs[0].w)}kg</b> 늘었어요.
+              <b style={{ color:C.good }}> +{rd1(sel.bestW.w - sel.prs[0].w)}kg</b> 늘었어요.
             </div>
           )}
         </div>
       )}
 
-      <div style={{ fontSize:10, color:C.muted, marginTop:10, lineHeight:1.5, opacity:0.8 }}>
+      <div style={{ fontSize:11, color:C.muted, marginTop:10, lineHeight:1.5, opacity:0.8 }}>
         추정 1RM은 Epley 공식(무게×(1+횟수÷30))이에요. 8회 이하에서 비교적 정확해요.
       </div>
     </Card>
@@ -319,33 +320,33 @@ function CoachCard({ data, tdee, weight, target, mutate }) {
   const LV = {
     bad:  { color: C.danger,          tag: "지금 고치기" },
     warn: { color: C.amber,           tag: "손보면 좋음" },
-    good: { color: TYPES.legs.color,  tag: "" },
+    good: { color: C.good,  tag: "" },
     info: { color: SLEEP_ACCENT,      tag: "참고" },
   };
 
   if (!rep.ok) {
     return (
       <Card>
-        <Row><span style={lbl}>🤖 이번 주 코칭</span></Row>
-        <div style={{ fontSize:12.5, color:C.muted, marginTop:10, lineHeight:1.6 }}>{rep.reason}</div>
+        <Row><span style={lbl}>이번 주 코칭</span></Row>
+        <div style={{ fontSize:13, color:C.muted, marginTop:10, lineHeight:1.6 }}>{rep.reason}</div>
       </Card>
     );
   }
 
   const shown = showAll ? rep.actions : rep.actions.slice(0, 3);
   const hidden = rep.actions.length - shown.length;
-  const headColor = rep.actions.length === 0 ? TYPES.legs.color
+  const headColor = rep.actions.length === 0 ? C.good
     : rep.actions[0].level === "bad" ? C.danger : C.amber;
 
   return (
     <Card>
       <Row>
-        <span style={lbl}>🤖 이번 주 코칭</span>
-        <span style={{ fontSize:11, fontWeight:800, color:rep.goal.color,
-          background:tint(rep.goal.color,0.15), padding:"3px 9px", borderRadius:999 }}>{rep.goal.label}</span>
+        <span style={lbl}>이번 주 코칭</span>
+        <span style={{ fontSize:12, fontWeight:700, color:rep.goal.color,
+          background:tint(rep.goal.color,0.15), padding:"3px 9px", borderRadius:6 }}>{rep.goal.label}</span>
       </Row>
 
-      <div style={{ fontSize:14, fontWeight:800, color:headColor, marginTop:11, lineHeight:1.5 }}>
+      <div style={{ fontSize:14, fontWeight:700, color:headColor, marginTop:11, lineHeight:1.5 }}>
         {rep.headline}
       </div>
 
@@ -355,10 +356,10 @@ function CoachCard({ data, tdee, weight, target, mutate }) {
         if (!u.busy && !b.active && !b.recovery) return null;
         const warn = u.busy >= 3;
         return (
-          <div style={{ fontSize:11.5, marginTop:8, padding:"8px 11px", borderRadius:10, lineHeight:1.55,
-            background:tint(warn?C.amber:"#B892FF",0.1), color:warn?C.amber:"#B892FF", fontWeight:700 }}>
-            🛡️ {b.active ? "바쁜 주간 진행 중 · " : b.recovery ? "복귀 주간 · " : ""}최근 8주 중 {u.busy}주가 바쁜 주간 · 실제 평균 주 {u.avg}회
-            {warn && <div style={{ fontWeight:600, fontSize:10.5, marginTop:2 }}>자주 쓰고 있어요. 이게 평소 페이스라면 주간 목표 자체를 현실에 맞게 낮추는 게 나아요.</div>}
+          <div style={{ fontSize:12, marginTop:8, padding:"8px 11px", borderRadius:6, lineHeight:1.55,
+            background:tint(warn?C.amber:"#B9A2FF",0.1), color:warn?C.amber:"#B9A2FF", fontWeight:600 }}>
+            {b.active ? "바쁜 주간 진행 중 · " : b.recovery ? "복귀 주간 · " : ""}최근 8주 중 {u.busy}주가 바쁜 주간 · 실제 평균 주 {u.avg}회
+            {warn && <div style={{ fontWeight:600, fontSize:11, marginTop:2 }}>자주 쓰고 있어요. 이게 평소 페이스라면 주간 목표 자체를 현실에 맞게 낮추는 게 나아요.</div>}
           </div>
         );
       })()}
@@ -366,13 +367,13 @@ function CoachCard({ data, tdee, weight, target, mutate }) {
       {/* 체중 추세 — 조정의 근거가 되는 숫자라 항상 위에 고정 */}
       {rep.trend && !rep.trend.tooShort && rep.weight && (
         <div style={{ display:"flex", alignItems:"baseline", gap:8, marginTop:10, padding:"9px 11px",
-          background:C.surface2, borderRadius:10 }}>
-          <span style={{ fontSize:11, color:C.muted, fontWeight:700 }}>체중 추세</span>
-          <span style={{ fontSize:15, fontWeight:800, letterSpacing:-0.5,
-            color: rep.trend.perWeek >= 0 ? TYPES.legs.color : SLEEP_ACCENT }}>
+          background:C.surface2, borderRadius:6 }}>
+          <span style={{ fontSize:12, color:C.muted, fontWeight:600, whiteSpace:"nowrap", flexShrink:0 }}>체중 추세</span>
+          <span style={{ fontSize:16, fontWeight:700, letterSpacing:-0.5, whiteSpace:"nowrap", flexShrink:0,
+            color: rep.trend.perWeek >= 0 ? C.good : SLEEP_ACCENT }}>
             주 {rep.trend.perWeek >= 0 ? "+" : ""}{Math.round(rep.trend.perWeek*100)/100}kg
           </span>
-          <span style={{ fontSize:10.5, color:C.muted }}>
+          <span style={{ fontSize:11, color:C.muted }}>
             권장 {rep.band.text} · 최근 {Math.round(rep.trend.spanDays)}일 {rep.trend.n}회 측정
           </span>
         </div>
@@ -380,21 +381,21 @@ function CoachCard({ data, tdee, weight, target, mutate }) {
 
       {/* 조치 목록 */}
       {shown.map((it) => (
-        <div key={it.key} style={{ marginTop:11, padding:"12px 13px", borderRadius:12,
+        <div key={it.key} style={{ marginTop:11, padding:"12px 13px", borderRadius:8,
           background:tint(LV[it.level].color, 0.07), border:`1px solid ${tint(LV[it.level].color,0.3)}` }}>
           <div style={{ display:"flex", alignItems:"center", gap:7 }}>
-            <span style={{ fontSize:14 }}>{it.icon}</span>
-            <span style={{ fontSize:13, fontWeight:800, color:LV[it.level].color, flex:1, minWidth:0 }}>{it.title}</span>
+            <span style={{ fontSize:14 }}><Ico e={it.icon} /></span>
+            <span style={{ fontSize:14, fontWeight:700, color:LV[it.level].color, flex:1, minWidth:0 }}>{it.title}</span>
             {LV[it.level].tag && (
-              <span style={{ fontSize:9.5, fontWeight:800, color:LV[it.level].color, opacity:0.8,
-                border:`1px solid ${tint(LV[it.level].color,0.45)}`, borderRadius:999, padding:"2px 7px", flexShrink:0 }}>
+              <span style={{ fontSize:11, fontWeight:700, color:LV[it.level].color, opacity:0.8,
+                border:`1px solid ${tint(LV[it.level].color,0.45)}`, borderRadius:6, padding:"2px 7px", flexShrink:0 }}>
                 {LV[it.level].tag}
               </span>
             )}
           </div>
-          <div style={{ fontSize:11.5, color:C.muted, marginTop:6, lineHeight:1.55 }}>{it.detail}</div>
+          <div style={{ fontSize:12, color:C.muted, marginTop:6, lineHeight:1.55 }}>{it.detail}</div>
           {it.action && (
-            <div style={{ fontSize:12, color:C.text, marginTop:7, lineHeight:1.55, fontWeight:600 }}>
+            <div style={{ fontSize:13, color:C.text, marginTop:7, lineHeight:1.55, fontWeight:600 }}>
               → {it.action}
             </div>
           )}
@@ -403,7 +404,7 @@ function CoachCard({ data, tdee, weight, target, mutate }) {
             <button
               onClick={() => { mutate((prev)=>({ ...prev, profile:{ ...prev.profile, surplus: it.newSurplus } })); setApplied(true); }}
               disabled={applied}
-              style={{ ...primary(applied ? C.muted : LV[it.level].color), width:"100%", marginTop:10, fontSize:12,
+              style={{ ...primary(applied ? C.muted : LV[it.level].color), width:"100%", marginTop:10, fontSize:13,
                 cursor: applied ? "default" : "pointer" }}>
               {applied ? "목표에 반영됨 ✓" : `목표 잉여를 ${it.newSurplus >= 0 ? "+" : ""}${it.newSurplus}kcal로 바꾸기`}
             </button>
@@ -412,7 +413,7 @@ function CoachCard({ data, tdee, weight, target, mutate }) {
       ))}
 
       {hidden > 0 && (
-        <button onClick={()=>setShowAll(true)} style={{...ghost, width:"100%", marginTop:10, fontSize:12}}>
+        <button onClick={()=>setShowAll(true)} style={{...ghost, width:"100%", marginTop:10, fontSize:13}}>
           {hidden}개 더 보기
         </button>
       )}
@@ -420,12 +421,12 @@ function CoachCard({ data, tdee, weight, target, mutate }) {
       {/* 잘 되고 있는 것 — 고칠 것만 나열하면 기록할 맛이 안 난다 */}
       {rep.goods.length > 0 && (
         <div style={{ marginTop:13, paddingTop:12, borderTop:`1px solid ${C.line}` }}>
-          <div style={{ fontSize:11, color:C.muted, fontWeight:700, marginBottom:8 }}>잘 되고 있어요</div>
+          <div style={{ fontSize:12, color:C.muted, fontWeight:600, marginBottom:8 }}>잘 되고 있어요</div>
           <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
             {rep.goods.map((g)=>(
-              <span key={g.key} style={{ fontSize:11, fontWeight:700, color:TYPES.legs.color,
-                background:tint(TYPES.legs.color,0.12), borderRadius:999, padding:"5px 10px" }}>
-                {g.icon} {g.title}
+              <span key={g.key} style={{ fontSize:12, fontWeight:600, color:C.good,
+                background:tint(C.good,0.12), borderRadius:6, padding:"5px 10px" }}>
+                <Ico e={g.icon} /> {g.title}
               </span>
             ))}
           </div>
@@ -435,14 +436,14 @@ function CoachCard({ data, tdee, weight, target, mutate }) {
       {rep.infos.length > 0 && showAll && (
         <div style={{ marginTop:12, paddingTop:11, borderTop:`1px solid ${C.line}` }}>
           {rep.infos.map((i)=>(
-            <div key={i.key} style={{ fontSize:11.5, color:C.muted, lineHeight:1.6, marginTop:4 }}>
-              {i.icon} <b style={{ color:C.text }}>{i.title}</b> — {i.detail}{i.action ? ` ${i.action}` : ""}
+            <div key={i.key} style={{ fontSize:12, color:C.muted, lineHeight:1.6, marginTop:4 }}>
+              <Ico e={i.icon} /> <b style={{ color:C.text }}>{i.title}</b> — {i.detail}{i.action ? ` ${i.action}` : ""}
             </div>
           ))}
         </div>
       )}
 
-      <div style={{ fontSize:10, color:C.muted, marginTop:12, lineHeight:1.5 }}>
+      <div style={{ fontSize:11, color:C.muted, marginTop:12, lineHeight:1.5 }}>
         최근 7일과 그 전 7일을 비교해 계산했어요. 조정은 2주 정도 지켜본 뒤 다시 바꾸는 게 좋아요.
       </div>
     </Card>
@@ -460,13 +461,13 @@ function PatternCard({ data }) {
     const pct = Math.min(100, Math.round(rep.recorded / (rep.recorded + rep.need) * 100));
     return (
       <Card>
-        <Row><span style={lbl}>🔍 내 패턴 찾기</span></Row>
-        <div style={{ fontSize:12.5, color:C.muted, marginTop:9, lineHeight:1.6 }}>
+        <Row><span style={lbl}>내 패턴 찾기</span></Row>
+        <div style={{ fontSize:13, color:C.muted, marginTop:9, lineHeight:1.6 }}>
           기록이 <b style={{color:C.text}}>{rep.recorded}일</b> 모였어요. <b style={{color:C.text}}>{rep.need}일</b> 더 쌓이면
           수면·식사·운동·컨디션 사이에 실제로 어떤 관계가 있는지 찾아드릴게요.
         </div>
-        <div style={{ height:6, background:C.surface2, borderRadius:99, overflow:"hidden", marginTop:11 }}>
-          <div style={{ width:`${pct}%`, height:"100%", background:SLEEP_ACCENT, borderRadius:99 }} />
+        <div style={{ height:6, background:C.surface2, borderRadius:3, overflow:"hidden", marginTop:11 }}>
+          <div style={{ width:`${pct}%`, height:"100%", background:SLEEP_ACCENT, borderRadius:3 }} />
         </div>
       </Card>
     );
@@ -478,42 +479,42 @@ function PatternCard({ data }) {
   return (
     <Card>
       <Row>
-        <span style={lbl}>🔍 내 패턴 찾기</span>
-        <span style={{ fontSize:11, color:C.muted }}>{rep.recorded}일 기록 분석</span>
+        <span style={lbl}>내 패턴 찾기</span>
+        <span style={{ fontSize:12, color:C.muted }}>{rep.recorded}일 기록 분석</span>
       </Row>
 
       {rep.findings.length === 0 ? (
-        <div style={{ fontSize:12.5, color:C.muted, marginTop:10, lineHeight:1.6 }}>
+        <div style={{ fontSize:13, color:C.muted, marginTop:10, lineHeight:1.6 }}>
           {rep.tested}가지를 살펴봤는데 뚜렷한 관계는 안 보였어요.
           우연을 패턴으로 착각하지 않으려고 기준을 깐깐하게 잡아둔 탓도 있어요 — 기록이 더 쌓이면 다시 확인해볼게요.
         </div>
       ) : (
         <>
-          <div style={{ fontSize:12, color:C.muted, marginTop:9, lineHeight:1.55 }}>
+          <div style={{ fontSize:13, color:C.muted, marginTop:9, lineHeight:1.55 }}>
             {rep.tested}가지를 살펴봐서 <b style={{color:C.text}}>{rep.findings.length}가지</b> 관계를 찾았어요.
           </div>
 
           {shown.map((f)=>{
-            const col = f.good ? TYPES.legs.color : C.amber;
+            const col = f.good ? C.good : C.amber;
             return (
-              <div key={f.key} style={{ marginTop:11, padding:"12px 13px", borderRadius:12,
+              <div key={f.key} style={{ marginTop:11, padding:"12px 13px", borderRadius:8,
                 background:tint(col,0.07), border:`1px solid ${tint(col,0.28)}` }}>
-                <div style={{ fontSize:13, fontWeight:800, color:col, lineHeight:1.45 }}>{f.title}</div>
-                <div style={{ fontSize:11.5, color:C.text, marginTop:6, lineHeight:1.55 }}>{f.detail}</div>
-                <div style={{ fontSize:10, color:C.muted, marginTop:5 }}>{f.note}</div>
+                <div style={{ fontSize:14, fontWeight:700, color:col, lineHeight:1.45 }}>{f.title}</div>
+                <div style={{ fontSize:12, color:C.text, marginTop:6, lineHeight:1.55 }}>{f.detail}</div>
+                <div style={{ fontSize:11, color:C.muted, marginTop:5 }}>{f.note}</div>
               </div>
             );
           })}
 
           {hidden > 0 && (
-            <button onClick={()=>setShowAll(true)} style={{...ghost, width:"100%", marginTop:10, fontSize:12}}>
+            <button onClick={()=>setShowAll(true)} style={{...ghost, width:"100%", marginTop:10, fontSize:13}}>
               {hidden}개 더 보기
             </button>
           )}
         </>
       )}
 
-      <div style={{ fontSize:10, color:C.muted, marginTop:12, lineHeight:1.55 }}>
+      <div style={{ fontSize:11, color:C.muted, marginTop:12, lineHeight:1.55 }}>
         같이 움직였다는 뜻이지 원인이라는 뜻은 아니에요. 표본이 적으면 우연일 수 있으니 일수를 함께 보세요.
       </div>
     </Card>
@@ -628,7 +629,7 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
     else if (it.better==="down") good = !up;
     else if (it.better==="near") good = Math.abs(it.curV-surplus) < Math.abs(it.prevV-surplus);
     // neutral(체중 등)은 좋고 나쁨 판정 없이 회색 화살표만
-    const color = good===null ? C.text : good ? TYPES.legs.color : C.danger;
+    const color = good===null ? C.text : good ? C.good : C.danger;
     const mag = it.isTime ? fmtMin(Math.abs(d)) : `${Math.abs(d)}${it.unit}`;
     return { text:`${up?"▲":"▼"} ${mag}`, color };
   };
@@ -643,9 +644,9 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
 
   // 밀기·당기기·하체 밸런스
   const GROUPS = [
-    { key:"밀기", color:TYPES.push.color, parts:["가슴","가슴안쪽","어깨","삼두"] },
-    { key:"당기기", color:TYPES.pull.color, parts:["등","후면어깨","이두"] },
-    { key:"하체", color:TYPES.legs.color, parts:["하체","둔근"] },
+    { key:"밀기", color:C.accent, parts:["가슴","가슴안쪽","어깨","삼두"] },
+    { key:"당기기", color:C.info, parts:["등","후면어깨","이두"] },
+    { key:"하체", color:C.good, parts:["하체","둔근"] },
     { key:"코어", color:C.amber, parts:["복근"] },
   ];
   const groupVol = GROUPS.map(g=>({ ...g, sets: g.parts.reduce((s,p)=>s+(volumeByPart[p]||0),0) }));
@@ -661,9 +662,9 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
   // "기록 없는 날"로 바뀌어 연속 기록이 끊겨 보이므로 그대로 둔다.
   const hasLog = (e)=> !!(e && ((e.foods&&e.foods.length)||didWorkout(e)||e.sleep||e.water||e.creatine||e.mood||e.diary));
   const streaks = [
-    { key:"기록", icon:"📝", color:TYPES.push.color, ...streakInfo(data.schedule, (kk)=>hasLog(data.schedule[kk])) },
-    { key:"단백질 목표", icon:"🥩", color:TYPES.legs.color, ...(target ? streakInfo(data.schedule, (kk)=>(data.schedule[kk]?.foods||[]).reduce((s,f)=>s+num(f.protein),0) >= target.low) : {current:0,best:0}) },
-    { key:"주간 운동 목표", icon:"💪", color:TYPES.pull.color, unit:"주", ...weekStreakInfo(data) },
+    { key:"기록", icon:"📝", color:C.accent, ...streakInfo(data.schedule, (kk)=>hasLog(data.schedule[kk])) },
+    { key:"단백질 목표", icon:"🥩", color:C.good, ...(target ? streakInfo(data.schedule, (kk)=>(data.schedule[kk]?.foods||[]).reduce((s,f)=>s+num(f.protein),0) >= target.low) : {current:0,best:0}) },
+    { key:"주간 운동 목표", icon:"💪", color:C.info, unit:"주", ...weekStreakInfo(data) },
   ];
   const anyStreak = streaks.some(s=>s.best>0);
 
@@ -683,7 +684,7 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
   const cardioPerWeek = nDays>0 ? Math.round(cardioMinTotal/nDays*7) : 0;
 
   // 상태 판정: good(초록)/warn(노랑)/bad(빨강)/none(회색)
-  const S = { good:TYPES.legs.color, warn:C.amber, bad:C.danger, none:C.muted };
+  const S = { good:C.good, warn:C.amber, bad:C.danger, none:C.muted };
   // 목표 대비 달성 여부 → 상태 + 코멘트
   const proteinStat = () => {
     if (!target) return { s:"none", msg:"몸무게 입력 필요" };
@@ -734,13 +735,13 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
   const dayLabels = perDay.map((d)=> range==="month" ? d.dk.slice(8) : d.dk.slice(5).replace("-","/"));
   const rows = [
     { key:"protein", icon:"🥩", label:"단백질", value:`${avgProtein}g`, sub: range==="day"?"오늘":"하루 평균", stat:proteinStat(),
-      series: perDay.map(d=>d.protein), goal: target?target.low:null, goalType:"min", unit:"g", color:TYPES.legs.color },
+      series: perDay.map(d=>d.protein), goal: target?target.low:null, goalType:"min", unit:"g", color:C.good },
     { key:"net", icon:"🔥", label:"칼로리 밸런스", value: avgNet!=null?`${avgNet>=0?"+":""}${avgNet}`:"—", sub:"하루 평균 (소모 반영)", stat:netStat(),
       series: perDay.map(d=> d.hasFood&&d.net!=null ? d.kcalIn : 0), goal: tdee!=null?tdee+surplus:null, goalType:"cap", unit:"kcal 섭취", color:C.amber },
     { key:"sugar", icon:"🍬", label:"당류", value:`${avgSugar}g`, sub:"하루 평균", stat:sugarStat(),
-      series: perDay.map(d=>d.sugar), goal: mt?mt.sugar:null, goalType:"cap", unit:"g", color:"#FF8FB0" },
+      series: perDay.map(d=>d.sugar), goal: mt?mt.sugar:null, goalType:"cap", unit:"g", color:"#FF9BB8" },
     { key:"workout", icon:"💪", label:"운동", value:`${workoutCount}회`, sub: range==="day"?"오늘":`${nDays}일 중`, stat:workoutStat(),
-      series: perDay.map(d=>d.worked?1:0), goal:null, unit:"", color:TYPES.push.color },
+      series: perDay.map(d=>d.worked?1:0), goal:null, unit:"", color:C.accent },
     { key:"cardio", icon:"🏃", label:"유산소", value: fmtMin(cardioMinTotal), sub: range==="day"?"오늘":`${cardioSessions}회 · ${nDays}일 중`, stat:cardioStat(),
       series: perDay.map(d=>d.cardioMin), goal:null, unit:"분", color:C.amber },
     { key:"sleep", icon:"😴", label:"수면", value: avgSleep!=null?`${avgSleep}h`:"—", sub:"하루 평균", stat:sleepStat(),
@@ -749,7 +750,7 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
     studying ? { key:"study", icon:"📚", label:"공부", value: fmtMin(avgStudy), sub:"하루 평균", stat:studyStat(),
       series: perDay.map(d=>d.studyMin), goal:null, unit:"분", color:STUDY_ACCENT } : null,
     { key:"water", icon:"💧", label:"물", value:`${avgWater}잔`, sub:"하루 평균", stat:waterStat(),
-      series: perDay.map(d=>d.water), goal:6, goalType:"min", unit:"잔", color:"#6BC5F0" },
+      series: perDay.map(d=>d.water), goal:6, goalType:"min", unit:"잔", color:"#6FB9F2" },
   ].filter(Boolean);
 
   // 기분 평균 (기록된 날만)
@@ -758,7 +759,7 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
   if (avgMood!=null) {
     rows.push({ key:"mood", icon:"🙂", label:"기분", value: MOODS.find(m=>m.v===Math.round(avgMood))?.emoji||`${avgMood.toFixed(1)}`, sub:"평균",
       stat: avgMood>=3.5?{s:"good",msg:"대체로 좋은 편"}:avgMood>=2.5?{s:"warn",msg:"보통"}:{s:"bad",msg:"가라앉은 날이 많아요"},
-      series: perDay.map(d=>d.mood), goal:null, unit:"", color:"#FFC24B" });
+      series: perDay.map(d=>d.mood), goal:null, unit:"", color:"#F7C325" });
   }
 
   // 습관 이행률
@@ -772,7 +773,7 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
     const rate = totalPossible ? Math.round(totalDone/totalPossible*100) : 0;
     rows.push({ key:"habits", icon:"✅", label:"습관 이행률", value:`${rate}%`, sub:`${data.habits.length}개 습관`,
       stat: rate>=80?{s:"good",msg:"잘 지키고 있어요"}:rate>=50?{s:"warn",msg:"절반 정도"}:{s:"bad",msg:"더 챙겨봐요"},
-      series: habitTotals, goal:null, unit:"개", color:TYPES.legs.color });
+      series: habitTotals, goal:null, unit:"개", color:C.good });
   }
 
   // 종합 점수: 판정 가능한 지표 중 good 비율
@@ -784,16 +785,15 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
 
   return (
     <div style={{ padding:"22px 18px 8px" }}>
-      <div style={{ fontSize:11, letterSpacing:3, color:TYPES.push.color, fontWeight:800 }}>STATS</div>
-      <div style={{ fontSize:30, fontWeight:800, letterSpacing:-1, marginTop:4 }}>통계</div>
+      <div style={{ ...disp, fontSize:28 }}>통계</div>
 
       {/* 기간 전환 */}
-      <div style={{ display:"flex", gap:6, marginTop:14, background:C.surface2, padding:4, borderRadius:12 }}>
+      <div style={{ display:"flex", gap:6, marginTop:14, background:C.surface2, padding:4, borderRadius:8 }}>
         {[["day","일간"],["week","주간"],["month","월간"]].map(([k,label])=>(
           <button key={k} onClick={()=>setRange(k)} style={{
-            flex:1, padding:"10px 0", borderRadius:9, border:"none", cursor:"pointer", fontSize:13, fontWeight:800,
+            flex:1, padding:"10px 0", borderRadius:6, border:"none", cursor:"pointer", fontSize:14, fontWeight:700,
             background: range===k ? C.surface : "transparent",
-            color: range===k ? TYPES.push.color : C.muted,
+            color: range===k ? C.accent : C.muted,
           }}>{label}</button>
         ))}
       </div>
@@ -804,12 +804,12 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
         <div style={{ display:"flex", alignItems:"center", gap:16, marginTop:12 }}>
           <GaugeRing pct={scorePct} color={scoreColor} size={92} stroke={10} label="점" />
           <div style={{ flex:1, minWidth:0 }}>
-            <div style={{ fontSize:15, fontWeight:800, color:scoreColor }}>
+            <div style={{ fontSize:16, fontWeight:700, color:scoreColor }}>
               {scorePct>=70?"아주 잘 지켰어요":scorePct>=40?"무난했어요":"조금 아쉬워요"}
             </div>
-            <div style={{ fontSize:12, color:C.muted, marginTop:4, lineHeight:1.5 }}>
+            <div style={{ fontSize:13, color:C.muted, marginTop:4, lineHeight:1.5 }}>
               {judged.length===0 ? "기록을 쌓으면 분석이 나와요" :
-                badItems.length===0 ? "모든 지표가 목표를 잘 지켰어요 👍" :
+                badItems.length===0 ? "모든 지표가 목표를 잘 지켰어요" :
                 `보완하면 좋을 것: ${badItems.join(", ")}`}
             </div>
           </div>
@@ -833,29 +833,29 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
         return (
           <Card>
             <Row><span style={lbl}>단어장 진도</span>
-              <span style={{ fontSize:11.5, color:C.muted }}>{v.length}개 등록</span>
+              <span style={{ fontSize:12, color:C.muted }}>{v.length}개 등록</span>
             </Row>
             <div style={{ display:"flex", alignItems:"baseline", gap:8, marginTop:12 }}>
-              <span style={{ fontSize:30, fontWeight:800, color:STUDY_ACCENT, letterSpacing:-1 }}>{mastered}</span>
-              <span style={{ fontSize:13, color:C.muted }}>개 외움 ({pct}%)</span>
+              <span style={{ fontSize:28, fontWeight:700, color:STUDY_ACCENT, letterSpacing:-1 }}>{mastered}</span>
+              <span style={{ fontSize:14, color:C.muted }}>개 외움 ({pct}%)</span>
             </div>
-            <div style={{ height:8, background:C.surface2, borderRadius:99, overflow:"hidden", marginTop:9 }}>
-              <div style={{ width:`${pct}%`, height:"100%", borderRadius:99,
-                background:`linear-gradient(90deg, ${tint(STUDY_ACCENT,0.5)}, ${STUDY_ACCENT})` }} />
+            <div style={{ height:8, background:C.surface2, borderRadius:3, overflow:"hidden", marginTop:9 }}>
+              <div style={{ width:`${pct}%`, height:"100%", borderRadius:3,
+                background:STUDY_ACCENT }} />
             </div>
             <div style={{ display:"flex", gap:6, marginTop:11 }}>
               {[["기간 내 복습", `${reviewedInRange}개`, STUDY_ACCENT],
-                ["오늘 복습", `${reviewedToday}개`, reviewedToday>0?TYPES.legs.color:C.muted],
-                ["⭐ 별표", `${starred}개`, "#FFD24B"],
+                ["오늘 복습", `${reviewedToday}개`, reviewedToday>0?C.good:C.muted],
+                ["★ 별표", `${starred}개`, "#F7C325"],
                 ["자주 틀림", `${wrongN}개`, wrongN>0?C.danger:C.muted]].map(([label,val,col])=>(
-                <div key={label} style={{ flex:1, minWidth:0, background:C.surface2, borderRadius:10, padding:"9px 5px", textAlign:"center" }}>
-                  <div style={{ fontSize:9, color:C.muted, fontWeight:600 }}>{label}</div>
-                  <div style={{ fontSize:14, fontWeight:800, color:col, marginTop:2 }}>{val}</div>
+                <div key={label} style={{ flex:1, minWidth:0, background:C.surface2, borderRadius:6, padding:"9px 5px", textAlign:"center" }}>
+                  <div style={{ fontSize:10, color:C.muted, fontWeight:600 }}>{label}</div>
+                  <div style={{ fontSize:14, fontWeight:700, color:col, marginTop:2 }}>{val}</div>
                 </div>
               ))}
             </div>
             {reviewedInRange===0 && (
-              <div style={{ fontSize:11, color:C.amber, marginTop:9, fontWeight:600 }}>
+              <div style={{ fontSize:12, color:C.amber, marginTop:9, fontWeight:600 }}>
                 {rangeLabel(range)} 동안 복습한 단어가 없어요. 공부 탭에서 퀴즈를 풀어보세요.
               </div>
             )}
@@ -866,19 +866,19 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
       {/* 연속 기록 (스트릭) */}
       {anyStreak && (
         <Card>
-          <Row><span style={lbl}>연속 기록</span><span style={{ fontSize:11, color:C.muted }}>현재 · 최고</span></Row>
+          <Row><span style={lbl}>연속 기록</span><span style={{ fontSize:12, color:C.muted }}>현재 · 최고</span></Row>
           <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, marginTop:12 }}>
             {streaks.map((s)=>{
               const active = s.current>0;
               return (
-                <div key={s.key} style={{ background:C.surface2, borderRadius:11, padding:"11px 12px",
-                  border:`1px solid ${active?tint(s.color,0.4):C.line}` }}>
-                  <div style={{ fontSize:11, color:C.muted, fontWeight:600 }}>{s.icon} {s.key}</div>
+                <div key={s.key} style={{ background:C.surface2, borderRadius:6, padding:"11px 12px",
+                  border:`1px solid ${active?tint(s.color,0.4):"transparent"}` }}>
+                  <div style={{ fontSize:12, color:C.muted, fontWeight:600 }}><Ico e={s.icon} /> {s.key}</div>
                   <div style={{ display:"flex", alignItems:"baseline", gap:5, marginTop:4 }}>
-                    <span style={{ fontSize:20, fontWeight:800, color: active?s.color:C.muted }}>{s.current}</span>
-                    <span style={{ fontSize:11, color:C.muted }}>{s.unit||"일"}{active&&s.current>=2?" 🔥":""}</span>
+                    <span style={{ fontSize:22, fontWeight:700, color: active?s.color:C.muted }}>{s.current}</span>
+                    <span style={{ fontSize:12, color:C.muted }}>{s.unit||"일"}</span>
                   </div>
-                  <div style={{ fontSize:10.5, color:C.muted, marginTop:2 }}>최고 {s.best}{s.unit||"일"}</div>
+                  <div style={{ fontSize:11, color:C.muted, marginTop:2 }}>최고 {s.best}{s.unit||"일"}</div>
                 </div>
               );
             })}
@@ -890,7 +890,7 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
       <Card>
         <Row><span style={lbl}>{compareLabel(range)}</span></Row>
         {!prev.hasData ? (
-          <div style={{ color:C.muted, fontSize:12.5, marginTop:10, lineHeight:1.6 }}>
+          <div style={{ color:C.muted, fontSize:13, marginTop:10, lineHeight:1.6 }}>
             비교할 이전 {range==="day"?"날":"기간"} 기록이 아직 없어요. 꾸준히 기록하면 {compareLabel(range)} 변화가 여기 나타나요.
           </div>
         ) : (
@@ -898,10 +898,10 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
             {cmpItems.map((it)=>{
               const dv = deltaView(it);
               return (
-                <div key={it.label} style={{ background:C.surface2, borderRadius:11, padding:"11px 12px" }}>
-                  <div style={{ fontSize:11, color:C.muted, fontWeight:600 }}>{it.icon} {it.label}</div>
-                  <div style={{ fontSize:17, fontWeight:800, marginTop:4 }}>{it.cur}</div>
-                  <div style={{ fontSize:11.5, fontWeight:800, color:dv.color, marginTop:3 }}>{dv.text}</div>
+                <div key={it.label} style={{ background:C.surface2, borderRadius:6, padding:"11px 12px" }}>
+                  <div style={{ fontSize:12, color:C.muted, fontWeight:600 }}><Ico e={it.icon} /> {it.label}</div>
+                  <div style={{ fontSize:18, fontWeight:700, marginTop:4 }}>{it.cur}</div>
+                  <div style={{ fontSize:12, fontWeight:700, color:dv.color, marginTop:3 }}>{dv.text}</div>
                 </div>
               );
             })}
@@ -915,46 +915,46 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
       {/* 부위별 볼륨 */}
       <Card>
         <Row><span style={lbl}>부위별 볼륨 · {rangeLabel(range)}</span>
-          {hasAnyVolume && <span style={{ fontSize:11.5, color:C.muted }}>총 {volumeEntries.reduce((s,[,v])=>s+v,0)}세트</span>}
+          {hasAnyVolume && <span style={{ fontSize:12, color:C.muted }}>총 {volumeEntries.reduce((s,[,v])=>s+v,0)}세트</span>}
         </Row>
         {!hasAnyVolume ? (
-          <div style={{ color:C.muted, fontSize:12.5, marginTop:10, lineHeight:1.6 }}>
-            아직 부위 기록이 없어요. 오늘 탭의 <b style={{color:C.text}}>퀵 운동 기록</b>에서 부위별 세트수를 남기면 여기에 분석이 떠요.
+          <div style={{ color:C.muted, fontSize:13, marginTop:10, lineHeight:1.6 }}>
+            아직 부위 기록이 없어요. 오늘 탭의 <b style={{color:C.text}}>운동 기록</b>에서 부위별 세트수를 남기면 여기에 분석이 떠요.
           </div>
         ) : (
           <>
             <div style={{ display:"flex", gap:6, marginTop:12 }}>
               {groupVol.filter(g=>g.sets>0).map((g)=>(
-                <div key={g.key} style={{ flex:1, minWidth:0, background:C.surface2, borderRadius:10, padding:"9px 8px", textAlign:"center" }}>
-                  <div style={{ fontSize:10.5, color:C.muted, fontWeight:600 }}>{g.key}</div>
-                  <div style={{ fontSize:17, fontWeight:800, color:g.color, marginTop:2 }}>{g.sets}</div>
-                  <div style={{ height:4, background:C.line, borderRadius:99, marginTop:6, overflow:"hidden" }}>
-                    <div style={{ width:`${Math.round(g.sets/maxGroup*100)}%`, height:"100%", background:g.color, borderRadius:99 }} />
+                <div key={g.key} style={{ flex:1, minWidth:0, background:C.surface2, borderRadius:6, padding:"9px 8px", textAlign:"center" }}>
+                  <div style={{ fontSize:11, color:C.muted, fontWeight:600 }}>{g.key}</div>
+                  <div style={{ fontSize:18, fontWeight:700, color:g.color, marginTop:2 }}>{g.sets}</div>
+                  <div style={{ height:4, background:C.line, borderRadius:3, marginTop:6, overflow:"hidden" }}>
+                    <div style={{ width:`${Math.round(g.sets/maxGroup*100)}%`, height:"100%", background:g.color, borderRadius:3 }} />
                   </div>
                 </div>
               ))}
             </div>
             {balanceWarn && (
-              <div style={{ marginTop:9, padding:"9px 12px", background:tint(C.amber,0.1), border:`1px solid ${tint(C.amber,0.35)}`, borderRadius:10 }}>
-                <span style={{ fontSize:11.5, color:C.amber, fontWeight:700 }}>⚖️ {balanceWarn}</span>
+              <div style={{ marginTop:9, padding:"9px 12px", background:tint(C.amber,0.1), border:`1px solid ${tint(C.amber,0.35)}`, borderRadius:6 }}>
+                <span style={{ fontSize:12, color:C.amber, fontWeight:600 }}>{balanceWarn}</span>
               </div>
             )}
             <div style={{ height:1, background:C.line, margin:"14px 0 2px" }} />
             <div style={{ marginTop:12 }}>
               {volumeEntries.filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([p,v])=>(
                 <div key={p} style={{ display:"flex", alignItems:"center", gap:10, marginBottom:8 }}>
-                  <span style={{ fontSize:12, fontWeight:700, width:58, flexShrink:0 }}>{p}</span>
-                  <div style={{ flex:1, height:16, background:C.surface2, borderRadius:99, overflow:"hidden" }}>
-                    <div style={{ width:`${Math.round(v/maxVol*100)}%`, height:"100%", borderRadius:99,
-                      background:`linear-gradient(90deg, ${tint(TYPES.push.color,0.55)}, ${TYPES.push.color})`, transition:"width .3s" }} />
+                  <span style={{ fontSize:13, fontWeight:600, width:58, flexShrink:0 }}>{p}</span>
+                  <div style={{ flex:1, height:16, background:C.surface2, borderRadius:3, overflow:"hidden" }}>
+                    <div style={{ width:`${Math.round(v/maxVol*100)}%`, height:"100%", borderRadius:3,
+                      background:C.accent, transition:"width .3s" }} />
                   </div>
-                  <span style={{ fontSize:12, fontWeight:800, color:TYPES.push.color, width:48, textAlign:"right", flexShrink:0 }}>{v}세트</span>
+                  <span style={{ fontSize:13, fontWeight:700, color:C.accent, width:48, textAlign:"right", flexShrink:0 }}>{v}세트</span>
                 </div>
               ))}
             </div>
             {missedParts.length>0 && (
-              <div style={{ marginTop:10, padding:"9px 12px", background:tint(C.amber,0.1), border:`1px solid ${tint(C.amber,0.35)}`, borderRadius:10 }}>
-                <span style={{ fontSize:11.5, color:C.amber, fontWeight:700 }}>⚠️ {rangeLabel(range)} 안 한 부위: {missedParts.join(" · ")}</span>
+              <div style={{ marginTop:10, padding:"9px 12px", background:tint(C.amber,0.1), border:`1px solid ${tint(C.amber,0.35)}`, borderRadius:6 }}>
+                <span style={{ fontSize:12, color:C.amber, fontWeight:600 }}>{rangeLabel(range)} 안 한 부위: {missedParts.join(" · ")}</span>
               </div>
             )}
           </>
@@ -964,28 +964,28 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
       {/* 유산소 */}
       <Card>
         <Row><span style={lbl}>유산소 · {rangeLabel(range)}</span>
-          {cardioSessions>0 && <span style={{ fontSize:11.5, color:C.muted }}>{cardioSessions}회 · {fmtMin(cardioMinTotal)}</span>}
+          {cardioSessions>0 && <span style={{ fontSize:12, color:C.muted }}>{cardioSessions}회 · {fmtMin(cardioMinTotal)}</span>}
         </Row>
         {cardioSessions===0 ? (
-          <div style={{ color:C.muted, fontSize:12.5, marginTop:10, lineHeight:1.6 }}>
+          <div style={{ color:C.muted, fontSize:13, marginTop:10, lineHeight:1.6 }}>
             아직 유산소 기록이 없어요. 캘린더에서 날짜를 열고 <b style={{color:C.text}}>유산소</b>에 종류·시간을 남기면 여기에 분석이 떠요.
           </div>
         ) : (
           <>
             <div style={{ display:"flex", gap:6, marginTop:12 }}>
               {[["총 시간", fmtMin(cardioMinTotal), C.amber],
-                ["소모 kcal", cardioKcalTotal>0?`${cardioKcalTotal}`:"—", "#FF8C42"],
-                ["회당 평균", `${cardioAvgMin}분`, "#5AD1A0"]].map(([label,val,col])=>(
-                <div key={label} style={{ flex:1, minWidth:0, background:C.surface2, borderRadius:10, padding:"10px 8px", textAlign:"center" }}>
-                  <div style={{ fontSize:10.5, color:C.muted, fontWeight:600 }}>{label}</div>
-                  <div style={{ fontSize:17, fontWeight:800, color:col, marginTop:3 }}>{val}</div>
+                ["소모 kcal", cardioKcalTotal>0?`${cardioKcalTotal}`:"—", "#FF9A5C"],
+                ["회당 평균", `${cardioAvgMin}분`, "#4FC27E"]].map(([label,val,col])=>(
+                <div key={label} style={{ flex:1, minWidth:0, background:C.surface2, borderRadius:6, padding:"10px 8px", textAlign:"center" }}>
+                  <div style={{ fontSize:11, color:C.muted, fontWeight:600 }}>{label}</div>
+                  <div style={{ fontSize:18, fontWeight:700, color:col, marginTop:3 }}>{val}</div>
                 </div>
               ))}
             </div>
 
             {/* 일별 시간 그래프 */}
             {range!=="day" && (<>
-              <div style={{ fontSize:11, color:C.muted, margin:"16px 0 6px" }}>일별 유산소 시간</div>
+              <div style={{ fontSize:12, color:C.muted, margin:"16px 0 6px" }}>일별 유산소 시간</div>
               <div style={{ display:"flex", alignItems:"flex-end", gap:3, height:80 }}>
                 {perDay.map((d,i)=>(
                   <div key={d.dk} style={{ flex:1, minWidth:0, display:"flex", flexDirection:"column", alignItems:"center", gap:3 }}>
@@ -993,22 +993,22 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
                       <div title={`${d.cardioMin}분`} style={{ width:"100%", height:`${d.cardioMin>0?Math.max(6,Math.round(d.cardioMin/cardioMaxDay*100)):0}%`,
                         background: d.cardioType?cardioInfo(d.cardioType).color:C.line, borderRadius:"4px 4px 2px 2px", transition:"height .3s" }} />
                     </div>
-                    {range==="week" && <span style={{ fontSize:8.5, color:C.muted, whiteSpace:"nowrap" }}>{d.dk.slice(8)}</span>}
+                    {range==="week" && <span style={{ fontSize:10, color:C.muted, whiteSpace:"nowrap" }}>{d.dk.slice(8)}</span>}
                   </div>
                 ))}
               </div>
             </>)}
 
             {/* 종류별 */}
-            <div style={{ fontSize:11, color:C.muted, margin:"16px 0 8px" }}>종류별</div>
+            <div style={{ fontSize:12, color:C.muted, margin:"16px 0 8px" }}>종류별</div>
             {cardioByType.map((t)=>(
               <div key={t.k} style={{ display:"flex", alignItems:"center", gap:10, marginBottom:8 }}>
-                <span style={{ fontSize:11.5, fontWeight:700, width:66, flexShrink:0, color:t.color }}>{t.label}</span>
-                <div style={{ flex:1, height:14, background:C.surface2, borderRadius:99, overflow:"hidden" }}>
-                  <div style={{ width:`${Math.round(t.min/maxCardioType*100)}%`, height:"100%", borderRadius:99,
-                    background:`linear-gradient(90deg, ${tint(t.color,0.55)}, ${t.color})`, transition:"width .3s" }} />
+                <span style={{ fontSize:12, fontWeight:600, width:66, flexShrink:0, color:t.color }}>{t.label}</span>
+                <div style={{ flex:1, height:14, background:C.surface2, borderRadius:3, overflow:"hidden" }}>
+                  <div style={{ width:`${Math.round(t.min/maxCardioType*100)}%`, height:"100%", borderRadius:3,
+                    background:t.color, transition:"width .3s" }} />
                 </div>
-                <span style={{ fontSize:11, fontWeight:800, color:t.color, width:70, textAlign:"right", flexShrink:0 }}>
+                <span style={{ fontSize:12, fontWeight:700, color:t.color, width:70, textAlign:"right", flexShrink:0 }}>
                   {fmtMin(t.min)} · {t.sessions}회
                 </span>
               </div>
@@ -1016,21 +1016,21 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
 
             {/* 주당 페이스 */}
             {range!=="day" && (
-              <div style={{ marginTop:12, padding:"10px 12px", borderRadius:10,
-                background: cardioPerWeek>=150?tint(TYPES.legs.color,0.1):C.surface2,
-                border:`1px solid ${cardioPerWeek>=150?tint(TYPES.legs.color,0.4):C.line}` }}>
+              <div style={{ marginTop:12, padding:"10px 12px", borderRadius:6,
+                background: cardioPerWeek>=150?tint(C.good,0.1):C.surface2,
+                border:`1px solid ${cardioPerWeek>=150?tint(C.good,0.4):"transparent"}` }}>
                 <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-                  <span style={{ fontSize:11.5, fontWeight:700, color: cardioPerWeek>=150?TYPES.legs.color:C.text }}>
+                  <span style={{ fontSize:12, fontWeight:600, color: cardioPerWeek>=150?C.good:C.text }}>
                     주당 {cardioPerWeek}분 페이스
                   </span>
-                  <span style={{ fontSize:10.5, color:C.muted }}>권장 150분</span>
+                  <span style={{ fontSize:11, color:C.muted }}>권장 150분</span>
                 </div>
-                <div style={{ height:6, background:C.line, borderRadius:99, overflow:"hidden" }}>
-                  <div style={{ width:`${Math.min(100,Math.round(cardioPerWeek/150*100))}%`, height:"100%", borderRadius:99,
-                    background: cardioPerWeek>=150?TYPES.legs.color:C.amber }} />
+                <div style={{ height:6, background:C.line, borderRadius:3, overflow:"hidden" }}>
+                  <div style={{ width:`${Math.min(100,Math.round(cardioPerWeek/150*100))}%`, height:"100%", borderRadius:3,
+                    background: cardioPerWeek>=150?C.good:C.amber }} />
                 </div>
-                <div style={{ fontSize:10.5, color:C.muted, marginTop:6, lineHeight:1.5 }}>
-                  {cardioPerWeek>=150 ? "유산소 권장량을 채우고 있어요 👍"
+                <div style={{ fontSize:11, color:C.muted, marginTop:6, lineHeight:1.5 }}>
+                  {cardioPerWeek>=150 ? "유산소 권장량을 채우고 있어요"
                     : `권장까지 주 ${150-cardioPerWeek}분 더 — 벌크 중이면 이 정도가 심폐·체지방 관리에 적당해요`}
                 </div>
               </div>
@@ -1044,31 +1044,31 @@ export default function Stats({ data, target, tdee, weight, mutate }) {
         const open = expanded===r.key && range!=="day";
         return (
         <div key={r.key} onClick={()=> range!=="day" && setExpanded(open?null:r.key)}
-          style={{ background:C.surface, border:`1px solid ${open?tint(r.color||"#fff",0.5):C.line}`, borderRadius:14, padding:"13px 14px", marginTop:8,
+          style={{ background:C.surface, border:`1px solid ${open?tint(r.color||"#fff",0.5):"transparent"}`, borderRadius:8, padding:"13px 14px", marginTop:8,
           cursor: range!=="day"?"pointer":"default", transition:"border-color .25s", boxShadow:"0 2px 10px rgba(0,0,0,0.18)" }}>
           <div style={{ display:"flex", alignItems:"center", gap:12 }}>
-            <div style={{ width:4, alignSelf:"stretch", borderRadius:99, background:S[r.stat.s] }} />
-            <span style={{ fontSize:20 }}>{r.icon}</span>
+            <div style={{ width:4, alignSelf:"stretch", borderRadius:3, background:S[r.stat.s] }} />
+            <Ico e={r.icon} size={20} />
             <div style={{ flex:1, minWidth:0 }}>
-              <div style={{ fontSize:13.5, fontWeight:800 }}>{r.label}</div>
-              <div style={{ fontSize:11.5, color: r.stat.s==="none"?C.muted:S[r.stat.s], marginTop:2, fontWeight:600 }}>{r.stat.msg}</div>
+              <div style={{ fontSize:14, fontWeight:700 }}>{r.label}</div>
+              <div style={{ fontSize:12, color: r.stat.s==="none"?C.muted:S[r.stat.s], marginTop:2, fontWeight:600 }}>{r.stat.msg}</div>
             </div>
             <div style={{ textAlign:"right", flexShrink:0 }}>
-              <div style={{ fontSize:18, fontWeight:800, color: r.stat.s==="none"?C.muted:C.text }}>{r.value}</div>
-              <div style={{ fontSize:10, color:C.muted, marginTop:1 }}>{r.sub}</div>
+              <div style={{ fontSize:18, fontWeight:700, color: r.stat.s==="none"?C.muted:C.text }}>{r.value}</div>
+              <div style={{ fontSize:11, color:C.muted, marginTop:1 }}>{r.sub}</div>
             </div>
-            {range!=="day" && <span style={{ fontSize:11, color:C.muted, transform:open?"rotate(180deg)":"none", transition:"transform .25s" }}>▾</span>}
+            {range!=="day" && <span style={{ fontSize:12, color:C.muted, transform:open?"rotate(180deg)":"none", transition:"transform .25s" }}>▾</span>}
           </div>
           {open && (
             <div className="fade-up">
-              <TrendBars values={r.series} labels={dayLabels} color={r.color||TYPES.push.color} goal={r.goal} goalType={r.goalType} unit={r.unit} />
+              <TrendBars values={r.series} labels={dayLabels} color={r.color||C.accent} goal={r.goal} goalType={r.goalType} unit={r.unit} />
             </div>
           )}
         </div>
         );
       })}
 
-      <div style={{ fontSize:10.5, color:C.muted, textAlign:"center", margin:"16px 0 4px", lineHeight:1.5 }}>
+      <div style={{ fontSize:11, color:C.muted, textAlign:"center", margin:"16px 0 4px", lineHeight:1.5 }}>
         {range!=="day" && <>카드를 탭하면 일별 추이 그래프가 펼쳐져요.<br/></>}
         평균은 식단·수면 등 기록이 있는 날 기준이에요.<br/>
         <span style={{ color:S.good }}>초록</span> 달성 · <span style={{ color:S.warn }}>노랑</span> 주의 · <span style={{ color:S.bad }}>빨강</span> 부족
@@ -1103,13 +1103,13 @@ function TrendBars({ values, labels, color, goal, goalType, unit }) {
       </div>
       <div style={{ display:"flex", gap:many?1.5:3, marginTop:4 }}>
         {values.map((_,i)=>(
-          <div key={i} style={{ flex:1, textAlign:"center", fontSize:8.5, color:C.muted }}>
+          <div key={i} style={{ flex:1, textAlign:"center", fontSize:10, color:C.muted }}>
             {many ? (i%5===0 ? labels[i] : "") : labels[i]}
           </div>
         ))}
       </div>
       {goal!=null && (
-        <div style={{ fontSize:10, color:C.muted, marginTop:6 }}>
+        <div style={{ fontSize:11, color:C.muted, marginTop:6 }}>
           점선 = {goalType==="cap"?"상한":"목표"} {goal}{unit||""} · 진한 막대 = 달성일
         </div>
       )}

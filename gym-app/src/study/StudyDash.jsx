@@ -57,37 +57,37 @@ export function StudyDash({ data, persist, mutate, days }) {
       {/* 목표 점수 + D-day */}
       <Card>
         <Row><span style={lbl}>{scoreType} 목표</span>
-          {relExam && <span style={{ fontSize:12, fontWeight:800, color: dday(relExam.date)<=7?C.danger:STUDY_ACCENT }}>
+          {relExam && <span style={{ fontSize:13, fontWeight:700, color: dday(relExam.date)<=7?C.danger:STUDY_ACCENT }}>
             D-{dday(relExam.date)}</span>}
         </Row>
         <div style={{ display:"flex", alignItems:"flex-end", gap:10, marginTop:12 }}>
           <div style={{ flex:1, minWidth:0 }}>
-            <div style={{ fontSize:10.5, color:C.muted, marginBottom:4 }}>목표 점수</div>
+            <div style={{ fontSize:11, color:C.muted, marginBottom:4 }}>목표 점수</div>
             <input value={target||""} onChange={(e)=>setTarget(e.target.value.replace(/[^0-9]/g,""))}
               inputMode="numeric" placeholder="예: 800"
-              style={{...inp, width:"100%", boxSizing:"border-box", fontSize:19, fontWeight:800, textAlign:"center", padding:"9px"}} />
+              style={{...inp, width:"100%", boxSizing:"border-box", fontSize:18, fontWeight:700, textAlign:"center", padding:"9px"}} />
           </div>
           <div style={{ flex:1, minWidth:0, textAlign:"center" }}>
-            <div style={{ fontSize:10.5, color:C.muted, marginBottom:4 }}>최근 점수</div>
-            <div style={{ fontSize:22, fontWeight:800, color: latest?C.text:C.muted, padding:"6px 0" }}>
+            <div style={{ fontSize:11, color:C.muted, marginBottom:4 }}>최근 점수</div>
+            <div style={{ fontSize:22, fontWeight:700, color: latest?C.text:C.muted, padding:"6px 0" }}>
               {latest ? latest.score : "—"}
             </div>
           </div>
         </div>
         {target>0 && latest && (
           <div style={{ marginTop:12 }}>
-            <div style={{ height:8, background:C.surface2, borderRadius:99, overflow:"hidden" }}>
+            <div style={{ height:8, background:C.surface2, borderRadius:3, overflow:"hidden" }}>
               <div style={{ width:`${Math.min(100,Math.round(num(latest.score)/target*100))}%`, height:"100%",
-                background:`linear-gradient(90deg, ${tint(STUDY_ACCENT,0.5)}, ${STUDY_ACCENT})`, borderRadius:99, transition:"width .4s" }} />
+                background:STUDY_ACCENT, borderRadius:3, transition:"width .4s" }} />
             </div>
-            <div style={{ fontSize:11.5, marginTop:7, fontWeight:700, color: gap<=0?TYPES.legs.color:C.muted }}>
-              {gap<=0 ? "🎉 목표 달성!" : `목표까지 ${gap}점`}
+            <div style={{ fontSize:12, marginTop:7, fontWeight:600, color: gap<=0?C.good:C.muted }}>
+              {gap<=0 ? "목표 달성!" : `목표까지 ${gap}점`}
               {relExam && dday(relExam.date)>0 && gap>0 ? ` · ${relExam.name}까지 ${dday(relExam.date)}일` : ""}
             </div>
           </div>
         )}
         {target>0 && !latest && (
-          <div style={{ fontSize:11, color:C.muted, marginTop:10 }}>점수를 기록하면 목표까지 얼마나 남았는지 보여줘요</div>
+          <div style={{ fontSize:12, color:C.muted, marginTop:10 }}>점수를 기록하면 목표까지 얼마나 남았는지 보여줘요</div>
         )}
       </Card>
 
@@ -95,47 +95,47 @@ export function StudyDash({ data, persist, mutate, days }) {
       <Card>
         <Row><span style={lbl}>점수 추이</span>
           <button onClick={()=>setScoreOpen(v=>!v)} style={{ background:"none", border:"none", color:STUDY_ACCENT,
-            fontSize:12, fontWeight:800, cursor:"pointer", padding:0 }}>{scoreOpen?"닫기":"+ 점수"}</button>
+            fontSize:13, fontWeight:700, cursor:"pointer", padding:0 }}>{scoreOpen?"닫기":"+ 점수"}</button>
         </Row>
         {scoreTypes.length>1 && (
           <div style={{ display:"flex", gap:6, marginTop:10, flexWrap:"wrap" }}>
-            {scoreTypes.map((tp)=>(<button key={tp} onClick={()=>setScoreType(tp)} style={{...chip(scoreType===tp,STUDY_ACCENT), padding:"5px 11px", fontSize:11.5}}>{tp}</button>))}
+            {scoreTypes.map((tp)=>(<button key={tp} onClick={()=>setScoreType(tp)} style={{...chip(scoreType===tp,STUDY_ACCENT), padding:"5px 11px", fontSize:12}}>{tp}</button>))}
           </div>
         )}
         {hasLcRc && (
           <div style={{ display:"flex", gap:5, marginTop:9 }}>
             {[["total","총점"],["lc","LC"],["rc","RC"]].map(([k,label])=>(
               <button key={k} onClick={()=>setScoreLine(k)}
-                style={{...chip(scoreLine===k, k==="lc"?"#5AA9FF":k==="rc"?"#FFB74B":STUDY_ACCENT), padding:"5px 12px", fontSize:11.5}}>{label}</button>
+                style={{...chip(scoreLine===k, k==="lc"?"#7FAEFF":k==="rc"?"#F7C325":STUDY_ACCENT), padding:"5px 12px", fontSize:12}}>{label}</button>
             ))}
           </div>
         )}
-        <LineChart points={scorePts} color={scoreLine==="lc"?"#5AA9FF":scoreLine==="rc"?"#FFB74B":STUDY_ACCENT}
+        <LineChart points={scorePts} color={scoreLine==="lc"?"#7FAEFF":scoreLine==="rc"?"#F7C325":STUDY_ACCENT}
           empty="점수를 2회 이상 기록하면 그래프가 나와요." />
 
         {/* LC/RC 균형 */}
         {latest && latest.lc!=null && latest.rc!=null && (
-          <div style={{ marginTop:12, padding:"11px 12px", background:C.surface2, borderRadius:10 }}>
-            <div style={{ fontSize:11, color:C.muted, fontWeight:700, marginBottom:8 }}>최근 회차 LC · RC 균형</div>
-            {[["LC",num(latest.lc),"#5AA9FF"],["RC",num(latest.rc),"#FFB74B"]].map(([label,v,col])=>(
+          <div style={{ marginTop:12, padding:"11px 12px", background:C.surface2, borderRadius:6 }}>
+            <div style={{ fontSize:12, color:C.muted, fontWeight:600, marginBottom:8 }}>최근 회차 LC · RC 균형</div>
+            {[["LC",num(latest.lc),"#7FAEFF"],["RC",num(latest.rc),"#F7C325"]].map(([label,v,col])=>(
               <div key={label} style={{ display:"flex", alignItems:"center", gap:9, marginBottom:6 }}>
-                <span style={{ fontSize:11.5, fontWeight:800, color:col, width:24 }}>{label}</span>
-                <div style={{ flex:1, height:12, background:C.line, borderRadius:99, overflow:"hidden" }}>
-                  <div style={{ width:`${Math.min(100,Math.round(v/495*100))}%`, height:"100%", background:col, borderRadius:99 }} />
+                <span style={{ fontSize:12, fontWeight:700, color:col, width:24 }}>{label}</span>
+                <div style={{ flex:1, height:12, background:C.line, borderRadius:3, overflow:"hidden" }}>
+                  <div style={{ width:`${Math.min(100,Math.round(v/495*100))}%`, height:"100%", background:col, borderRadius:3 }} />
                 </div>
-                <span style={{ fontSize:11.5, fontWeight:800, color:col, width:52, textAlign:"right" }}>{v}<span style={{fontSize:9,color:C.muted}}>/495</span></span>
+                <span style={{ fontSize:12, fontWeight:700, color:col, width:52, textAlign:"right" }}>{v}<span style={{fontSize:10,color:C.muted}}>/495</span></span>
               </div>
             ))}
-            <div style={{ fontSize:10.5, color:C.muted, marginTop:4, lineHeight:1.5 }}>
+            <div style={{ fontSize:11, color:C.muted, marginTop:4, lineHeight:1.5 }}>
               {Math.abs(num(latest.lc)-num(latest.rc))>=60
                 ? `${num(latest.lc)<num(latest.rc)?"LC":"RC"}가 ${Math.abs(num(latest.lc)-num(latest.rc))}점 낮아요 — 여기에 시간을 더 써보세요`
-                : "두 영역이 고르게 나오고 있어요 👍"}
+                : "두 영역이 고르게 나오고 있어요"}
             </div>
           </div>
         )}
 
         {scoreOpen && (
-          <div style={{ marginTop:12, padding:"12px", background:C.surface2, borderRadius:11 }}>
+          <div style={{ marginTop:12, padding:"12px", background:C.surface2, borderRadius:6 }}>
             <div style={{ display:"flex", gap:6 }}>
               <input value={score.type} onChange={(e)=>setScore({...score,type:e.target.value})} placeholder="시험명" style={{...inp, flex:1, minWidth:0}} />
               <input value={score.val} onChange={(e)=>setScore({...score,val:e.target.value.replace(/[^0-9]/g,"")})} placeholder="총점" inputMode="numeric" style={{...inp, width:74, minWidth:0}} />
@@ -150,16 +150,16 @@ export function StudyDash({ data, persist, mutate, days }) {
               <input type="date" value={score.date} onChange={(e)=>setScore({...score,date:e.target.value})} style={{...inp, flex:1, minWidth:0, colorScheme:"dark"}} />
               <button onClick={addScore} style={primary(STUDY_ACCENT)}>추가</button>
             </div>
-            <div style={{ fontSize:10, color:C.muted, marginTop:7 }}>LC·RC만 넣으면 총점은 자동으로 더해져요</div>
+            <div style={{ fontSize:11, color:C.muted, marginTop:7 }}>LC·RC만 넣으면 총점은 자동으로 더해져요</div>
           </div>
         )}
 
         {data.scores.length>0 && (
           <div style={{ marginTop:10 }}>
             {[...data.scores].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4).map((s)=>(
-              <div key={s.id} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"7px 0", borderBottom:`1px solid ${C.line}`, fontSize:12.5 }}>
+              <div key={s.id} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"7px 0", borderBottom:`1px solid ${C.line}`, fontSize:13 }}>
                 <span style={{ color:C.muted }}>{s.date.slice(2).replace(/-/g,".")} · {s.type}
-                  {s.lc!=null&&s.rc!=null ? <span style={{ fontSize:10.5, marginLeft:5 }}>(LC {s.lc}·RC {s.rc})</span> : ""}
+                  {s.lc!=null&&s.rc!=null ? <span style={{ fontSize:11, marginLeft:5 }}>(LC {s.lc}·RC {s.rc})</span> : ""}
                 </span>
                 <span style={{ display:"flex", alignItems:"center", gap:8 }}><b>{s.score}</b><button onClick={()=>rmScore(s.id)} style={xBtn}>×</button></span>
               </div>
@@ -172,21 +172,21 @@ export function StudyDash({ data, persist, mutate, days }) {
       <Card>
         <Row><span style={lbl}>시험 D-day</span>
           <button onClick={()=>setExamOpen(v=>!v)} style={{ background:"none", border:"none", color:STUDY_ACCENT,
-            fontSize:12, fontWeight:800, cursor:"pointer", padding:0 }}>{examOpen?"닫기":"+ 시험"}</button>
+            fontSize:13, fontWeight:700, cursor:"pointer", padding:0 }}>{examOpen?"닫기":"+ 시험"}</button>
         </Row>
         {examsSorted.length===0 && !examOpen && (
-          <div style={{ fontSize:12, color:C.muted, marginTop:10 }}>시험 날짜를 등록하면 D-day가 표시돼요</div>
+          <div style={{ fontSize:13, color:C.muted, marginTop:10 }}>시험 날짜를 등록하면 D-day가 표시돼요</div>
         )}
         {examsSorted.map((e)=>{ const d=dday(e.date);
           return (<div key={e.id} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"9px 0", borderBottom:`1px solid ${C.line}` }}>
-            <div><div style={{ fontSize:13.5, fontWeight:700 }}>{e.name}</div><div style={{ fontSize:11.5, color:C.muted }}>{e.date.replace(/-/g,".")}</div></div>
+            <div><div style={{ fontSize:14, fontWeight:600 }}>{e.name}</div><div style={{ fontSize:12, color:C.muted }}>{e.date.replace(/-/g,".")}</div></div>
             <div style={{ display:"flex", alignItems:"center", gap:10 }}>
-              <span style={{ fontSize:16, fontWeight:800, color:d<0?C.muted:d<=7?C.danger:STUDY_ACCENT }}>{d===0?"D-DAY":d>0?`D-${d}`:`D+${-d}`}</span>
+              <span style={{ fontSize:16, fontWeight:700, color:d<0?C.muted:d<=7?C.danger:STUDY_ACCENT }}>{d===0?"D-DAY":d>0?`D-${d}`:`D+${-d}`}</span>
               <button onClick={()=>rmExam(e.id)} style={xBtn}>×</button>
             </div>
           </div>); })}
         {examOpen && (
-          <div style={{ marginTop:10, padding:"12px", background:C.surface2, borderRadius:11 }}>
+          <div style={{ marginTop:10, padding:"12px", background:C.surface2, borderRadius:6 }}>
             <input value={exam.name} onChange={(e)=>setExam({...exam,name:e.target.value})} placeholder="시험명 (예: 토익 정기시험)" style={{...inp, width:"100%", boxSizing:"border-box"}} />
             <div style={{ display:"flex", gap:6, marginTop:6 }}>
               <input type="date" value={exam.date} onChange={(e)=>setExam({...exam,date:e.target.value})} style={{...inp, flex:1, minWidth:0, colorScheme:"dark"}} />
@@ -206,7 +206,7 @@ export function StudyDash({ data, persist, mutate, days }) {
       <Card>
         <Row><span style={lbl}>과목별 주간 목표</span></Row>
         {shownSubjects.length===0 ? (
-          <div style={{ fontSize:12, color:C.muted, marginTop:10, lineHeight:1.6 }}>
+          <div style={{ fontSize:13, color:C.muted, marginTop:10, lineHeight:1.6 }}>
             기록을 남기거나 목표 시간을 넣으면 여기에 진행률이 표시돼요.
           </div>
         ) : shownSubjects.map((subj)=>{ const goal=data.studyGoals[subj]||0; const done=weekBySubject(subj); const pct=goal?Math.min(100,Math.round(done/goal*100)):0;
@@ -214,16 +214,16 @@ export function StudyDash({ data, persist, mutate, days }) {
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
               <div style={{ display:"flex", alignItems:"center", gap:7 }}>
                 <span style={{ width:8, height:8, borderRadius:3, background:colorForSubject(subj) }} />
-                <span style={{ fontSize:13, fontWeight:700 }}>{subj}</span>
+                <span style={{ fontSize:14, fontWeight:600 }}>{subj}</span>
               </div>
-              <div style={{ display:"flex", alignItems:"center", gap:6, fontSize:12, color:C.muted }}>
+              <div style={{ display:"flex", alignItems:"center", gap:6, fontSize:13, color:C.muted }}>
                 <span>{fmtMin(done)} /</span>
                 <input value={goal?goal/60:""} onChange={(e)=>setGoal(subj,e.target.value)} inputMode="decimal" placeholder="0"
-                  style={{ ...inp, width:46, padding:"5px 6px", textAlign:"center", fontSize:12 }} /><span>시간</span>
+                  style={{ ...inp, width:46, padding:"5px 6px", textAlign:"center", fontSize:13 }} /><span>시간</span>
               </div>
             </div>
-            {goal>0 && <div style={{ height:6, background:C.surface2, borderRadius:99, marginTop:6, overflow:"hidden" }}>
-              <div style={{ width:`${pct}%`, height:"100%", background:colorForSubject(subj), borderRadius:99 }} /></div>}
+            {goal>0 && <div style={{ height:6, background:C.surface2, borderRadius:3, marginTop:6, overflow:"hidden" }}>
+              <div style={{ width:`${pct}%`, height:"100%", background:colorForSubject(subj), borderRadius:3 }} /></div>}
           </div>); })}
       </Card>
     </div>

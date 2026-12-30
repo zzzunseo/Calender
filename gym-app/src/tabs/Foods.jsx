@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { TYPES, C, WEEKDAYS, keyOf, todayKey, uid, tint, num, Card, Row, SheetLayer, ConfirmX, lbl, inp, primary, ghost, xBtn, chip, sheet, grip } from "../shared.jsx";
+import { disp, TYPES, C, WEEKDAYS, keyOf, todayKey, uid, tint, num, Card, Row, SheetLayer, ConfirmX, lbl, inp, primary, ghost, xBtn, chip, sheet, grip } from "../shared.jsx";
+import { Icon } from "../icons.jsx";
 import { BarcodeSheet } from "../BarcodeSheet.jsx";
 // 영양성분표 인식 시트 — 누를 때만 불러온다 (인식 엔진 포함 덩치가 커서)
 const LabelScanSheet = React.lazy(()=>import("../ocr/LabelScanSheet.jsx"));
@@ -15,7 +16,7 @@ const logDayLabel = (kk)=>{
   return `${Number(kk.slice(5,7))}/${Number(kk.slice(8))}(${WEEKDAYS[new Date(kk+"T00:00:00").getDay()]})`;
 };
 
-export default function Foods({ addFoodsToday, apiKey, customFoods, mutate, schedule, favorites, mealSets, target, tdee, surplus, addFavorite, removeFavorite, barcodes, foodPrefs }) {
+export default function Foods({ addFoodsToday, apiKey, customFoods, mutate, schedule, favorites, mealSets, target, tdee, surplus, addFavorite, removeFavorite, barcodes, foodPrefs, focus, onFocusDone }) {
   const [pickOpen, setPickOpen] = useState(false);
   // 기록할 날 — 기본 오늘. 어제 깜빡한 음식을 넣을 때만 바꾼다 (탭을 떠나면 다시 오늘로)
   const [logKey, setLogKey] = useState(()=>daysAgoKey(0));
@@ -24,21 +25,20 @@ export default function Foods({ addFoodsToday, apiKey, customFoods, mutate, sche
   const dayFoods = schedule?.[logKey]?.foods || [];
   return (
     <div style={{ padding:"22px 18px 8px" }}>
-      <div style={{ fontSize:11, letterSpacing:3, color:TYPES.push.color, fontWeight:800 }}>FOODS</div>
       <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:4, gap:8 }}>
-        <div style={{ fontSize:30, fontWeight:800, letterSpacing:-1 }}>음식</div>
+        <div style={{ ...disp, fontSize:28 }}>음식</div>
         {/* 기록할 날 — 평소엔 작은 버튼 하나, 눌러야 날짜 칩이 열림 */}
         <div style={{ display:"flex", alignItems:"center", gap:4 }}>
           <button onClick={()=>setPickOpen(v=>!v)}
-            style={{ display:"flex", alignItems:"center", gap:5, cursor:"pointer", borderRadius:999, padding:"6px 11px",
-              fontSize:12, fontWeight:800, whiteSpace:"nowrap",
-              background: isToday?C.surface2:tint("#FFC24B",0.18), border:`1px solid ${isToday?C.line:"#FFC24B"}`,
-              color: isToday?C.muted:"#FFC24B" }}>
-            📅 {isToday ? "오늘 기록" : `${logDayLabel(logKey)}${logDayLabel(logKey).includes("/")?"":` ${logKey.slice(5).replace("-",".")}`}에 기록`} {pickOpen?"▴":"▾"}
+            style={{ display:"flex", alignItems:"center", gap:5, cursor:"pointer", borderRadius:6, padding:"6px 11px",
+              fontSize:13, fontWeight:700, whiteSpace:"nowrap",
+              background: isToday?C.surface2:tint("#F7C325",0.18), border:`1px solid ${isToday?C.line:"#F7C325"}`,
+              color: isToday?C.muted:"#F7C325" }}>
+            {isToday ? "오늘 기록" : `${logDayLabel(logKey)}${logDayLabel(logKey).includes("/")?"":` ${logKey.slice(5).replace("-",".")}`}에 기록`} {pickOpen?"▴":"▾"}
           </button>
           {!isToday && (
             <button onClick={()=>{ setLogKey(daysAgoKey(0)); setPickOpen(false); }} title="오늘로"
-              style={{...xBtn, color:"#FFC24B"}}>✕</button>
+              style={{...xBtn, color:"#F7C325"}}>✕</button>
           )}
         </div>
       </div>
@@ -46,20 +46,20 @@ export default function Foods({ addFoodsToday, apiKey, customFoods, mutate, sche
         <div style={{ display:"flex", gap:5, alignItems:"center", marginTop:9 }}>
           {[0,1,2].map(n=>{ const kk=daysAgoKey(n); return (
             <button key={n} onClick={()=>{ setLogKey(kk); setPickOpen(false); }}
-              style={{...chip(logKey===kk, n===0?TYPES.legs.color:"#FFC24B"), padding:"5px 11px", fontSize:11.5}}>{logDayLabel(kk)}</button>
+              style={{...chip(logKey===kk, n===0?C.good:"#F7C325"), padding:"5px 11px", fontSize:12}}>{logDayLabel(kk)}</button>
           ); })}
           <input type="date" value={logKey} max={daysAgoKey(0)} onChange={(e)=>{ if (e.target.value) { setLogKey(e.target.value); setPickOpen(false); } }}
-            style={{...inp, flex:1, minWidth:0, padding:"5px 6px", fontSize:11.5, colorScheme:"dark"}} />
+            style={{...inp, flex:1, minWidth:0, padding:"5px 6px", fontSize:12, colorScheme:"dark"}} />
         </div>
       )}
       {!isToday && !pickOpen && (
-        <div style={{ fontSize:10.5, color:C.muted, marginTop:5 }}>
+        <div style={{ fontSize:11, color:C.muted, marginTop:5 }}>
           그날 이미 {dayFoods.length}개 · {Math.round(dayFoods.reduce((t,f)=>t+num(f.kcal),0))}kcal · 다른 탭에 갔다 오면 오늘로 돌아가요
         </div>
       )}
 
       <div style={{ marginTop:12 }}>
-        <FoodSearch addFoodsToday={addFoods} logKey={logKey} logLabel={logDayLabel(logKey)} customFoods={customFoods} mutate={mutate} schedule={schedule} favorites={favorites||[]} mealSets={mealSets||[]} target={target} tdee={tdee} surplus={surplus} addFavorite={addFavorite} removeFavorite={removeFavorite} barcodes={barcodes||{}} foodPrefs={foodPrefs||{}} />
+        <FoodSearch addFoodsToday={addFoods} logKey={logKey} logLabel={logDayLabel(logKey)} customFoods={customFoods} mutate={mutate} schedule={schedule} favorites={favorites||[]} mealSets={mealSets||[]} target={target} tdee={tdee} surplus={surplus} addFavorite={addFavorite} removeFavorite={removeFavorite} barcodes={barcodes||{}} foodPrefs={foodPrefs||{}} openLabel={focus==="label"} onLabelOpened={onFocusDone} />
       </div>
     </div>
   );
@@ -111,21 +111,21 @@ function QuickPick({ favorites, recent, onAdd, onStar, onUnstar, dayLabel }) {
       <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}>
         <span style={lbl}>빠른 추가</span>
         <div style={{ display:"flex", gap:5 }}>
-          {[["fav",`⭐ ${favList.length}`],["recent",`최근 ${recList.length}`]].map(([k,label])=>(
+          {[["fav",`★ ${favList.length}`],["recent",`최근 ${recList.length}`]].map(([k,label])=>(
             <button key={k} onClick={()=>{ setTab(k); setExpanded(false); }}
-              style={{...chip(tab===k, k==="fav"?"#FFD24B":TYPES.push.color), padding:"5px 11px", fontSize:11.5}}>{label}</button>
+              style={{...chip(tab===k, k==="fav"?"#F7C325":C.accent), padding:"5px 11px", fontSize:12}}>{label}</button>
           ))}
         </div>
       </div>
 
       {flash && (
-        <div style={{ fontSize:11.5, color:TYPES.legs.color, fontWeight:700, marginTop:8 }}>
+        <div style={{ fontSize:12, color:C.good, fontWeight:600, marginTop:8 }}>
           "{flash}" 추가됐어요
         </div>
       )}
 
       {list.length===0 ? (
-        <div style={{ fontSize:11.5, color:C.muted, marginTop:9, lineHeight:1.6 }}>
+        <div style={{ fontSize:12, color:C.muted, marginTop:9, lineHeight:1.6 }}>
           {tab==="fav"
             ? "아직 별표한 음식이 없어요. 검색 결과나 식단 목록에서 ★을 누르면 여기 모여요."
             : "기록한 음식이 아직 없어요."}
@@ -133,13 +133,13 @@ function QuickPick({ favorites, recent, onAdd, onStar, onUnstar, dayLabel }) {
       ) : (
         <div style={{ display:"flex", gap:6, flexWrap:"wrap", marginTop:10 }}>
           {shown.map(({item, count, fav})=>(
-            <span key={item.name} style={{ display:"inline-flex", alignItems:"center", borderRadius:999,
-              border:`1px solid ${C.line}`, background:C.surface2, overflow:"hidden" }}>
+            <span key={item.name} style={{ display:"inline-flex", alignItems:"center", borderRadius:6,
+              border:"none", background:C.surface2, overflow:"hidden" }}>
               <button onClick={()=>open({item})}
                 style={{ background:"none", border:"none", cursor:"pointer", padding:"7px 10px",
-                  color:C.text, fontSize:12.5, fontWeight:700, display:"flex", alignItems:"center", gap:5 }}>
+                  color:C.text, fontSize:13, fontWeight:600, display:"flex", alignItems:"center", gap:5 }}>
                 {item.name}
-                <span style={{ fontSize:10, color:C.muted, fontWeight:600 }}>
+                <span style={{ fontSize:11, color:C.muted, fontWeight:600 }}>
                   {Math.round(num(item.kcal))}{tab==="recent"&&count>1?` · ${count}회`:""}
                 </span>
               </button>
@@ -147,14 +147,14 @@ function QuickPick({ favorites, recent, onAdd, onStar, onUnstar, dayLabel }) {
               <button onClick={()=> fav ? onUnstar(item.id) : onStar(item)}
                 title={fav?"별표 해제":"별표"}
                 style={{ background:"none", border:"none", borderLeft:`1px solid ${C.line}`,
-                  cursor:"pointer", padding:"7px 9px", fontSize:11,
-                  color: fav ? "#FFD24B" : C.muted }}>{fav ? "★" : "☆"}</button>
+                  cursor:"pointer", padding:"7px 9px", fontSize:12,
+                  color: fav ? "#F7C325" : C.muted }}>{fav ? "★" : "☆"}</button>
             </span>
           ))}
           {list.length>LIMIT && (
             <button onClick={()=>setExpanded(v=>!v)}
-              style={{ background:"none", border:`1px dashed ${C.line}`, borderRadius:999,
-                padding:"7px 12px", cursor:"pointer", color:C.muted, fontSize:11.5, fontWeight:700 }}>
+              style={{ background:"none", border:`1px dashed ${C.line}`, borderRadius:6,
+                padding:"7px 12px", cursor:"pointer", color:C.muted, fontSize:12, fontWeight:600 }}>
               {expanded ? "접기" : `+${list.length-LIMIT}`}
             </button>
           )}
@@ -163,12 +163,12 @@ function QuickPick({ favorites, recent, onAdd, onStar, onUnstar, dayLabel }) {
 
       {/* 양 입력 — 매번 달라지므로 직접 넣게 한다 */}
       {picked && (
-        <div style={{ marginTop:11, padding:"12px", background:C.surface2, borderRadius:11 }}>
-          <div style={{ fontSize:12.5, fontWeight:800, marginBottom:8 }}>{picked.item.name}</div>
+        <div style={{ marginTop:11, padding:"12px", background:C.surface2, borderRadius:6 }}>
+          <div style={{ fontSize:13, fontWeight:700, marginBottom:8 }}>{picked.item.name}</div>
           <div style={{ display:"flex", gap:5, marginBottom:8 }}>
             {["0.5","1","1.5","2"].map(v=>(
               <button key={v} onClick={()=>setAmt(v)}
-                style={{...chip(amt===v, TYPES.push.color), flex:1, textAlign:"center", padding:"7px 0", fontSize:11.5}}>
+                style={{...chip(amt===v, C.accent), flex:1, textAlign:"center", padding:"7px 0", fontSize:12}}>
                 {v==="0.5"?"½":v}인분
               </button>
             ))}
@@ -176,16 +176,16 @@ function QuickPick({ favorites, recent, onAdd, onStar, onUnstar, dayLabel }) {
           <div style={{ display:"flex", gap:6, alignItems:"center" }}>
             <input value={amt} onChange={(e)=>setAmt(e.target.value.replace(/[^0-9.]/g,""))}
               inputMode="decimal" placeholder="예: 1.3"
-              style={{...inp, flex:1, minWidth:0, textAlign:"center", fontSize:15, fontWeight:800}} />
-            <span style={{ fontSize:11.5, color:C.muted, flexShrink:0 }}>인분</span>
+              style={{...inp, flex:1, minWidth:0, textAlign:"center", fontSize:16, fontWeight:700}} />
+            <span style={{ fontSize:12, color:C.muted, flexShrink:0 }}>인분</span>
           </div>
-          <div style={{ fontSize:10.5, color:C.muted, marginTop:7 }}>
+          <div style={{ fontSize:11, color:C.muted, marginTop:7 }}>
             {(()=>{ const m=mult(amt);
               return `단백질 ${Math.round(num(picked.item.protein)*m*10)/10}g · ${Math.round(num(picked.item.kcal)*m)}kcal`; })()}
           </div>
           <div style={{ display:"flex", gap:7, marginTop:10 }}>
             <button onClick={()=>setPicked(null)} style={{...ghost, flex:1}}>취소</button>
-            <button onClick={commit} style={{...primary(TYPES.legs.color), flex:2}}>{dayLabel||"오늘"} 식단에 추가</button>
+            <button onClick={commit} style={{...primary(C.accent), flex:2}}>{dayLabel||"오늘"} 식단에 추가</button>
           </div>
         </div>
       )}
@@ -193,13 +193,15 @@ function QuickPick({ favorites, recent, onAdd, onStar, onUnstar, dayLabel }) {
   );
 }
 
-function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, schedule, favorites, mealSets, target, tdee, surplus, addFavorite, removeFavorite, barcodes, foodPrefs }) {
+function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, schedule, favorites, mealSets, target, tdee, surplus, addFavorite, removeFavorite, barcodes, foodPrefs, openLabel, onLabelOpened }) {
   const [scanOpen, setScanOpen] = useState(false);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState(null);
   const [addOpen, setAddOpen] = useState(false);
   const [labelOpen, setLabelOpen] = useState(false);   // 영양성분표 사진 인식
   const [labelFilled, setLabelFilled] = useState(false);
+  // 오늘 탭의 카메라 버튼으로 들어왔으면 촬영 시트를 바로 연다
+  React.useEffect(()=>{ if (openLabel) { setLabelOpen(true); onLabelOpened?.(); } }, [openLabel, onLabelOpened]);
   const addCardRef = React.useRef(null);
   const [added, setAdded] = useState({});
   const [quickSort, setQuickSort] = useState("recent"); // recent | frequent
@@ -372,8 +374,8 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
       <div style={{ position:"relative", marginTop:14 }}>
         <input value={q} onChange={(e)=>setQ(e.target.value)}
           placeholder={cat ? `${cat} 안에서 검색` : "음식 검색 (예: 치킨, 교촌, 닭가슴살)"}
-          style={{...inp, width:"100%", boxSizing:"border-box", paddingLeft:38, paddingRight:36, fontSize:14.5}} />
-        <span style={{ position:"absolute", left:13, top:"50%", transform:"translateY(-50%)", fontSize:14, color:C.muted }}>🔍</span>
+          style={{...inp, width:"100%", boxSizing:"border-box", paddingLeft:38, paddingRight:36, fontSize:16}} />
+        <span style={{ position:"absolute", left:13, top:"50%", transform:"translateY(-50%)", lineHeight:0, color:C.muted }}><Icon name="search" size={18} /></span>
         {q && <span onClick={()=>setQ("")} style={{ position:"absolute", right:12, top:"50%", transform:"translateY(-50%)", fontSize:18, color:C.muted, cursor:"pointer", lineHeight:1 }}>×</span>}
       </div>
 
@@ -381,16 +383,16 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
       <div style={{ display:"flex", gap:6, marginTop:10 }}>
         <button onClick={()=>setFilterOpen(true)}
           style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center", gap:6,
-            padding:"9px 0", borderRadius:10, cursor:"pointer", fontSize:12, fontWeight:800,
-            border:`1.5px solid ${activeCount>0?TYPES.push.color:C.line}`,
-            background: activeCount>0?tint(TYPES.push.color,0.13):C.surface,
-            color: activeCount>0?TYPES.push.color:C.muted }}>
-          ⚙️ 필터{activeCount>0?` ${activeCount}`:""}
+            padding:"9px 0", borderRadius:6, cursor:"pointer", fontSize:13, fontWeight:700,
+            border:`1.5px solid ${activeCount>0?C.accent:"transparent"}`,
+            background: activeCount>0?tint(C.accent,0.13):C.surface,
+            color: activeCount>0?C.accent:C.muted }}>
+          필터{activeCount>0?` ${activeCount}`:""}
         </button>
         <button onClick={()=>setGuideOpen(true)}
-          style={{ flex:1, padding:"9px 0", borderRadius:10, cursor:"pointer", fontSize:12, fontWeight:700,
-            border:`1px solid ${C.line}`, background:C.surface, color:C.muted }}>
-          📏 얼마나 먹었지?
+          style={{ flex:1, padding:"9px 0", borderRadius:6, cursor:"pointer", fontSize:13, fontWeight:600,
+            border:"none", background:C.surface, color:C.muted }}>
+          얼마나 먹었지?
         </button>
       </div>
 
@@ -409,11 +411,11 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
       {/* 바코드 스캔 — 자주 먹는 제품은 검색보다 훨씬 빠르다 */}
       {!q && !cat && (
         <button onClick={()=>setScanOpen(true)}
-          style={{ width:"100%", marginTop:12, padding:"13px 0", borderRadius:12, cursor:"pointer",
-            background:tint(TYPES.legs.color,0.12), border:`1px solid ${tint(TYPES.legs.color,0.35)}`,
-            color:TYPES.legs.color, fontSize:13, fontWeight:800 }}>
-          📷 바코드로 기록
-          <span style={{ fontSize:10.5, fontWeight:600, opacity:0.75, marginLeft:7 }}>
+          style={{ width:"100%", marginTop:12, padding:"13px 0", borderRadius:8, cursor:"pointer",
+            background:C.surface, border:"none",
+            color:C.text, fontSize:14, fontWeight:600 }}>
+          바코드로 기록
+          <span style={{ fontSize:11, fontWeight:600, opacity:0.75, marginLeft:7 }}>
             {Object.keys(barcodes||{}).length ? `등록 ${Object.keys(barcodes).length}개` : "첫 등록부터 시작"}
           </span>
         </button>
@@ -441,8 +443,8 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:8 }}>
           <span onClick={()=>setAddOpen((v)=>!v)} style={{...lbl, cursor:"pointer", flex:1}}>+ 내 음식 등록</span>
           <button onClick={()=>setLabelOpen(true)}
-            style={{ background:tint("#6BC5F0",0.14), border:`1px solid ${tint("#6BC5F0",0.5)}`, color:"#6BC5F0", borderRadius:999,
-              padding:"5px 11px", fontSize:11.5, fontWeight:800, cursor:"pointer", whiteSpace:"nowrap" }}>📷 성분표 찍기</button>
+            style={{ background:tint("#6FB9F2",0.14), border:`1px solid ${tint("#6FB9F2",0.5)}`, color:"#6FB9F2", borderRadius:6,
+              padding:"5px 11px", fontSize:12, fontWeight:700, cursor:"pointer", whiteSpace:"nowrap" }}><Icon name="camera" size={15} stroke={2} /> 성분표 찍기</button>
           <span onClick={()=>setAddOpen((v)=>!v)} style={{ fontSize:14, color:C.muted, cursor:"pointer", transform:addOpen?"rotate(180deg)":"none", transition:"transform .2s" }}>▾</span>
         </div>
         {labelOpen && (
@@ -457,27 +459,27 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
         {addOpen && (
           <>
             {labelFilled && (
-              <div style={{ fontSize:11.5, color:"#6BC5F0", background:tint("#6BC5F0",0.1), borderRadius:9, padding:"8px 11px", marginTop:10, lineHeight:1.5 }}>
-                📷 성분표에서 읽은 값이 채워졌어요. <b style={{color:C.text}}>이름</b>과 카테고리만 정하고 저장하세요.
+              <div style={{ fontSize:12, color:"#6FB9F2", background:tint("#6FB9F2",0.1), borderRadius:6, padding:"8px 11px", marginTop:10, lineHeight:1.5 }}>
+                성분표에서 읽은 값이 채워졌어요. <b style={{color:C.text}}>이름</b>과 카테고리만 정하고 저장하세요.
               </div>
             )}
-            <div style={{ fontSize:11.5, color:C.muted, marginTop:8, lineHeight:1.55 }}>
+            <div style={{ fontSize:12, color:C.muted, marginTop:8, lineHeight:1.55 }}>
               <b style={{color:C.text}}>1인분</b> 기준 영양성분을 넣어주세요. 이름엔 수량을 빼고요 —
               "엄마표 닭갈비"로 저장하면 나중에 "엄마표 닭갈비 2인분"도 자동 계산돼요.
             </div>
 
-            <div style={{ fontSize:11, color:C.muted, fontWeight:700, margin:"14px 0 6px" }}>음식 이름</div>
+            <div style={{ fontSize:12, color:C.muted, fontWeight:600, margin:"14px 0 6px" }}>음식 이름</div>
             <input value={cf.name} onChange={(e)=>setCf({...cf,name:e.target.value})} placeholder="예: 엄마표 닭갈비"
               style={{...inp, width:"100%", boxSizing:"border-box"}} />
 
-            <div style={{ fontSize:11, color:C.muted, fontWeight:700, margin:"14px 0 6px" }}>카테고리</div>
+            <div style={{ fontSize:12, color:C.muted, fontWeight:600, margin:"14px 0 6px" }}>카테고리</div>
             <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
               {CATEGORIES.map((c)=>(
-                <button key={c} onClick={()=>setCf({...cf, cat:c})} style={{...chip(cf.cat===c, TYPES.legs.color), padding:"7px 11px", fontSize:12}}>{c}</button>
+                <button key={c} onClick={()=>setCf({...cf, cat:c})} style={{...chip(cf.cat===c, C.good), padding:"7px 11px", fontSize:13}}>{c}</button>
               ))}
             </div>
 
-            <div style={{ fontSize:11, color:C.muted, fontWeight:700, margin:"14px 0 6px" }}>영양성분 (1인분)</div>
+            <div style={{ fontSize:12, color:C.muted, fontWeight:600, margin:"14px 0 6px" }}>영양성분 (1인분)</div>
             <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
               <LabeledInput label="단백질 g" v={cf.protein} on={(v)=>setCf({...cf,protein:v})} />
               <LabeledInput label="탄수 g" v={cf.carbs} on={(v)=>setCf({...cf,carbs:v})} />
@@ -489,13 +491,13 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
             </div>
 
             <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", margin:"14px 0 6px" }}>
-              <span style={{ fontSize:11, color:C.muted, fontWeight:700 }}>1인분 무게 <span style={{ opacity:0.7 }}>(선택)</span></span>
+              <span style={{ fontSize:12, color:C.muted, fontWeight:600 }}>1인분 무게 <span style={{ opacity:0.7 }}>(선택)</span></span>
               <button onClick={()=>setGuideOpen(true)} style={{ background:"none", border:"none", cursor:"pointer",
-                color:TYPES.push.color, fontSize:11, fontWeight:800, padding:0 }}>📏 얼마나인지 모르겠어요</button>
+                color:C.accent, fontSize:12, fontWeight:700, padding:0 }}>얼마나인지 모르겠어요</button>
             </div>
             {CAT_PORTION_HINT[cf.cat] && (
-              <div style={{ fontSize:10.5, color:TYPES.push.color, background:tint(TYPES.push.color,0.1),
-                borderRadius:8, padding:"7px 10px", marginBottom:7, lineHeight:1.45 }}>
+              <div style={{ fontSize:11, color:C.accent, background:tint(C.accent,0.1),
+                borderRadius:6, padding:"7px 10px", marginBottom:7, lineHeight:1.45 }}>
                 {cf.cat} 기준: {CAT_PORTION_HINT[cf.cat]}
               </div>
             )}
@@ -503,42 +505,42 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
               <LabeledInput label="1인분 = ?g" v={cf.gramsPerServing} on={(v)=>setCf({...cf,gramsPerServing:v})} />
               <div style={{ display:"flex", gap:5 }}>
                 {[30,100,200,350].map((g)=>(
-                  <button key={g} onClick={()=>setCf({...cf, gramsPerServing:String(g)})} style={{...chip(String(g)===String(cf.gramsPerServing), TYPES.legs.color), padding:"7px 9px", fontSize:11.5}}>{g}</button>
+                  <button key={g} onClick={()=>setCf({...cf, gramsPerServing:String(g)})} style={{...chip(String(g)===String(cf.gramsPerServing), C.good), padding:"7px 9px", fontSize:12}}>{g}</button>
                 ))}
               </div>
             </div>
-            <div style={{ fontSize:10.5, color:C.muted, marginTop:6, lineHeight:1.5 }}>
+            <div style={{ fontSize:11, color:C.muted, marginTop:6, lineHeight:1.5 }}>
               위에 적은 영양성분이 <b style={{color:C.text}}>몇 g 기준</b>인지예요. 비워두면 카테고리 평균으로 어림잡아서 "≈300g" 같이 부정확하게 표시돼요.
             </div>
 
-            <div style={{ fontSize:11, color:C.muted, fontWeight:700, margin:"14px 0 6px" }}>수분량 <span style={{ opacity:0.7 }}>(음료일 때만 · 물 자동 반영)</span></div>
+            <div style={{ fontSize:12, color:C.muted, fontWeight:600, margin:"14px 0 6px" }}>수분량 <span style={{ opacity:0.7 }}>(음료일 때만 · 물 자동 반영)</span></div>
             <div style={{ display:"flex", gap:6, alignItems:"center" }}>
               <LabeledInput label="수분 ml" v={cf.liquidMl} on={(v)=>setCf({...cf,liquidMl:v})} />
               <div style={{ display:"flex", gap:5 }}>
                 {[250,355,500].map((ml)=>(
-                  <button key={ml} onClick={()=>setCf({...cf, liquidMl:String(ml)})} style={{...chip(String(ml)===String(cf.liquidMl), "#6BC5F0"), padding:"7px 9px", fontSize:11.5}}>{ml}</button>
+                  <button key={ml} onClick={()=>setCf({...cf, liquidMl:String(ml)})} style={{...chip(String(ml)===String(cf.liquidMl), "#6FB9F2"), padding:"7px 9px", fontSize:12}}>{ml}</button>
                 ))}
               </div>
             </div>
-            <div style={{ fontSize:10.5, color:C.muted, marginTop:6, lineHeight:1.5 }}>
+            <div style={{ fontSize:11, color:C.muted, marginTop:6, lineHeight:1.5 }}>
               단백질 음료·주스 등 마시는 거면 ml를 넣어주세요. 추가할 때 물 트래커에 자동으로 더해져요. (음식이면 비워두세요.)
             </div>
             {num(cf.liquidMl)>0 && (
               <div onClick={()=>setCf({...cf, fixedLiquid:!cf.fixedLiquid})}
-                style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:10, marginTop:8, padding:"10px 12px", borderRadius:10, cursor:"pointer",
-                  background: cf.fixedLiquid?tint("#6BC5F0",0.13):C.surface2, border:`1.5px solid ${cf.fixedLiquid?"#6BC5F0":C.line}` }}>
+                style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:10, marginTop:8, padding:"10px 12px", borderRadius:6, cursor:"pointer",
+                  background: cf.fixedLiquid?tint("#6FB9F2",0.13):C.surface2, border:`1.5px solid ${cf.fixedLiquid?"#6FB9F2":"transparent"}` }}>
                 <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:12.5, fontWeight:800, color: cf.fixedLiquid?"#6BC5F0":C.text }}>💧 수분 고정</div>
-                  <div style={{ fontSize:10.5, color:C.muted, marginTop:2, lineHeight:1.45 }}>보충제처럼 양(인분)이 늘어도 물은 그대로일 때. 켜면 몇 인분을 먹든 {num(cf.liquidMl)}ml만 반영돼요.</div>
+                  <div style={{ fontSize:13, fontWeight:700, color: cf.fixedLiquid?"#6FB9F2":C.text }}>수분 고정</div>
+                  <div style={{ fontSize:11, color:C.muted, marginTop:2, lineHeight:1.45 }}>보충제처럼 양(인분)이 늘어도 물은 그대로일 때. 켜면 몇 인분을 먹든 {num(cf.liquidMl)}ml만 반영돼요.</div>
                 </div>
-                <div style={{ width:40, height:23, borderRadius:99, flexShrink:0, background: cf.fixedLiquid?"#6BC5F0":C.line, position:"relative", transition:"background .2s" }}>
+                <div style={{ width:40, height:23, borderRadius:99, flexShrink:0, background: cf.fixedLiquid?"#6FB9F2":C.line, position:"relative", transition:"background .2s" }}>
                   <div style={{ width:19, height:19, borderRadius:"50%", background:"#fff", position:"absolute", top:2, left: cf.fixedLiquid?18:2, transition:"left .2s" }} />
                 </div>
               </div>
             )}
 
             <button onClick={addCustomFood} disabled={!cf.name.trim()}
-              style={{...primary(TYPES.legs.color), width:"100%", marginTop:12, opacity:cf.name.trim()?1:0.45}}>
+              style={{...primary(C.accent), width:"100%", marginTop:12, opacity:cf.name.trim()?1:0.45}}>
               내 음식으로 저장
             </button>
           </>
@@ -548,24 +550,24 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
 
       {/* 결과 헤더 */}
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline", margin:"18px 2px 8px" }}>
-        <span style={{ fontSize:12.5, color:C.text, fontWeight:700 }}>{contextLabel()}</span>
-        <span style={{ fontSize:11.5, color:C.muted }}>{results.length}개</span>
+        <span style={{ fontSize:13, color:C.text, fontWeight:600 }}>{contextLabel()}</span>
+        <span style={{ fontSize:12, color:C.muted }}>{results.length}개</span>
       </div>
 
       {/* 지금 걸린 필터 — 스크롤해도 뭐가 적용됐는지 보이게 (9번) */}
       {(cat || group || nutri || favOnly || q.trim()) && (
         <div style={{ display:"flex", alignItems:"center", gap:6, flexWrap:"wrap", marginTop:11,
-          padding:"9px 11px", background:tint(TYPES.push.color,0.08),
-          border:`1px solid ${tint(TYPES.push.color,0.28)}`, borderRadius:11 }}>
-          <span style={{ fontSize:10.5, color:C.muted, fontWeight:700, flexShrink:0 }}>필터</span>
+          padding:"9px 11px", background:tint(C.accent,0.08),
+          border:`1px solid ${tint(C.accent,0.28)}`, borderRadius:6 }}>
+          <span style={{ fontSize:11, color:C.muted, fontWeight:600, flexShrink:0 }}>필터</span>
           {q.trim() && (
             <button onClick={()=>setQ("")} style={activeTagStyle(C.text)}>
-              🔍 {q.trim()} <span style={{ opacity:0.6 }}>✕</span>
+              {q.trim()} <span style={{ opacity:0.6 }}>✕</span>
             </button>
           )}
           {favOnly && (
-            <button onClick={()=>setFavOnly(false)} style={activeTagStyle("#FFD24B")}>
-              ⭐ 즐겨찾기 <span style={{ opacity:0.6 }}>✕</span>
+            <button onClick={()=>setFavOnly(false)} style={activeTagStyle("#F7C325")}>
+              ★ 즐겨찾기 <span style={{ opacity:0.6 }}>✕</span>
             </button>
           )}
           {nutri && (()=>{ const f=NUTRI_FILTERS.find(x=>x.key===nutri); return (
@@ -574,18 +576,18 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
             </button>
           ); })()}
           {group && !cat && (()=>{ const g=CATEGORY_GROUPS.find(x=>x.key===group); return (
-            <button onClick={()=>setGroup(null)} style={activeTagStyle(g?g.color:TYPES.push.color)}>
+            <button onClick={()=>setGroup(null)} style={activeTagStyle(g?g.color:C.accent)}>
               {g?g.icon:""} {group} <span style={{ opacity:0.6 }}>✕</span>
             </button>
           ); })()}
           {cat && (
-            <button onClick={()=>setCat(null)} style={activeTagStyle(cat==="내 음식"?TYPES.legs.color:TYPES.push.color)}>
+            <button onClick={()=>setCat(null)} style={activeTagStyle(cat==="내 음식"?C.good:C.accent)}>
               {catIcon(cat)} {cat} <span style={{ opacity:0.6 }}>✕</span>
             </button>
           )}
           <button onClick={()=>{ setQ(""); setCat(null); setGroup(null); setNutri(null); setFavOnly(false); }}
-            style={{ marginLeft:"auto", background:"none", border:"none", color:C.muted, fontSize:10.5,
-              fontWeight:700, cursor:"pointer", padding:"2px 4px", flexShrink:0 }}>전체 해제</button>
+            style={{ marginLeft:"auto", background:"none", border:"none", color:C.muted, fontSize:11,
+              fontWeight:600, cursor:"pointer", padding:"2px 4px", flexShrink:0 }}>전체 해제</button>
         </div>
       )}
 
@@ -593,20 +595,20 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
       {results.length>0 && (
         <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:12, marginBottom:2 }}>
           <div style={{ display:"flex", alignItems:"center", gap:8 }}>
-            <span style={{ fontSize:11.5, color:C.muted, fontWeight:700 }}>{results.length}개</span>
+            <span style={{ fontSize:12, color:C.muted, fontWeight:600 }}>{results.length}개</span>
             {/* 모든 음식 설명을 펼쳐 볼지 — 끄면 한 줄 요약, 누른 것만 펼침 */}
-            <label style={{ display:"flex", alignItems:"center", gap:4, fontSize:10.5, color: expandAll?TYPES.legs.color:C.muted,
-              fontWeight:700, cursor:"pointer", padding:"3px 7px", borderRadius:7,
-              border:`1px solid ${expandAll?tint(TYPES.legs.color,0.5):C.line}` }}>
+            <label style={{ display:"flex", alignItems:"center", gap:4, fontSize:11, color: expandAll?C.good:C.muted,
+              fontWeight:600, cursor:"pointer", padding:"3px 7px", borderRadius:4,
+              border:`1px solid ${expandAll?tint(C.good,0.5):"transparent"}` }}>
               <input type="checkbox" checked={expandAll} onChange={(ev)=>setExpandAll(ev.target.checked)}
-                style={{ width:12, height:12, margin:0, accentColor:TYPES.legs.color }} />
+                style={{ width:12, height:12, margin:0, accentColor:C.good }} />
               모두 펼치기
             </label>
           </div>
           <div style={{ display:"flex", gap:5 }}>
             {[["default","기본"],["protein","단백질순"],["kcal","저칼로리순"]].map(([k,label])=>(
               <button key={k} onClick={()=>setSortBy(k)}
-                style={{...chip(sortBy===k, TYPES.push.color), padding:"4px 10px", fontSize:10.5}}>{label}</button>
+                style={{...chip(sortBy===k, C.accent), padding:"4px 10px", fontSize:11}}>{label}</button>
             ))}
           </div>
         </div>
@@ -615,9 +617,9 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
       {/* 결과 목록 */}
       {results.length===0 ? (
         <Card>
-          <div style={{ color:C.muted, fontSize:13, textAlign:"center", padding:"18px 0", lineHeight:1.7 }}>
+          <div style={{ color:C.muted, fontSize:14, textAlign:"center", padding:"18px 0", lineHeight:1.7 }}>
             찾는 음식이 없어요.<br/>
-            <span style={{ color:TYPES.legs.color, fontWeight:700 }}>+ 내 음식 등록</span>으로 직접 추가해보세요.
+            <span style={{ color:C.good, fontWeight:600 }}>+ 내 음식 등록</span>으로 직접 추가해보세요.
           </div>
         </Card>
       ) : results.slice(0, shown).map((e)=>{
@@ -626,32 +628,32 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
         const isOpen = expandAll || openKey===rowKey || results.length===1 || editKey===e.key;
         return (
         <div key={rowKey} style={{ background:C.surface,
-          border:`1px solid ${isOpen ? tint(TYPES.legs.color,0.5) : e.custom?tint(TYPES.legs.color,0.45):C.line}`,
-          borderRadius:14, padding: isOpen ? "14px" : "11px 12px", marginTop: isOpen ? 8 : 6 }}>
+          border:`1px solid ${isOpen ? tint(C.good,0.5) : e.custom?tint(C.good,0.45):"transparent"}`,
+          borderRadius:8, padding: isOpen ? "14px" : "11px 12px", marginTop: isOpen ? 8 : 6 }}>
 
           {/* 이름 + 뱃지 — 누르면 펼치기/접기 */}
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:8 }}>
             <div onClick={()=>setOpenKey(isOpen && openKey===rowKey ? null : rowKey)} style={{ flex:1, minWidth:0, cursor:"pointer" }}>
               <div style={{ display:"flex", alignItems:"center", gap:6, flexWrap:"wrap" }}>
-                <span style={{ fontSize:15, fontWeight:800, letterSpacing:-0.2 }}>{e.key}</span>
-                {e.custom && <span style={{ fontSize:9.5, fontWeight:800, color:"#141519", background:TYPES.legs.color, borderRadius:5, padding:"2px 6px" }}>{e.aliases?.length>1?"수정됨":"내 음식"}</span>}
+                <span style={{ fontSize:16, fontWeight:700, letterSpacing:-0.2 }}>{e.key}</span>
+                {e.custom && <span style={{ fontSize:11, fontWeight:700, color:"#1D1F24", background:C.good, borderRadius:4, padding:"2px 6px" }}>{e.aliases?.length>1?"수정됨":"내 음식"}</span>}
               </div>
-              <div style={{ fontSize:11, color:C.muted, marginTop:4 }}>
-                {catIcon(displayCat(e))} {displayCat(e)} · {servingLabel(e)}
+              <div style={{ fontSize:12, color:C.muted, marginTop:4 }}>
+                {displayCat(e)} · {servingLabel(e)}
               </div>
               {!isOpen && (
-                <div style={{ fontSize:11.5, marginTop:5, display:"flex", gap:8, flexWrap:"wrap", alignItems:"baseline" }}>
-                  <span style={{ color:TYPES.legs.color, fontWeight:800 }}>단백질 {e.protein}g</span>
-                  <span style={{ color:C.text, fontWeight:700 }}>{e.kcal}kcal</span>
+                <div style={{ fontSize:12, marginTop:5, display:"flex", gap:8, flexWrap:"wrap", alignItems:"baseline" }}>
+                  <span style={{ color:C.good, fontWeight:700 }}>단백질 {e.protein}g</span>
+                  <span style={{ color:C.text, fontWeight:600 }}>{e.kcal}kcal</span>
                   <span style={{ color:C.muted }}>탄 {e.carbs} · 당 {e.sugar ?? 0} · 지 {e.fat}</span>
                 </div>
               )}
             </div>
             {!isOpen && (
               <button onClick={()=>addToToday(e)} title="1인분 바로 추가"
-                style={{ ...xBtn, width:"auto", height:"auto", flexShrink:0, whiteSpace:"nowrap", fontSize:12, fontWeight:800, padding:"6px 9px", borderRadius:8,
-                  color: added[e.key] ? TYPES.legs.color : C.text,
-                  border:`1px solid ${added[e.key] ? TYPES.legs.color : C.line}` }}>
+                style={{ ...xBtn, width:"auto", height:"auto", flexShrink:0, whiteSpace:"nowrap", fontSize:13, fontWeight:700, padding:"6px 9px", borderRadius:6,
+                  color: added[e.key] ? C.good : C.text,
+                  border:`1px solid ${added[e.key] ? C.good :"transparent"}` }}>
                 {added[e.key] ? "✓" : "+ 추가"}
               </button>
             )}
@@ -663,10 +665,10 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
                     ? removeFavorite(fav.id)
                     : addFavorite({ name:e.key, protein:e.protein, carbs:e.carbs, sugar:e.sugar, fat:e.fat, kcal:e.kcal, liquidMl:e.liquidMl })}
                   title={fav?"별표 해제":"별표"}
-                  style={{ ...xBtn, fontSize:15, color: fav ? "#FFD24B" : C.muted }}>{fav ? "★" : "☆"}</button>
+                  style={{ ...xBtn, fontSize:16, color: fav ? "#F7C325" : C.muted }}>{fav ? "★" : "☆"}</button>
               );
             })()}
-            <button onClick={()=>setEditKey(editKey===e.key?null:e.key)} title="수정" style={{ ...xBtn, fontSize:14 }}>✏️</button>
+            <button onClick={()=>setEditKey(editKey===e.key?null:e.key)} title="수정" style={{ ...xBtn, fontSize:14 }}><Icon name="note" size={16} /></button>
             {e.custom && <ConfirmX onConfirm={()=>removeCustomFood(e.key)} label="이 음식 삭제" />}
           </div>
 
@@ -677,30 +679,30 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
           {isOpen && (<>
           {/* 영양성분 — 단백질·칼로리를 크게, 나머지는 작게 */}
           <div style={{ display:"flex", gap:6, marginTop:12 }}>
-            <div style={{ flex:1, background:tint(TYPES.legs.color,0.1), border:`1px solid ${tint(TYPES.legs.color,0.3)}`,
-              borderRadius:10, padding:"10px 8px", textAlign:"center" }}>
-              <div style={{ fontSize:9.5, color:C.muted, fontWeight:600 }}>단백질</div>
-              <div style={{ fontSize:19, fontWeight:800, color:TYPES.legs.color, lineHeight:1.2 }}>{e.protein}<span style={{ fontSize:10 }}>g</span></div>
-              {e.kcal>0 && <div style={{ fontSize:8.5, color:C.muted, marginTop:1 }}>100kcal당 {proteinPer100kcal(e)}g</div>}
+            <div style={{ flex:1, background:tint(C.good,0.1), border:`1px solid ${tint(C.good,0.3)}`,
+              borderRadius:6, padding:"10px 8px", textAlign:"center" }}>
+              <div style={{ fontSize:11, color:C.muted, fontWeight:600 }}>단백질</div>
+              <div style={{ fontSize:18, fontWeight:700, color:C.good, lineHeight:1.2 }}>{e.protein}<span style={{ fontSize:11 }}>g</span></div>
+              {e.kcal>0 && <div style={{ fontSize:10, color:C.muted, marginTop:1 }}>100kcal당 {proteinPer100kcal(e)}g</div>}
             </div>
-            <div style={{ flex:1, background:C.surface2, borderRadius:10, padding:"10px 8px", textAlign:"center" }}>
-              <div style={{ fontSize:9.5, color:C.muted, fontWeight:600 }}>칼로리</div>
-              <div style={{ fontSize:19, fontWeight:800, color:C.text, lineHeight:1.2 }}>{e.kcal}</div>
-              <div style={{ fontSize:8.5, color:C.muted, marginTop:1 }}>1회분 기준</div>
+            <div style={{ flex:1, background:C.surface2, borderRadius:6, padding:"10px 8px", textAlign:"center" }}>
+              <div style={{ fontSize:11, color:C.muted, fontWeight:600 }}>칼로리</div>
+              <div style={{ fontSize:18, fontWeight:700, color:C.text, lineHeight:1.2 }}>{e.kcal}</div>
+              <div style={{ fontSize:10, color:C.muted, marginTop:1 }}>1회분 기준</div>
             </div>
-            <div style={{ flex:1.3, background:C.surface2, borderRadius:10, padding:"8px 6px",
+            <div style={{ flex:1.3, background:C.surface2, borderRadius:6, padding:"8px 6px",
               display:"flex", flexDirection:"column", justifyContent:"center", gap:3 }}>
-              {[["탄수",e.carbs,"#5AA9FF"],["당류",e.sugar,"#FF8FB0"],["지방",e.fat,"#FFB74B"]].map(([l,v,col])=>(
+              {[["탄수",e.carbs,"#7FAEFF"],["당류",e.sugar,"#FF9BB8"],["지방",e.fat,"#F7C325"]].map(([l,v,col])=>(
                 <div key={l} style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline", padding:"0 3px" }}>
-                  <span style={{ fontSize:9.5, color:C.muted }}>{l}</span>
-                  <span style={{ fontSize:11.5, fontWeight:700, color:col }}>{v}g</span>
+                  <span style={{ fontSize:11, color:C.muted }}>{l}</span>
+                  <span style={{ fontSize:12, fontWeight:600, color:col }}>{v}g</span>
                 </div>
               ))}
             </div>
           </div>
 
           {e.liquidMl>0 && (
-            <div style={{ fontSize:11, color:"#6BC5F0", fontWeight:700, marginTop:8 }}>💧 수분 {e.liquidMl}ml{e.fixedLiquid?" 고정":""} · {e.fixedLiquid?`양과 무관하게 물 ${Math.round(e.liquidMl/250*10)/10}잔 반영`:`추가 시 물 ${Math.round(e.liquidMl/250*10)/10}잔 자동 반영`}</div>
+            <div style={{ fontSize:12, color:"#6FB9F2", fontWeight:600, marginTop:8 }}>수분 {e.liquidMl}ml{e.fixedLiquid?" 고정":""} · {e.fixedLiquid?`양과 무관하게 물 ${Math.round(e.liquidMl/250*10)/10}잔 반영`:`추가 시 물 ${Math.round(e.liquidMl/250*10)/10}잔 자동 반영`}</div>
           )}
 
           {/* 부위 선택 — 치킨만. 가슴살 위주로 먹으면 실제 조성이 꽤 달라진다.
@@ -713,17 +715,17 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
                 <div style={{ display:"flex", gap:5 }}>
                   {CHICKEN_PARTS.map((pt)=>(
                     <button key={pt.k} onClick={()=>setPartOf((s2)=>({ ...s2, [e.key]:pt.k }))}
-                      style={{ ...chip(pk===pt.k, TYPES.legs.color), flex:1, textAlign:"center",
-                        padding:"7px 0", fontSize:11.5 }}>
+                      style={{ ...chip(pk===pt.k, C.good), flex:1, textAlign:"center",
+                        padding:"7px 0", fontSize:12 }}>
                       {pt.label}
                     </button>
                   ))}
                 </div>
                 {pk!=="all" && (
-                  <div style={{ fontSize:10, color:C.muted, marginTop:5, lineHeight:1.5 }}>
-                    어림 보정 · 단백질 {e.protein}→<b style={{color:TYPES.legs.color}}>{adj.protein}</b>g ·
-                    지방 {e.fat}→<b style={{color:TYPES.legs.color}}>{adj.fat}</b>g ·
-                    {e.kcal}→<b style={{color:TYPES.legs.color}}>{adj.kcal}</b>kcal
+                  <div style={{ fontSize:11, color:C.muted, marginTop:5, lineHeight:1.5 }}>
+                    어림 보정 · 단백질 {e.protein}→<b style={{color:C.good}}>{adj.protein}</b>g ·
+                    지방 {e.fat}→<b style={{color:C.good}}>{adj.fat}</b>g ·
+                    {e.kcal}→<b style={{color:C.good}}>{adj.kcal}</b>kcal
                   </div>
                 )}
               </div>
@@ -740,17 +742,17 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
                 <div style={{ display:"flex", gap:5 }}>
                   {DRAIN_OPTIONS.map((o)=>(
                     <button key={o.k} onClick={()=>setDrainOf((s2)=>({ ...s2, [e.key]:o.k }))}
-                      style={{ ...chip(dk===o.k, TYPES.legs.color), flex:1, textAlign:"center",
-                        padding:"7px 0", fontSize:11.5 }}>
+                      style={{ ...chip(dk===o.k, C.good), flex:1, textAlign:"center",
+                        padding:"7px 0", fontSize:12 }}>
                       {o.label}
                     </button>
                   ))}
                 </div>
                 {dk==="drained" && (
-                  <div style={{ fontSize:10, color:C.muted, marginTop:5, lineHeight:1.5 }}>
+                  <div style={{ fontSize:11, color:C.muted, marginTop:5, lineHeight:1.5 }}>
                     {e.unit==="gram" ? "굽기 전 무게 기준 · " : ""}지방 약 {Math.round(drainFraction(e)*100)}% 빠짐 ·
-                    지방 {e.fat}→<b style={{color:TYPES.legs.color}}>{adj.fat}</b>g ·
-                    {e.kcal}→<b style={{color:TYPES.legs.color}}>{adj.kcal}</b>kcal
+                    지방 {e.fat}→<b style={{color:C.good}}>{adj.fat}</b>g ·
+                    {e.kcal}→<b style={{color:C.good}}>{adj.kcal}</b>kcal
                   </div>
                 )}
               </div>
@@ -766,15 +768,15 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
                 <div style={{ display:"flex", gap:5 }}>
                   {PORTION_OPTIONS.map((o)=>(
                     <button key={o.k} onClick={()=>setPortionOf((s2)=>({ ...s2, [e.key]:o.k }))}
-                      style={{ ...chip(pz===o.k, TYPES.push.color), flex:1, textAlign:"center", padding:"7px 0", fontSize:11.5 }}>
+                      style={{ ...chip(pz===o.k, C.accent), flex:1, textAlign:"center", padding:"7px 0", fontSize:12 }}>
                       {o.label}
                     </button>
                   ))}
                 </div>
                 {pz!=="normal" && (
-                  <div style={{ fontSize:10, color:C.muted, marginTop:5, lineHeight:1.5 }}>
-                    보통의 {pz==="large"?"1.5":"0.8"}배 · {e.kcal}→<b style={{color:TYPES.push.color}}>{adj.kcal}</b>kcal ·
-                    당류 {e.sugar}→<b style={{color:TYPES.push.color}}>{adj.sugar}</b>g
+                  <div style={{ fontSize:11, color:C.muted, marginTop:5, lineHeight:1.5 }}>
+                    보통의 {pz==="large"?"1.5":"0.8"}배 · {e.kcal}→<b style={{color:C.accent}}>{adj.kcal}</b>kcal ·
+                    당류 {e.sugar}→<b style={{color:C.accent}}>{adj.sugar}</b>g
                   </div>
                 )}
               </div>
@@ -790,28 +792,28 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
             return (
               <div style={{ marginTop:10 }}>
                 {cfg.piece && <>
-                  <div style={{ fontSize:10.5, color:C.muted, marginBottom:4 }}>{pieceName}</div>
+                  <div style={{ fontSize:11, color:C.muted, marginBottom:4 }}>{pieceName}</div>
                   <div style={{ display:"flex", gap:5, marginBottom:8 }}>
                     {cfg.piece.opts.map((n)=>(
                       <button key={n} onClick={()=>setSp(e, { pieces:n })}
-                        style={{ ...chip(sp.pieces===n, TYPES.push.color), flex:1, textAlign:"center", padding:"7px 0", fontSize:11.5 }}>
+                        style={{ ...chip(sp.pieces===n, C.accent), flex:1, textAlign:"center", padding:"7px 0", fontSize:12 }}>
                         {n}{cfg.piece.unit}
                       </button>
                     ))}
                   </div>
                 </>}
-                <div style={{ fontSize:10.5, color:C.muted, marginBottom:4 }}>국물</div>
+                <div style={{ fontSize:11, color:C.muted, marginBottom:4 }}>국물</div>
                 <div style={{ display:"flex", gap:5 }}>
                   {BROTH_OPTIONS.map((o)=>(
                     <button key={o.k} onClick={()=>setSp(e, { broth:o.k })}
-                      style={{ ...chip(sp.broth===o.k, TYPES.push.color), flex:1, textAlign:"center", padding:"7px 0", fontSize:11.5 }}>
+                      style={{ ...chip(sp.broth===o.k, C.accent), flex:1, textAlign:"center", padding:"7px 0", fontSize:12 }}>
                       {o.label}
                     </button>
                   ))}
                 </div>
-                <div style={{ fontSize:10, color:C.muted, marginTop:5, lineHeight:1.5 }}>
+                <div style={{ fontSize:11, color:C.muted, marginTop:5, lineHeight:1.5 }}>
                   {cfg.piece && <>{cfg.piece.unit==="대"?"1대":"1조각"} 약 {cfg.piece.m.kcal}kcal · </>}국물 1그릇 약 {full.kcal - none.kcal}kcal ·
-                  지금 <b style={{color:TYPES.push.color}}>{adj.kcal}</b>kcal · 단백질 {adj.protein}g · 당류 {adj.sugar}g
+                  지금 <b style={{color:C.accent}}>{adj.kcal}</b>kcal · 단백질 {adj.protein}g · 당류 {adj.sugar}g
                 </div>
               </div>
             );
@@ -829,8 +831,8 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
               <div style={{ marginTop:10 }}>
                 {groups.map((g)=>(
                   <div key={g.id} style={{ marginBottom:6 }}>
-                    <div style={{ fontSize:10.5, color:C.muted, marginBottom:4 }}>
-                      {g.label}{g.type==="multi" && <span style={{ fontSize:9.5 }}> · 누를 때마다 1개씩, 4번째에 해제</span>}
+                    <div style={{ fontSize:11, color:C.muted, marginBottom:4 }}>
+                      {g.label}{g.type==="multi" && <span style={{ fontSize:11 }}> · 누를 때마다 1개씩, 4번째에 해제</span>}
                     </div>
                     <div style={{ display:"flex", gap:5, flexWrap: g.type==="multi" ? "wrap" : "nowrap" }}>
                       {g.opts.map((o)=>{
@@ -838,14 +840,14 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
                           const n = (md[g.id]||{})[o.k] || 0;
                           return (
                             <button key={o.k} onClick={()=>setMd(e, g.id, { ...(md[g.id]||{}), [o.k]: (n+1)%4 })}
-                              style={{ ...chip(n>0, TYPES.push.color), padding:"6px 9px", fontSize:11.5 }}>
+                              style={{ ...chip(n>0, C.accent), padding:"6px 9px", fontSize:12 }}>
                               +{o.label}{n>1?` ×${n}`:""}
                             </button>
                           );
                         }
                         return (
                           <button key={o.k} onClick={()=>setMd(e, g.id, o.k)}
-                            style={{ ...chip(md[g.id]===o.k, TYPES.push.color), flex:1, textAlign:"center", padding:"7px 0", fontSize:11, whiteSpace:"nowrap" }}>
+                            style={{ ...chip(md[g.id]===o.k, C.accent), flex:1, textAlign:"center", padding:"7px 0", fontSize:12, whiteSpace:"nowrap" }}>
                             {o.label}
                           </button>
                         );
@@ -854,8 +856,8 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
                   </div>
                 ))}
                 {changed && (
-                  <div style={{ fontSize:10, color:C.muted, lineHeight:1.5 }}>
-                    옵션 반영 <b style={{color:TYPES.push.color}}>{adj.kcal}</b>kcal · 단백질 {adj.protein}g · 탄수 {adj.carbs}g · 당류 {adj.sugar}g · 지방 {adj.fat}g
+                  <div style={{ fontSize:11, color:C.muted, lineHeight:1.5 }}>
+                    옵션 반영 <b style={{color:C.accent}}>{adj.kcal}</b>kcal · 단백질 {adj.protein}g · 탄수 {adj.carbs}g · 당류 {adj.sugar}g · 지방 {adj.fat}g
                   </div>
                 )}
               </div>
@@ -868,7 +870,7 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
               const active = (gramMode[e.key]==null||gramMode[e.key]==="") && (qty[e.key]||1)===m;
               return (
                 <button key={m} onClick={()=>{ setQty((s)=>({ ...s, [e.key]:m })); setGramMode((s)=>({ ...s, [e.key]:"" })); }}
-                  style={{ ...chip(active, TYPES.push.color), flex:1, textAlign:"center", padding:"8px 0", fontSize:12 }}>
+                  style={{ ...chip(active, C.accent), flex:1, textAlign:"center", padding:"8px 0", fontSize:13 }}>
                   {m===0.5?"½":m}인분
                 </button>
               );
@@ -885,23 +887,23 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
             return (
               <div style={{ display:"flex", gap:6, marginTop:8 }}>
                 {pAfter!=null && (
-                  <div style={{ flex:1, background: pAfter>=100?tint(TYPES.legs.color,0.12):C.surface2,
-                    border:`1px solid ${pAfter>=100?tint(TYPES.legs.color,0.4):C.line}`,
-                    borderRadius:9, padding:"7px 9px" }}>
-                    <div style={{ fontSize:9.5, color:C.muted }}>먹으면 단백질</div>
-                    <div style={{ fontSize:13, fontWeight:800, color: pAfter>=100?TYPES.legs.color:C.text }}>
-                      {pAfter}% <span style={{ fontSize:9.5, color:C.muted, fontWeight:600 }}>
+                  <div style={{ flex:1, background: pAfter>=100?tint(C.good,0.12):C.surface2,
+                    border:`1px solid ${pAfter>=100?tint(C.good,0.4):"transparent"}`,
+                    borderRadius:6, padding:"7px 9px" }}>
+                    <div style={{ fontSize:11, color:C.muted }}>먹으면 단백질</div>
+                    <div style={{ fontSize:14, fontWeight:700, color: pAfter>=100?C.good:C.text }}>
+                      {pAfter}% <span style={{ fontSize:11, color:C.muted, fontWeight:600 }}>
                         ({Math.round(eaten.protein+addP)}/{target.low}g)</span>
                     </div>
                   </div>
                 )}
                 {kAfter!=null && (
                   <div style={{ flex:1, background: kAfter>100?tint(C.amber,0.1):C.surface2,
-                    border:`1px solid ${kAfter>100?tint(C.amber,0.4):C.line}`,
-                    borderRadius:9, padding:"7px 9px" }}>
-                    <div style={{ fontSize:9.5, color:C.muted }}>먹으면 칼로리</div>
-                    <div style={{ fontSize:13, fontWeight:800, color: kAfter>100?C.amber:C.text }}>
-                      {kAfter}% <span style={{ fontSize:9.5, color:C.muted, fontWeight:600 }}>
+                    border:`1px solid ${kAfter>100?tint(C.amber,0.4):"transparent"}`,
+                    borderRadius:6, padding:"7px 9px" }}>
+                    <div style={{ fontSize:11, color:C.muted }}>먹으면 칼로리</div>
+                    <div style={{ fontSize:14, fontWeight:700, color: kAfter>100?C.amber:C.text }}>
+                      {kAfter}% <span style={{ fontSize:11, color:C.muted, fontWeight:600 }}>
                         ({Math.round(eaten.kcal+addK)}/{kcalGoal})</span>
                     </div>
                   </div>
@@ -918,9 +920,9 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
             if (!hint) return null;
             return (
               <div style={{ display:"flex", alignItems:"center", gap:6, marginTop:7, padding:"7px 10px",
-                background:C.surface2, borderRadius:9 }}>
-                <span style={{ fontSize:12 }}>📏</span>
-                <span style={{ fontSize:11, color:C.muted, lineHeight:1.45 }}>
+                background:C.surface2, borderRadius:6 }}>
+                <Icon name="ruler" size={15} />
+                <span style={{ fontSize:12, color:C.muted, lineHeight:1.45 }}>
                   약 <b style={{ color:C.text }}>{gTotal}g</b> · {hint}
                 </span>
               </div>
@@ -928,17 +930,17 @@ function FoodSearch({ addFoodsToday, logKey, logLabel, customFoods, mutate, sche
           })()}
           {/* g 직접 입력 */}
           <div style={{ display:"flex", gap:6, marginTop:6, alignItems:"center" }}>
-            <span style={{ fontSize:11, color:C.muted, flexShrink:0 }}>또는 직접</span>
+            <span style={{ fontSize:12, color:C.muted, flexShrink:0 }}>또는 직접</span>
             <div style={{ position:"relative", flex:1 }}>
               <input value={gramMode[e.key]||""} onChange={(ev)=>setGramMode((s)=>({ ...s, [e.key]:ev.target.value }))}
                 inputMode="decimal" placeholder={`${gramsPerServing(e)} = 1인분`}
-                style={{...inp, width:"100%", boxSizing:"border-box", padding:"7px 26px 7px 10px", fontSize:12.5,
-                  borderColor: (gramMode[e.key]&&num(gramMode[e.key])>0)?TYPES.push.color:C.line}} />
-              <span style={{ position:"absolute", right:9, top:"50%", transform:"translateY(-50%)", fontSize:11, color:C.muted }}>g</span>
+                style={{...inp, width:"100%", boxSizing:"border-box", padding:"7px 26px 7px 10px", fontSize:13,
+                  borderColor: (gramMode[e.key]&&num(gramMode[e.key])>0)?C.accent:C.line}} />
+              <span style={{ position:"absolute", right:9, top:"50%", transform:"translateY(-50%)", fontSize:12, color:C.muted }}>g</span>
             </div>
           </div>
           <button onClick={()=>addToToday(e)} style={{...ghost, width:"100%", marginTop:8,
-            color:added[e.key]?TYPES.legs.color:C.muted, borderColor:added[e.key]?TYPES.legs.color:C.line }}>
+            color:added[e.key]?C.good:C.muted, borderColor:added[e.key]?C.good:C.line }}>
             {added[e.key]?`${logLabel||"오늘"} 식단에 추가됨 ✓`:(()=>{ const mult=multOf(e); const isNon=Math.abs(mult-1)>0.001; const g=gramMode[e.key]; const usingG=g&&num(g)>0;
               return `${logLabel||"오늘"} 식단에 추가${isNon?` (${usingG?`${num(g)}g`:`${Math.round(mult*100)/100}인분`} · ${Math.round(e.kcal*mult)}kcal)`:""}`; })()}
           </button>
@@ -968,14 +970,14 @@ function DBFoodEdit({ entry, onSave, onCancel }) {
   });
   const F = (label, key, wide) => (
     <div style={{ flex:wide?"1 1 100%":1, minWidth:60 }}>
-      <div style={{ fontSize:9.5, color:C.muted, marginBottom:3 }}>{label}</div>
+      <div style={{ fontSize:11, color:C.muted, marginBottom:3 }}>{label}</div>
       <input value={v[key]} onChange={(ev)=>setV({...v,[key]:ev.target.value})} inputMode={key==="key"?"text":"decimal"}
-        style={{...inp, width:"100%", boxSizing:"border-box", padding:"8px", fontSize:13}} />
+        style={{...inp, width:"100%", boxSizing:"border-box", padding:"8px", fontSize:14}} />
     </div>
   );
   return (
-    <div style={{ background:C.surface2, borderRadius:12, padding:"12px", marginTop:12 }}>
-      <div style={{ fontSize:11, color:C.muted, fontWeight:700, marginBottom:7 }}>음식 정보 수정 <span style={{opacity:0.7}}>(1인분 기준)</span></div>
+    <div style={{ background:C.surface2, borderRadius:8, padding:"12px", marginTop:12 }}>
+      <div style={{ fontSize:12, color:C.muted, fontWeight:600, marginBottom:7 }}>음식 정보 수정 <span style={{opacity:0.7}}>(1인분 기준)</span></div>
       <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>{F("이름","key",true)}</div>
       <div style={{ display:"flex", gap:6, flexWrap:"wrap", marginTop:7 }}>
         {F("단백질 g","protein")}{F("탄수 g","carbs")}{F("당류 g","sugar")}
@@ -983,11 +985,11 @@ function DBFoodEdit({ entry, onSave, onCancel }) {
       <div style={{ display:"flex", gap:6, marginTop:7 }}>
         {F("지방 g","fat")}{F("칼로리","kcal")}{F("수분 ml","liquidMl")}
       </div>
-      <div style={{ marginTop:9, padding:"9px 11px", borderRadius:9, background:C.surface, border:`1px solid ${num(v.gramsPerServing)>0?tint(TYPES.legs.color,0.4):C.line}` }}>
+      <div style={{ marginTop:9, padding:"9px 11px", borderRadius:6, background:C.surface, border:`1px solid ${num(v.gramsPerServing)>0?tint(C.good,0.4):"transparent"}` }}>
         <div style={{ display:"flex", alignItems:"center", gap:8 }}>
           <div style={{ flex:1, minWidth:0 }}>
-            <div style={{ fontSize:12, fontWeight:800, color: num(v.gramsPerServing)>0?TYPES.legs.color:C.text }}>⚖️ 1인분 무게</div>
-            <div style={{ fontSize:10, color:C.muted, marginTop:2, lineHeight:1.45 }}>
+            <div style={{ fontSize:13, fontWeight:700, color: num(v.gramsPerServing)>0?C.good:C.text }}>1인분 무게</div>
+            <div style={{ fontSize:11, color:C.muted, marginTop:2, lineHeight:1.45 }}>
               {num(v.gramsPerServing)>0
                 ? `위 영양성분이 ${num(v.gramsPerServing)}g 기준이에요`
                 : `미지정 — 지금은 ≈${gramsPerServing(entry)}g로 어림잡는 중`}
@@ -996,30 +998,30 @@ function DBFoodEdit({ entry, onSave, onCancel }) {
           <div style={{ width:76, flexShrink:0 }}>
             <input value={v.gramsPerServing} onChange={(ev)=>setV({...v, gramsPerServing:ev.target.value.replace(/[^0-9.]/g,"")})}
               inputMode="decimal" placeholder="예: 25"
-              style={{...inp, width:"100%", boxSizing:"border-box", padding:"8px", fontSize:13, textAlign:"center"}} />
+              style={{...inp, width:"100%", boxSizing:"border-box", padding:"8px", fontSize:14, textAlign:"center"}} />
           </div>
         </div>
       </div>
       {num(v.liquidMl)>0 && (
         <div onClick={()=>setV({...v, fixedLiquid:!v.fixedLiquid})}
-          style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:10, marginTop:8, padding:"9px 11px", borderRadius:9, cursor:"pointer",
-            background: v.fixedLiquid?tint("#6BC5F0",0.13):C.surface, border:`1.5px solid ${v.fixedLiquid?"#6BC5F0":C.line}` }}>
+          style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:10, marginTop:8, padding:"9px 11px", borderRadius:6, cursor:"pointer",
+            background: v.fixedLiquid?tint("#6FB9F2",0.13):C.surface, border:`1.5px solid ${v.fixedLiquid?"#6FB9F2":"transparent"}` }}>
           <div style={{ flex:1, minWidth:0 }}>
-            <div style={{ fontSize:12, fontWeight:800, color: v.fixedLiquid?"#6BC5F0":C.text }}>💧 수분 고정</div>
-            <div style={{ fontSize:10, color:C.muted, marginTop:2, lineHeight:1.45 }}>보충제처럼 인분이 늘어도 물은 {num(v.liquidMl)}ml 그대로 반영</div>
+            <div style={{ fontSize:13, fontWeight:700, color: v.fixedLiquid?"#6FB9F2":C.text }}>수분 고정</div>
+            <div style={{ fontSize:11, color:C.muted, marginTop:2, lineHeight:1.45 }}>보충제처럼 인분이 늘어도 물은 {num(v.liquidMl)}ml 그대로 반영</div>
           </div>
-          <div style={{ width:38, height:22, borderRadius:99, flexShrink:0, background: v.fixedLiquid?"#6BC5F0":C.line, position:"relative", transition:"background .2s" }}>
+          <div style={{ width:38, height:22, borderRadius:99, flexShrink:0, background: v.fixedLiquid?"#6FB9F2":C.line, position:"relative", transition:"background .2s" }}>
             <div style={{ width:18, height:18, borderRadius:"50%", background:"#fff", position:"absolute", top:2, left: v.fixedLiquid?18:2, transition:"left .2s" }} />
           </div>
         </div>
       )}
-      <div style={{ fontSize:10.5, color:C.muted, marginTop:8, lineHeight:1.5 }}>
+      <div style={{ fontSize:11, color:C.muted, marginTop:8, lineHeight:1.5 }}>
         수정하면 내 음식으로 저장돼서, 다음부터 검색·기록할 때 이 값이 쓰여요.
       </div>
       <div style={{ display:"flex", gap:8, marginTop:10 }}>
         <button onClick={onCancel} style={{...ghost, flex:1}}>취소</button>
         <button onClick={()=>onSave({ key:v.key.trim()||entry.key, protein:num(v.protein), carbs:num(v.carbs), sugar:num(v.sugar), fat:num(v.fat), kcal:num(v.kcal), liquidMl:num(v.liquidMl), fixedLiquid:v.fixedLiquid, gramsPerServing:num(v.gramsPerServing) })}
-          style={{...primary(TYPES.legs.color), flex:2}}>저장</button>
+          style={{...primary(C.accent), flex:2}}>저장</button>
       </div>
     </div>
   );
@@ -1036,46 +1038,46 @@ function FoodFilterSheet({ catCounts, sortedGroups, sortedCatsOf, group, setGrou
         <div style={{ flexShrink:0 }}>
           <div style={grip} />
           <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:12 }}>
-            <span style={{ fontSize:16, fontWeight:800 }}>필터</span>
-            <span style={{ fontSize:11.5, color:C.muted }}>{resultCount}개 표시 중</span>
+            <span style={{ fontSize:16, fontWeight:700 }}>필터</span>
+            <span style={{ fontSize:12, color:C.muted }}>{resultCount}개 표시 중</span>
           </div>
         </div>
 
         <div style={{ flex:"1 1 auto", minHeight:0, overflowY:"auto", paddingRight:2, overscrollBehavior:"contain" }}>
           {/* 내 목록 */}
           {(favCount>0 || customCount>0) && (<>
-            <div style={{ fontSize:11.5, fontWeight:800, color:C.muted, marginBottom:7 }}>내 목록</div>
+            <div style={{ fontSize:12, fontWeight:700, color:C.muted, marginBottom:7 }}>내 목록</div>
             <div style={{ display:"flex", gap:6, marginBottom:16 }}>
               {favCount>0 && (
                 <button onClick={()=>{ setFavOnly(!favOnly); setNutri(null); }}
-                  style={{...chip(favOnly, "#FFD24B"), flex:1, padding:"9px 0", fontSize:12}}>⭐ 즐겨찾기 {favCount}</button>
+                  style={{...chip(favOnly, "#F7C325"), flex:1, padding:"9px 0", fontSize:13}}>★ 즐겨찾기 {favCount}</button>
               )}
               {customCount>0 && (
                 <button onClick={()=>{ setCat(cat==="내 음식"?null:"내 음식"); setGroup(null); }}
-                  style={{...chip(cat==="내 음식", TYPES.legs.color), flex:1, padding:"9px 0", fontSize:12}}>내 음식 {customCount}</button>
+                  style={{...chip(cat==="내 음식", C.good), flex:1, padding:"9px 0", fontSize:13}}>내 음식 {customCount}</button>
               )}
             </div>
           </>)}
 
           {/* 영양 기준 */}
-          <div style={{ fontSize:11.5, fontWeight:800, color:C.muted, marginBottom:7 }}>영양 기준</div>
+          <div style={{ fontSize:12, fontWeight:700, color:C.muted, marginBottom:7 }}>영양 기준</div>
           <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:6 }}>
             {NUTRI_FILTERS.map((f)=>{
               const on = nutri===f.key;
               return (
                 <button key={f.key} onClick={()=>{ setNutri(on?null:f.key); setFavOnly(false); }}
-                  style={{ padding:"10px 9px", borderRadius:11, cursor:"pointer", textAlign:"left",
-                    border:`1.5px solid ${on?f.color:C.line}`, background:on?tint(f.color,0.14):C.surface2,
+                  style={{ padding:"10px 9px", borderRadius:6, cursor:"pointer", textAlign:"left",
+                    border:`1.5px solid ${on?f.color:"transparent"}`, background:on?tint(f.color,0.14):C.surface2,
                     color: on?f.color:C.text }}>
-                  <div style={{ fontSize:12.5, fontWeight:800 }}>{f.icon} {f.label}</div>
-                  <div style={{ fontSize:9.5, color:C.muted, marginTop:2, lineHeight:1.4 }}>{f.desc}</div>
+                  <div style={{ fontSize:13, fontWeight:700 }}>{f.icon} {f.label}</div>
+                  <div style={{ fontSize:11, color:C.muted, marginTop:2, lineHeight:1.4 }}>{f.desc}</div>
                 </button>
               );
             })}
           </div>
 
           {/* 분류 */}
-          <div style={{ fontSize:11.5, fontWeight:800, color:C.muted, margin:"18px 0 7px" }}>
+          <div style={{ fontSize:12, fontWeight:700, color:C.muted, margin:"18px 0 7px" }}>
             분류 <span style={{ fontWeight:600, opacity:0.75 }}>· 자주 쓰는 순</span>
           </div>
           <div style={{ display:"flex", flexDirection:"column", gap:7 }}>
@@ -1086,19 +1088,19 @@ function FoodFilterSheet({ catCounts, sortedGroups, sortedCatsOf, group, setGrou
                 <div key={g.key}>
                   <button onClick={()=>{ setGroup(open?null:g.key); setCat(null); }}
                     style={{ width:"100%", display:"flex", alignItems:"center", gap:9, padding:"11px 12px",
-                      borderRadius:11, cursor:"pointer", textAlign:"left",
-                      border:`1.5px solid ${open?g.color:C.line}`,
+                      borderRadius:6, cursor:"pointer", textAlign:"left",
+                      border:`1.5px solid ${open?g.color:"transparent"}`,
                       background: open?tint(g.color,0.13):C.surface2 }}>
                     <span style={{ fontSize:18, flexShrink:0 }}>{g.icon}</span>
-                    <span style={{ flex:1, fontSize:13, fontWeight:800, color:open?g.color:C.text }}>{g.key}</span>
-                    <span style={{ fontSize:10.5, color:C.muted }}>{total}</span>
-                    <span style={{ fontSize:10, color:C.muted }}>{open?"▴":"▾"}</span>
+                    <span style={{ flex:1, fontSize:14, fontWeight:700, color:open?g.color:C.text }}>{g.key}</span>
+                    <span style={{ fontSize:11, color:C.muted }}>{total}</span>
+                    <span style={{ fontSize:11, color:C.muted }}>{open?"▴":"▾"}</span>
                   </button>
                   {open && (
                     <div style={{ display:"flex", gap:5, flexWrap:"wrap", padding:"8px 4px 2px" }}>
                       {sortedCatsOf(g.key).map((c)=>(
                         <button key={c} onClick={()=>setCat(cat===c?null:c)}
-                          style={{...chip(cat===c, g.color), padding:"6px 11px", fontSize:11.5}}>
+                          style={{...chip(cat===c, g.color), padding:"6px 11px", fontSize:12}}>
                           {catIcon(c)} {c} <span style={{ opacity:0.6 }}>{catCounts[c]}</span>
                         </button>
                       ))}
@@ -1114,7 +1116,7 @@ function FoodFilterSheet({ catCounts, sortedGroups, sortedCatsOf, group, setGrou
         <div style={{ flexShrink:0, display:"flex", gap:8, padding:"12px 0 calc(14px + env(safe-area-inset-bottom))",
           borderTop:`1px solid ${C.line}`, background:C.surface }}>
           <button onClick={onClear} style={{...ghost, flex:1}}>초기화</button>
-          <button onClick={onClose} style={{...primary(TYPES.push.color), flex:2}}>{resultCount}개 보기</button>
+          <button onClick={onClose} style={{...primary(C.accent), flex:2}}>{resultCount}개 보기</button>
         </div>
       </div>
     </SheetLayer>
@@ -1155,9 +1157,9 @@ function MealSets({ sets, mutate, addFoodsToday, schedule }) {
 
   if (list.length===0 && !open) {
     return (
-      <div style={{ marginBottom:12 }}>
-        <button onClick={()=>setOpen(true)} style={{...ghost, width:"100%", fontSize:12}}>
-          🍱 자주 먹는 조합을 세트로 저장하기
+      <div style={{ margin:"10px 0 12px" }}>
+        <button onClick={()=>setOpen(true)} style={{...ghost, background:C.surface, width:"100%"}}>
+          자주 먹는 조합을 세트로 저장하기
         </button>
       </div>
     );
@@ -1166,8 +1168,8 @@ function MealSets({ sets, mutate, addFoodsToday, schedule }) {
   return (
     <Card>
       <Row><span style={lbl}>식단 세트</span>
-        <button onClick={()=>setMakeOpen(v=>!v)} style={{ background:"none", border:"none", color:TYPES.legs.color,
-          fontSize:12, fontWeight:800, cursor:"pointer", padding:0 }}>{makeOpen?"닫기":"+ 세트 만들기"}</button>
+        <button onClick={()=>setMakeOpen(v=>!v)} style={{ background:"none", border:"none", color:C.good,
+          fontSize:13, fontWeight:700, cursor:"pointer", padding:0 }}>{makeOpen?"닫기":"+ 세트 만들기"}</button>
       </Row>
 
       {list.length>0 ? (
@@ -1175,56 +1177,56 @@ function MealSets({ sets, mutate, addFoodsToday, schedule }) {
           {list.map((st)=>{
             const done = added[st.id];
             return (
-              <div key={st.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"11px 12px", borderRadius:11,
-                background: done?tint(TYPES.legs.color,0.12):C.surface2,
-                border:`1px solid ${done?TYPES.legs.color:C.line}` }}>
-                <span style={{ fontSize:19, flexShrink:0 }}>{st.icon||"🍱"}</span>
+              <div key={st.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"11px 12px", borderRadius:6,
+                background: done?tint(C.good,0.12):C.surface2,
+                border:`1px solid ${done?C.good:"transparent"}` }}>
+                <span style={{ fontSize:18, flexShrink:0 }}>{st.icon||"🍱"}</span>
                 <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:13, fontWeight:800 }}>{st.name}</div>
-                  <div style={{ fontSize:10.5, color:C.muted, marginTop:2, overflow:"hidden",
+                  <div style={{ fontSize:14, fontWeight:700 }}>{st.name}</div>
+                  <div style={{ fontSize:11, color:C.muted, marginTop:2, overflow:"hidden",
                     textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
                     {st.items.length}개 · {sum(st.items,"kcal")}kcal · 단백질 {sum(st.items,"protein")}g
                   </div>
-                  <div style={{ fontSize:10, color:C.muted, opacity:0.75, marginTop:2, overflow:"hidden",
+                  <div style={{ fontSize:11, color:C.muted, opacity:0.75, marginTop:2, overflow:"hidden",
                     textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
                     {st.items.map(f=>f.name).join(", ")}
                   </div>
                 </div>
-                <button onClick={()=>applySet(st)} style={{...primary(done?TYPES.legs.color:TYPES.push.color),
-                  padding:"8px 13px", fontSize:11.5, flexShrink:0}}>{done?"추가됨 ✓":"추가"}</button>
+                <button onClick={()=>applySet(st)} style={{...primary(done?C.good:C.accent),
+                  padding:"8px 13px", fontSize:12, flexShrink:0}}>{done?"추가됨 ✓":"추가"}</button>
                 <ConfirmX onConfirm={()=>removeSet(st.id)} label="세트 삭제" />
               </div>
             );
           })}
         </div>
       ) : (
-        <div style={{ fontSize:12, color:C.muted, marginTop:10, lineHeight:1.6 }}>
+        <div style={{ fontSize:13, color:C.muted, marginTop:10, lineHeight:1.6 }}>
           아직 세트가 없어요. 오늘 먹은 걸 그대로 세트로 저장해두면 다음부터 한 번에 등록돼요.
         </div>
       )}
 
       {makeOpen && (
-        <div style={{ marginTop:12, padding:"12px", background:C.surface2, borderRadius:11 }}>
+        <div style={{ marginTop:12, padding:"12px", background:C.surface2, borderRadius:6 }}>
           {todayFoods.length===0 ? (
-            <div style={{ fontSize:12, color:C.muted, lineHeight:1.6 }}>
+            <div style={{ fontSize:13, color:C.muted, lineHeight:1.6 }}>
               먼저 오늘 식단에 음식을 넣어주세요. <b style={{color:C.text}}>지금 오늘 먹은 목록</b>이 그대로 세트가 돼요.
             </div>
           ) : (<>
-            <div style={{ fontSize:11, color:C.muted, marginBottom:7, lineHeight:1.5 }}>
+            <div style={{ fontSize:12, color:C.muted, marginBottom:7, lineHeight:1.5 }}>
               오늘 먹은 {todayFoods.length}개({sum(todayFoods,"kcal")}kcal)를 세트로 저장해요.
             </div>
             <div style={{ display:"flex", gap:5, marginBottom:8 }}>
               {ICONS.map((ic)=>(
                 <button key={ic} onClick={()=>setIcon(ic)}
-                  style={{ flex:1, padding:"7px 0", borderRadius:9, cursor:"pointer", fontSize:16,
-                    border:`1.5px solid ${icon===ic?TYPES.legs.color:C.line}`,
-                    background: icon===ic?tint(TYPES.legs.color,0.14):C.surface }}>{ic}</button>
+                  style={{ flex:1, padding:"7px 0", borderRadius:6, cursor:"pointer", fontSize:16,
+                    border:`1.5px solid ${icon===ic?C.good:"transparent"}`,
+                    background: icon===ic?tint(C.good,0.14):C.surface }}>{ic}</button>
               ))}
             </div>
             <input value={name} onChange={(e)=>setName(e.target.value)} placeholder="세트 이름 (예: 아침 세트)"
               style={{...inp, width:"100%", boxSizing:"border-box"}} />
             <button onClick={saveSet} disabled={!name.trim()}
-              style={{...primary(TYPES.legs.color), width:"100%", marginTop:8, opacity:name.trim()?1:0.45}}>
+              style={{...primary(C.accent), width:"100%", marginTop:8, opacity:name.trim()?1:0.45}}>
               이 조합 저장
             </button>
           </>)}
@@ -1243,58 +1245,58 @@ function PortionGuideSheet({ onClose }) {
       <div onClick={(e)=>e.stopPropagation()} style={sheet}>
         <div style={{ flexShrink:0 }}>
           <div style={grip} />
-          <div style={{ fontSize:16, fontWeight:800 }}>📏 얼마나 먹었는지 재는 법</div>
-          <div style={{ fontSize:11, color:C.muted, marginTop:4, marginBottom:12 }}>
+          <div style={{ fontSize:16, fontWeight:700 }}>얼마나 먹었는지 재는 법</div>
+          <div style={{ fontSize:12, color:C.muted, marginTop:4, marginBottom:12 }}>
             저울이 없어도 손과 그릇으로 꽤 정확하게 어림할 수 있어요.
           </div>
         </div>
 
         <div style={{ flex:"1 1 auto", minHeight:0, overflowY:"auto", paddingRight:2, overscrollBehavior:"contain" }}>
           {/* 손 기준 */}
-          <div style={{ fontSize:12, fontWeight:800, color:TYPES.push.color, marginBottom:8 }}>손으로 재기</div>
-          <div style={{ fontSize:10.5, color:C.muted, marginBottom:9, lineHeight:1.5 }}>
+          <div style={{ fontSize:13, fontWeight:700, color:C.accent, marginBottom:8 }}>손으로 재기</div>
+          <div style={{ fontSize:11, color:C.muted, marginBottom:9, lineHeight:1.5 }}>
             손은 항상 가지고 다니고 체격에 비례해서, 개인 기준으로 쓰기 좋아요.
           </div>
           <div style={{ display:"flex", flexDirection:"column", gap:7 }}>
             {HAND_GUIDE.map((h)=>(
               <div key={h.name} style={{ display:"flex", gap:11, alignItems:"flex-start",
-                background:C.surface2, borderRadius:11, padding:"11px 12px" }}>
+                background:C.surface2, borderRadius:6, padding:"11px 12px" }}>
                 <span style={{ fontSize:22, lineHeight:1.1, flexShrink:0 }}>{h.icon}</span>
                 <div style={{ minWidth:0 }}>
-                  <div style={{ fontSize:12.5, fontWeight:800 }}>{h.name} = {h.amount}</div>
-                  <div style={{ fontSize:10.5, color:C.muted, marginTop:3, lineHeight:1.5 }}>{h.note}</div>
+                  <div style={{ fontSize:13, fontWeight:700 }}>{h.name} = {h.amount}</div>
+                  <div style={{ fontSize:11, color:C.muted, marginTop:3, lineHeight:1.5 }}>{h.note}</div>
                 </div>
               </div>
             ))}
           </div>
 
           {/* 그릇 기준 */}
-          <div style={{ fontSize:12, fontWeight:800, color:TYPES.pull.color, margin:"18px 0 8px" }}>집에 있는 그릇으로 재기</div>
+          <div style={{ fontSize:13, fontWeight:700, color:C.info, margin:"18px 0 8px" }}>집에 있는 그릇으로 재기</div>
           <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:7 }}>
             {CONTAINER_GUIDE.map((c)=>(
-              <div key={c.name} style={{ background:C.surface2, borderRadius:10, padding:"10px 11px" }}>
-                <div style={{ fontSize:11.5, fontWeight:700 }}>{c.name}</div>
-                <div style={{ fontSize:11, color:TYPES.pull.color, fontWeight:800, marginTop:3 }}>{c.amount}</div>
+              <div key={c.name} style={{ background:C.surface2, borderRadius:6, padding:"10px 11px" }}>
+                <div style={{ fontSize:12, fontWeight:600 }}>{c.name}</div>
+                <div style={{ fontSize:12, color:C.info, fontWeight:700, marginTop:3 }}>{c.amount}</div>
               </div>
             ))}
           </div>
 
           {/* 카테고리별 1인분 */}
-          <div style={{ fontSize:12, fontWeight:800, color:TYPES.legs.color, margin:"18px 0 8px" }}>보통 1인분은 이 정도</div>
+          <div style={{ fontSize:13, fontWeight:700, color:C.good, margin:"18px 0 8px" }}>보통 1인분은 이 정도</div>
           <div style={{ display:"flex", flexDirection:"column", gap:5 }}>
             {Object.entries(CAT_PORTION_HINT).map(([cat,hint])=>(
               <div key={cat} style={{ display:"flex", gap:9, alignItems:"baseline", padding:"7px 0",
                 borderBottom:`1px solid ${C.line}` }}>
-                <span style={{ fontSize:11.5, fontWeight:700, width:82, flexShrink:0 }}>{cat}</span>
-                <span style={{ fontSize:11, color:C.muted, lineHeight:1.5 }}>{hint}</span>
+                <span style={{ fontSize:12, fontWeight:600, width:82, flexShrink:0 }}>{cat}</span>
+                <span style={{ fontSize:12, color:C.muted, lineHeight:1.5 }}>{hint}</span>
               </div>
             ))}
           </div>
 
-          <div style={{ marginTop:16, padding:"12px 13px", borderRadius:11, background:tint(TYPES.push.color,0.09),
-            border:`1px solid ${tint(TYPES.push.color,0.3)}` }}>
-            <div style={{ fontSize:11.5, fontWeight:800, color:TYPES.push.color, marginBottom:5 }}>💡 정확도보다 꾸준함</div>
-            <div style={{ fontSize:11, color:C.muted, lineHeight:1.65 }}>
+          <div style={{ marginTop:16, padding:"12px 13px", borderRadius:6, background:tint(C.accent,0.09),
+            border:`1px solid ${tint(C.accent,0.3)}` }}>
+            <div style={{ fontSize:12, fontWeight:700, color:C.accent, marginBottom:5 }}>정확도보다 꾸준함</div>
+            <div style={{ fontSize:12, color:C.muted, lineHeight:1.65 }}>
               매번 정확히 재려다 지쳐서 기록을 놓치는 게 더 손해예요.
               같은 기준으로 꾸준히 어림잡으면, 오차가 일정해서 <b style={{color:C.text}}>추세는 정확하게</b> 나와요.
               자주 먹는 음식만 한 번 저울로 재서 등록해두면 그다음부터는 편해져요.
@@ -1305,7 +1307,7 @@ function PortionGuideSheet({ onClose }) {
 
         <div style={{ flexShrink:0, padding:"12px 0 calc(14px + env(safe-area-inset-bottom))",
           borderTop:`1px solid ${C.line}`, background:C.surface }}>
-          <button onClick={onClose} style={{...primary(TYPES.push.color), width:"100%"}}>닫기</button>
+          <button onClick={onClose} style={{...primary(C.accent), width:"100%"}}>닫기</button>
         </div>
       </div>
     </SheetLayer>
@@ -1316,7 +1318,7 @@ function PortionGuideSheet({ onClose }) {
 
 const LabeledInput = ({label,v,on}) => (
   <div style={{ flex:1, minWidth:70 }}>
-    <div style={{ fontSize:10, color:C.muted, marginBottom:4 }}>{label}</div>
+    <div style={{ fontSize:11, color:C.muted, marginBottom:4 }}>{label}</div>
     <input value={v} onChange={(e)=>on(e.target.value)} inputMode="decimal" placeholder="0"
       style={{...inp, width:"100%", boxSizing:"border-box"}} />
   </div>
@@ -1324,8 +1326,8 @@ const LabeledInput = ({label,v,on}) => (
 
 const activeTagStyle = (col) => ({
   display:"inline-flex", alignItems:"center", gap:4, background:tint(col,0.16),
-  border:`1px solid ${tint(col,0.45)}`, color:col, borderRadius:999,
-  padding:"4px 9px", fontSize:10.5, fontWeight:800, cursor:"pointer", whiteSpace:"nowrap",
+  border:`1px solid ${tint(col,0.45)}`, color:col, borderRadius:6,
+  padding:"4px 9px", fontSize:11, fontWeight:700, cursor:"pointer", whiteSpace:"nowrap",
 });
 
 // 바텀시트를 화면 최상위(body)에 직접 그린다.

@@ -1,3 +1,10 @@
+/* 글꼴: 본문 Pretendard, 제목·큰 숫자 Black Han Sans (둘 다 OFL, src/fonts에 라이선스) */
+@font-face { font-family: Pretendard; font-weight: 400; font-display: swap; src: url(./fonts/Pretendard-400.woff2) format("woff2"); }
+@font-face { font-family: Pretendard; font-weight: 600; font-display: swap; src: url(./fonts/Pretendard-600.woff2) format("woff2"); }
+@font-face { font-family: Pretendard; font-weight: 700; font-display: swap; src: url(./fonts/Pretendard-700.woff2) format("woff2"); }
+@font-face { font-family: "Black Han Sans"; font-display: swap; src: url(./fonts/BlackHanSans-ko.woff2) format("woff2"); }
+@font-face { font-family: "Black Han Sans"; font-display: swap; src: url(./fonts/BlackHanSans-latin.woff2) format("woff2"); unicode-range: U+0000-00FF; }
+
 * {
   margin: 0;
   padding: 0;
@@ -8,7 +15,9 @@ html {
   color-scheme: dark;
 }
 body {
-  font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-family: Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
 }
 input, textarea, button {
@@ -25,16 +34,16 @@ input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 textarea:-webkit-autofill,
 select:-webkit-autofill {
-  -webkit-text-fill-color: #F5F3EF !important;
-  caret-color: #F5F3EF !important;
-  -webkit-box-shadow: 0 0 0 1000px #262932 inset !important;
-  box-shadow: 0 0 0 1000px #262932 inset !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  caret-color: #FFFFFF !important;
+  -webkit-box-shadow: 0 0 0 1000px #434750 inset !important;
+  box-shadow: 0 0 0 1000px #434750 inset !important;
   transition: background-color 0s ease-in-out 5000s; /* 자동완성 배경 애니메이션을 무력화 */
 }
 
 /* placeholder는 브라우저 기본값에 맡기면 기기마다 진하기가 달라 거의 안 보일 수 있어 직접 지정한다 */
 input::placeholder, textarea::placeholder {
-  color: #8A8D98;
+  color: #BFC3CB;
   opacity: 0.85;
 }
 
@@ -71,19 +80,15 @@ input::placeholder, textarea::placeholder {
 
 /* 버튼 누르는 느낌 */
 button { transition: transform 0.12s ease, opacity 0.15s ease; }
+button:focus-visible, [role="button"]:focus-visible { outline: 2px solid #F7C325; outline-offset: 2px; }
 button:active { transform: scale(0.96); }
 
-/* ===== 마스코트 ===== */
-@keyframes mascotFloat {
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(-5px); }
+/* ===== 바벨 ===== */
+@keyframes plateIn {
+  from { transform: translateX(90px); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
 }
-@keyframes mascotBlink {
-  0%, 92%, 100% { transform: scaleY(1); }
-  96%           { transform: scaleY(0.1); }
-}
-.mascot-float { animation: mascotFloat 3s ease-in-out infinite; }
-.mascot-eye { animation: mascotBlink 4s infinite; transform-origin: center; }
+.plate-in { animation: plateIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 
 /* ===== 컨페티 ===== */
 @keyframes confettiFall {
@@ -93,3 +98,8 @@ button:active { transform: scale(0.96); }
 
 /* 스크롤바 숨김 (카테고리 칩 가로 스크롤) */
 ::-webkit-scrollbar { display: none; }
+
+/* 움직임 줄이기를 켠 기기 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+}

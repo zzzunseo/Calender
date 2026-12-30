@@ -43,7 +43,7 @@ export function StudyLog({ data, persist, mutate, days }) {
       {/* 기록 추가 */}
       <Card>
         <Row><span style={lbl}>공부 기록 추가</span></Row>
-        <div style={{ fontSize:11, color:C.muted, margin:"12px 0 6px" }}>과목</div>
+        <div style={{ fontSize:12, color:C.muted, margin:"12px 0 6px" }}>과목</div>
         <div style={{ display:"flex", flexWrap:"wrap", gap:7 }}>
           {usedSubjects.map((s)=>{ const on=!customOn&&subject===s;
             return <button key={s} onClick={()=>{setCustomOn(false);setSubject(s);}} style={chip(on,colorForSubject(s))}>{s}</button>; })}
@@ -53,26 +53,26 @@ export function StudyLog({ data, persist, mutate, days }) {
 
         {/* 토익이면 파트 선택 */}
         {isToeic && (<>
-          <div style={{ fontSize:11, color:C.muted, margin:"16px 0 6px" }}>영역</div>
+          <div style={{ fontSize:12, color:C.muted, margin:"16px 0 6px" }}>영역</div>
           <div style={{ display:"flex", gap:6 }}>
             {TOEIC_PARTS.map((p)=>(
-              <button key={p.k} onClick={()=>setPart(p.k)} style={{ flex:1, minWidth:0, padding:"9px 3px", borderRadius:10, cursor:"pointer",
-                border:`1.5px solid ${part===p.k?p.color:C.line}`, background: part===p.k?tint(p.color,0.15):C.surface2,
+              <button key={p.k} onClick={()=>setPart(p.k)} style={{ flex:1, minWidth:0, padding:"9px 3px", borderRadius:6, cursor:"pointer",
+                border:`1.5px solid ${part===p.k?p.color:"transparent"}`, background: part===p.k?tint(p.color,0.15):C.surface2,
                 color: part===p.k?p.color:C.muted }}>
-                <div style={{ fontSize:12.5, fontWeight:800 }}>{p.label}</div>
-                <div style={{ fontSize:8.5, color:C.muted, marginTop:1 }}>{p.desc}</div>
+                <div style={{ fontSize:13, fontWeight:700 }}>{p.label}</div>
+                <div style={{ fontSize:10, color:C.muted, marginTop:1 }}>{p.desc}</div>
               </button>
             ))}
           </div>
         </>)}
 
-        <div style={{ fontSize:11, color:C.muted, margin:"16px 0 6px" }}>시간 · <b style={{ color:STUDY_ACCENT }}>{fmtMin(minutes)}</b></div>
+        <div style={{ fontSize:12, color:C.muted, margin:"16px 0 6px" }}>시간 · <b style={{ color:STUDY_ACCENT }}>{fmtMin(minutes)}</b></div>
         <div style={{ display:"flex", gap:6 }}>
           {QUICK.map((q)=>(<button key={q} onClick={()=>setMinutes(q)} style={{...chip(minutes===q,STUDY_ACCENT), flex:1, textAlign:"center"}}>{fmtMin(q)}</button>))}
         </div>
-        <div style={{ display:"flex", alignItems:"center", gap:8, background:C.surface2, borderRadius:10, padding:"6px 10px", marginTop:8 }}>
+        <div style={{ display:"flex", alignItems:"center", gap:8, background:C.surface2, borderRadius:6, padding:"6px 10px", marginTop:8 }}>
           <button onClick={()=>setMinutes(m=>Math.max(0,m-10))} style={stepBtn}>–</button>
-          <span style={{ flex:1, textAlign:"center", fontWeight:800 }}>{minutes}분</span>
+          <span style={{ flex:1, textAlign:"center", fontWeight:700 }}>{minutes}분</span>
           <button onClick={()=>setMinutes(m=>m+10)} style={stepBtn}>+</button>
         </div>
         <input value={note} onChange={(e)=>setNote(e.target.value)}
@@ -86,22 +86,22 @@ export function StudyLog({ data, persist, mutate, days }) {
       {hasPartData && (
         <Card>
           <Row><span style={lbl}>토익 영역별 · 이번 주</span>
-            <span style={{ fontSize:11.5, color:C.muted }}>{fmtMin(partTotals.reduce((a,p)=>a+p.min,0))}</span>
+            <span style={{ fontSize:12, color:C.muted }}>{fmtMin(partTotals.reduce((a,p)=>a+p.min,0))}</span>
           </Row>
           <div style={{ marginTop:12 }}>
             {partTotals.map((p)=>(
               <div key={p.k} style={{ display:"flex", alignItems:"center", gap:9, marginBottom:8 }}>
-                <span style={{ fontSize:11.5, fontWeight:800, color:p.color, width:30, flexShrink:0 }}>{p.label}</span>
-                <div style={{ flex:1, height:13, background:C.surface2, borderRadius:99, overflow:"hidden" }}>
-                  <div style={{ width:`${Math.round(p.min/partMax*100)}%`, height:"100%", borderRadius:99,
-                    background:`linear-gradient(90deg, ${tint(p.color,0.55)}, ${p.color})`, transition:"width .3s" }} />
+                <span style={{ fontSize:12, fontWeight:700, color:p.color, width:30, flexShrink:0 }}>{p.label}</span>
+                <div style={{ flex:1, height:13, background:C.surface2, borderRadius:3, overflow:"hidden" }}>
+                  <div style={{ width:`${Math.round(p.min/partMax*100)}%`, height:"100%", borderRadius:3,
+                    background:p.color, transition:"width .3s" }} />
                 </div>
-                <span style={{ fontSize:11, fontWeight:800, color: p.min>0?p.color:C.muted, width:46, textAlign:"right", flexShrink:0 }}>{p.min>0?fmtMin(p.min):"—"}</span>
+                <span style={{ fontSize:12, fontWeight:700, color: p.min>0?p.color:C.muted, width:46, textAlign:"right", flexShrink:0 }}>{p.min>0?fmtMin(p.min):"—"}</span>
               </div>
             ))}
           </div>
           {partTotals.some(p=>p.min===0) && (
-            <div style={{ fontSize:10.5, color:C.amber, marginTop:6, fontWeight:600 }}>
+            <div style={{ fontSize:11, color:C.amber, marginTop:6, fontWeight:600 }}>
               이번 주 안 한 영역: {partTotals.filter(p=>p.min===0).map(p=>p.label).join(" · ")}
             </div>
           )}
@@ -112,13 +112,13 @@ export function StudyLog({ data, persist, mutate, days }) {
       {sortedDesc.length>0 && (
         <Card>
           <Row><span style={lbl}>공부 이력</span>
-            <span style={{ fontSize:11.5, color:C.muted }}>총 {filtered.length}건</span>
+            <span style={{ fontSize:12, color:C.muted }}>총 {filtered.length}건</span>
           </Row>
           {histSubjects.length>2 && (
             <div style={{ display:"flex", gap:5, marginTop:10, overflowX:"auto" }}>
               {histSubjects.map((s)=>(
                 <button key={s} onClick={()=>setHistSubject(s)}
-                  style={{...chip(histSubject===s, s==="전체"?STUDY_ACCENT:colorForSubject(s)), padding:"5px 11px", fontSize:11.5, whiteSpace:"nowrap", flexShrink:0}}>{s}</button>
+                  style={{...chip(histSubject===s, s==="전체"?STUDY_ACCENT:colorForSubject(s)), padding:"5px 11px", fontSize:12, whiteSpace:"nowrap", flexShrink:0}}>{s}</button>
               ))}
             </div>
           )}
@@ -129,12 +129,12 @@ export function StudyLog({ data, persist, mutate, days }) {
                 <div style={{ flex:1, minWidth:0 }}>
                   <div style={{ display:"flex", alignItems:"center", gap:6, flexWrap:"wrap" }}>
                     <span style={{ width:8, height:8, borderRadius:3, background:colorForSubject(s.subject), flexShrink:0 }} />
-                    <span style={{ fontSize:13.5, fontWeight:700 }}>{s.subject}</span>
-                    {pi && <span style={{ fontSize:10, fontWeight:800, color:pi.color, background:tint(pi.color,0.14),
-                      border:`1px solid ${tint(pi.color,0.35)}`, borderRadius:999, padding:"1px 7px" }}>{pi.label}</span>}
-                    <span style={{ fontSize:12, color:STUDY_ACCENT, fontWeight:700 }}>{fmtMin(s.minutes)}</span>
+                    <span style={{ fontSize:14, fontWeight:600 }}>{s.subject}</span>
+                    {pi && <span style={{ fontSize:11, fontWeight:700, color:pi.color, background:tint(pi.color,0.14),
+                      border:`1px solid ${tint(pi.color,0.35)}`, borderRadius:6, padding:"1px 7px" }}>{pi.label}</span>}
+                    <span style={{ fontSize:13, color:STUDY_ACCENT, fontWeight:600 }}>{fmtMin(s.minutes)}</span>
                   </div>
-                  <div style={{ fontSize:11.5, color:C.muted, marginTop:3 }}>{s.date.replace(/-/g,".")}{s.note?` · ${s.note}`:""}</div>
+                  <div style={{ fontSize:12, color:C.muted, marginTop:3 }}>{s.date.replace(/-/g,".")}{s.note?` · ${s.note}`:""}</div>
                 </div>
                 <button onClick={()=>rm(s.id)} style={xBtn}>×</button>
               </div>

@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { C, TYPES, tint, num, SheetLayer, sheet, grip, inp, primary, ghost, chip } from "../shared.jsx";
 import { basisOptions, scaleNutri } from "./labelOcr.js";
 
-const ACC = "#6BC5F0";
+const ACC = "#6FB9F2";
 const FIELDS = [
   ["kcal", "열량", "kcal"], ["carbs", "탄수화물", "g"], ["sugar", "당류", "g"], ["protein", "단백질", "g"], ["fat", "지방", "g"],
 ];
@@ -41,7 +41,7 @@ function CropBox({ src, crop, setCrop }) {
     </div>
   );
   return (
-    <div style={{ textAlign:"center", background:"#000", borderRadius:10, overflow:"hidden" }}>
+    <div style={{ textAlign:"center", background:"#000", borderRadius:6, overflow:"hidden" }}>
     <div ref={ref} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
       style={{ position:"relative", display:"inline-block", verticalAlign:"top", userSelect:"none", touchAction:"none", overflow:"hidden" }}>
       {/* 상자 크기 = 사진 크기 (비율 좌표가 사진과 정확히 맞도록 여백 없이) */}
@@ -150,8 +150,8 @@ export default function LabelScanSheet({ onClose, onFill }) {
         <div style={{ flexShrink:0 }}>
           <div style={grip} />
           <div style={{ display:"flex", alignItems:"baseline", justifyContent:"space-between", marginBottom:10 }}>
-            <span style={{ fontSize:15, fontWeight:800 }}>📷 영양성분표로 채우기</span>
-            <span style={{ fontSize:10.5, color:C.muted }}>{{pick:"1/4 사진", crop:"2/4 표 맞추기", read:"3/4 인식", check:"4/4 확인", error:""}[step]}</span>
+            <span style={{ fontSize:16, fontWeight:700 }}>영양성분표로 채우기</span>
+            <span style={{ fontSize:11, color:C.muted }}>{{pick:"1/4 사진", crop:"2/4 표 맞추기", read:"3/4 인식", check:"4/4 확인", error:""}[step]}</span>
           </div>
         </div>
 
@@ -160,18 +160,18 @@ export default function LabelScanSheet({ onClose, onFill }) {
           <input ref={albRef} type="file" accept="image/*" onChange={onFile} style={{ display:"none" }} />
 
           {step==="pick" && (<>
-            <div style={{ fontSize:12, color:C.muted, lineHeight:1.65, marginBottom:12 }}>
+            <div style={{ fontSize:13, color:C.muted, lineHeight:1.65, marginBottom:12 }}>
               포장지 뒷면 <b style={{color:C.text}}>영양정보 표</b>를 찍어주세요.<br/>
               · 숫자가 또렷하게만 나오면 돼요 (기울거나 옆으로 찍혀도 괜찮아요)<br/>
               · 인식은 휴대폰 안에서만 해요 (사진이 밖으로 나가지 않아요)<br/>
               · 처음 한 번은 인식 엔진을 내려받아요 (약 30MB, 와이파이 추천)
             </div>
-            <button onClick={()=>camRef.current?.click()} style={{...primary(ACC), width:"100%"}}>📷 사진 찍기</button>
-            <button onClick={()=>albRef.current?.click()} style={{...ghost, width:"100%", marginTop:8}}>🖼️ 앨범에서 고르기</button>
+            <button onClick={()=>camRef.current?.click()} style={{...primary(ACC), width:"100%"}}>사진 찍기</button>
+            <button onClick={()=>albRef.current?.click()} style={{...ghost, width:"100%", marginTop:8}}>앨범에서 고르기</button>
           </>)}
 
           {step==="crop" && imgInfo && (<>
-            <div style={{ fontSize:12, color:C.muted, marginBottom:8, lineHeight:1.5 }}>
+            <div style={{ fontSize:13, color:C.muted, marginBottom:8, lineHeight:1.5 }}>
               그대로 <b style={{color:C.text}}>인식하기</b>를 누르면 표를 알아서 찾아요. 다른 제품 표가 같이 찍혔을 때만 모서리를 끌어 잘라주세요.
             </div>
             <CropBox src={imgInfo.url} crop={crop} setCrop={setCrop} />
@@ -183,18 +183,18 @@ export default function LabelScanSheet({ onClose, onFill }) {
 
           {step==="read" && (
             <div style={{ padding:"30px 4px" }}>
-              <div style={{ fontSize:13, fontWeight:700, marginBottom:10 }}>{stageText}</div>
-              <div style={{ height:8, borderRadius:99, background:C.surface2, overflow:"hidden" }}>
+              <div style={{ fontSize:14, fontWeight:600, marginBottom:10 }}>{stageText}</div>
+              <div style={{ height:8, borderRadius:3, background:C.surface2, overflow:"hidden" }}>
                 <div style={{ height:"100%", width:`${Math.round((prog.stage==="read" ? 0.4 + 0.6*Math.min(1, (prog.done||0)/Math.max(1,prog.total||1)) : prog.stage==="engine" ? 0.3*(prog.ratio||0) : 0.35)*100)}%`,
                   background:ACC, transition:"width .3s" }} />
               </div>
-              <div style={{ fontSize:10.5, color:C.muted, marginTop:10, lineHeight:1.5 }}>보통 5~20초 걸려요. 처음 한 번은 엔진을 내려받느라 더 걸려요.</div>
+              <div style={{ fontSize:11, color:C.muted, marginTop:10, lineHeight:1.5 }}>보통 5~20초 걸려요. 처음 한 번은 엔진을 내려받느라 더 걸려요.</div>
             </div>
           )}
 
           {step==="error" && (<>
-            <div style={{ fontSize:12.5, color:C.danger || "#FF6B6B", lineHeight:1.6, padding:"10px 0 4px", fontWeight:700 }}>{err}</div>
-            <div style={{ fontSize:11.5, color:C.muted, lineHeight:1.65, marginBottom:10 }}>
+            <div style={{ fontSize:13, color:C.danger || "#FF7B72", lineHeight:1.6, padding:"10px 0 4px", fontWeight:600 }}>{err}</div>
+            <div style={{ fontSize:12, color:C.muted, lineHeight:1.65, marginBottom:10 }}>
               이렇게 해보세요:<br/>
               · <b style={{color:C.text}}>영양정보 표 전체</b>가 사진에 들어왔는지 확인하기<br/>
               · 숫자를 눈으로 읽을 수 있을 만큼 가까이서 초점 맞춰 찍기<br/>
@@ -202,9 +202,9 @@ export default function LabelScanSheet({ onClose, onFill }) {
             </div>
             {lastRes?.preview && (
               <details style={{ marginBottom:10 }}>
-                <summary style={{ fontSize:11, color:C.muted, cursor:"pointer", fontWeight:700 }}>앱이 본 화면·읽은 글자</summary>
-                <img src={lastRes.preview} alt="" style={{ width:"100%", borderRadius:8, border:`1px solid ${C.line}`, marginTop:6 }} />
-                <pre style={{ fontSize:10, color:C.muted, whiteSpace:"pre-wrap", lineHeight:1.45, background:C.surface2, borderRadius:8, padding:8, marginTop:6 }}>{(lastRes.raw||[]).join("\n") || "(읽은 글자 없음)"}</pre>
+                <summary style={{ fontSize:12, color:C.muted, cursor:"pointer", fontWeight:600 }}>앱이 본 화면·읽은 글자</summary>
+                <img src={lastRes.preview} alt="" style={{ width:"100%", borderRadius:6, border:"none", marginTop:6 }} />
+                <pre style={{ fontSize:11, color:C.muted, whiteSpace:"pre-wrap", lineHeight:1.45, background:C.surface2, borderRadius:6, padding:8, marginTop:6 }}>{(lastRes.raw||[]).join("\n") || "(읽은 글자 없음)"}</pre>
               </details>
             )}
             <div style={{ display:"flex", gap:7 }}>
@@ -214,21 +214,21 @@ export default function LabelScanSheet({ onClose, onFill }) {
           </>)}
 
           {step==="check" && res && (<>
-            <div style={{ fontSize:11.5, color:C.muted, lineHeight:1.55, marginBottom:10 }}>
-              읽은 값이에요. <b style={{color:"#FFC24B"}}>노란 칸</b>은 확인이 필요해요. 틀린 숫자는 바로 고쳐주세요.
+            <div style={{ fontSize:12, color:C.muted, lineHeight:1.55, marginBottom:10 }}>
+              읽은 값이에요. <b style={{color:"#F7C325"}}>노란 칸</b>은 확인이 필요해요. 틀린 숫자는 바로 고쳐주세요.
             </div>
             {["kcal","carbs","sugar","protein","fat"].filter((k)=>res.unsure?.[k]).length>=3 && (
-              <div style={{ fontSize:11.5, color:"#ffb84d", lineHeight:1.5, marginBottom:10 }}>사진이 흐리거나 구겨져서 자신이 없어요. 봉지를 펴고 가까이서 다시 찍으면 훨씬 정확해요.</div>
+              <div style={{ fontSize:12, color:"#F7C325", lineHeight:1.5, marginBottom:10 }}>사진이 흐리거나 구겨져서 자신이 없어요. 봉지를 펴고 가까이서 다시 찍으면 훨씬 정확해요.</div>
             )}
             {opts.length>1 && (<>
-              <div style={{ fontSize:11, color:C.muted, fontWeight:700, marginBottom:4 }}>1인분으로 저장할 기준</div>
-              <div style={{ fontSize:11, color:C.muted, lineHeight:1.5, marginBottom:6 }}>
+              <div style={{ fontSize:12, color:C.muted, fontWeight:600, marginBottom:4 }}>1인분으로 저장할 기준</div>
+              <div style={{ fontSize:12, color:C.muted, lineHeight:1.5, marginBottom:6 }}>
                 성분표 숫자는 <b style={{color:C.text}}>{basisText(res)}</b> 기준이에요.
                 {res.pieceCount ? <> {res.pieceCount}{res.pieceUnit||"개"} 든 제품이라 1{res.pieceUnit||"개"}로 저장하면 나중에 "2{res.pieceUnit||"개"}"처럼 기록할 수 있어요.</> : null}
               </div>
               <div style={{ display:"flex", gap:5, flexWrap:"wrap", marginBottom:10 }}>
                 {opts.map(o=>(
-                  <button key={o.k} onClick={()=>chooseBasis(o)} style={{...chip(basisK===o.k, ACC), padding:"6px 11px", fontSize:11.5}}>{o.label}</button>
+                  <button key={o.k} onClick={()=>chooseBasis(o)} style={{...chip(basisK===o.k, ACC), padding:"6px 11px", fontSize:12}}>{o.label}</button>
                 ))}
               </div>
             </>)}
@@ -237,34 +237,34 @@ export default function LabelScanSheet({ onClose, onFill }) {
                 const why = res.unsure?.[k] && basisK ? res.unsure[k] : null;
                 const bad = why || (k==="kcal" && kcalOff) || ((k==="sugar"||k==="carbs") && sugarOff);
                 return (
-                  <label key={k} style={{ display:"block", background: bad?tint("#FFC24B",0.12):C.surface2, border:`1px solid ${bad?"#FFC24B":C.line}`, borderRadius:10, padding:"7px 10px" }}>
-                    <div style={{ display:"flex", justifyContent:"space-between", fontSize:10.5, color: bad?"#FFC24B":C.muted, fontWeight:700 }}>
+                  <label key={k} style={{ display:"block", background: bad?tint("#F7C325",0.12):C.surface2, border:`1px solid ${bad?"#F7C325":"transparent"}`, borderRadius:6, padding:"7px 10px" }}>
+                    <div style={{ display:"flex", justifyContent:"space-between", fontSize:11, color: bad?"#F7C325":C.muted, fontWeight:600 }}>
                       <span>{label}</span><span>{why || (k==="kcal"&&kcalOff ? `계산 ${est}` : (k==="sugar"&&sugarOff ? "탄수보다 큼" : unit))}</span>
                     </div>
                     <input value={vals[k] ?? ""} inputMode="decimal"
                       onChange={(e)=>setVals({...vals, [k]: e.target.value.replace(/[^0-9.]/g,"")})}
-                      style={{ background:"transparent", border:"none", outline:"none", color:C.text, fontSize:17, fontWeight:800, width:"100%", padding:"2px 0 0" }} />
+                      style={{ background:"transparent", border:"none", outline:"none", color:C.text, fontSize:18, fontWeight:700, width:"100%", padding:"2px 0 0" }} />
                   </label>
                 );
               })}
-              <label style={{ display:"block", background:C.surface2, border:`1px solid ${C.line}`, borderRadius:10, padding:"7px 10px" }}>
-                <div style={{ fontSize:10.5, color:C.muted, fontWeight:700 }}>1인분 무게 ({isMl?"ml":"g"})</div>
+              <label style={{ display:"block", background:C.surface2, border:"none", borderRadius:6, padding:"7px 10px" }}>
+                <div style={{ fontSize:11, color:C.muted, fontWeight:600 }}>1인분 무게 ({isMl?"ml":"g"})</div>
                 <input value={amt} inputMode="decimal" placeholder="모르면 비워두기" onChange={(e)=>setAmt(e.target.value.replace(/[^0-9.]/g,""))}
-                  style={{ background:"transparent", border:"none", outline:"none", color:C.text, fontSize:17, fontWeight:800, width:"100%", padding:"2px 0 0" }} />
+                  style={{ background:"transparent", border:"none", outline:"none", color:C.text, fontSize:18, fontWeight:700, width:"100%", padding:"2px 0 0" }} />
               </label>
             </div>
             {kcalOff && (
-              <div style={{ fontSize:11, color:"#FFC24B", marginTop:8, lineHeight:1.5 }}>
+              <div style={{ fontSize:12, color:"#F7C325", marginTop:8, lineHeight:1.5 }}>
                 탄·단·지로 계산하면 {est}kcal인데 열량은 {vals.kcal}kcal로 읽혔어요. 어느 한 칸이 틀렸을 수 있어요.
               </div>
             )}
-            <button onClick={()=>setShowRaw(v=>!v)} style={{ background:"none", border:"none", color:C.muted, fontSize:11, fontWeight:700, cursor:"pointer", padding:"10px 0 0" }}>
+            <button onClick={()=>setShowRaw(v=>!v)} style={{ background:"none", border:"none", color:C.muted, fontSize:12, fontWeight:600, cursor:"pointer", padding:"10px 0 0" }}>
               {showRaw?"▴ 읽은 글자 닫기":"▾ 읽은 글자 보기"}
             </button>
             {showRaw && (
               <div style={{ marginTop:6 }}>
-                <img src={res.preview} alt="" style={{ width:"100%", borderRadius:8, border:`1px solid ${C.line}` }} />
-                <pre style={{ fontSize:10, color:C.muted, whiteSpace:"pre-wrap", lineHeight:1.45, background:C.surface2, borderRadius:8, padding:8, marginTop:6 }}>{res.raw.join("\n")}</pre>
+                <img src={res.preview} alt="" style={{ width:"100%", borderRadius:6, border:"none" }} />
+                <pre style={{ fontSize:11, color:C.muted, whiteSpace:"pre-wrap", lineHeight:1.45, background:C.surface2, borderRadius:6, padding:8, marginTop:6 }}>{res.raw.join("\n")}</pre>
               </div>
             )}
           </>)}
@@ -274,7 +274,7 @@ export default function LabelScanSheet({ onClose, onFill }) {
         {step==="check" && (
           <div style={{ flexShrink:0, display:"flex", gap:8, padding:"12px 0 calc(14px + env(safe-area-inset-bottom))", borderTop:`1px solid ${C.line}`, background:C.surface }}>
             <button onClick={()=>setStep("crop")} style={{...ghost, flex:1}}>다시 인식</button>
-            <button onClick={fill} style={{...primary(TYPES.legs.color), flex:2}}>이 값으로 채우기</button>
+            <button onClick={fill} style={{...primary(C.accent), flex:2}}>이 값으로 채우기</button>
           </div>
         )}
         {step!=="check" && (

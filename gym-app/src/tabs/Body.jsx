@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
-import { TYPES, STUDY_ACCENT, C, keyOf, todayKey, uid, tint, num, normalize, MACRO_GOALS, goalOf, goalPlan, fmtSurplusRange, formulaTDEE, adaptiveTDEE, busyStatus, MEASURE_INTERVAL, rd1, LineChart, Card, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip } from "../shared.jsx";
+import { disp, TYPES, STUDY_ACCENT, C, keyOf, todayKey, uid, tint, num, normalize, MACRO_GOALS, goalOf, goalPlan, fmtSurplusRange, formulaTDEE, adaptiveTDEE, busyStatus, MEASURE_INTERVAL, rd1, LineChart, Card, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip } from "../shared.jsx";
+import { Icon } from "../icons.jsx";
 
 const ACTIVITY = [
   { k: 1.2,   label: "거의 없음" },
@@ -28,18 +29,18 @@ const weightAtBF = (lbm, targetBF) => {
 
 const BF_ZONES = {
   m: [
-    { max:8,  key:"매우 낮음", color:"#6BA8FF", advice:"벌크에 아주 유리한 구간이에요. 잉여 칼로리를 조금 더 줘도 괜찮아요." },
-    { max:15, key:"이상적",    color:"#B6E34B", advice:"린매스업에 가장 좋은 구간이에요. 지금 속도를 유지해보세요." },
-    { max:20, key:"보통",      color:"#FFC24B", advice:"벌크를 이어가도 되지만, 여기서 더 오르면 컷이 길어져요. 잉여를 줄여보세요." },
-    { max:25, key:"높음",      color:"#FF8C42", advice:"벌크보다 체지방을 먼저 줄이는 게 나아요. 유지 칼로리 근처로 낮춰보세요." },
-    { max:99, key:"매우 높음", color:"#FF6B6B", advice:"먼저 감량 구간을 갖는 걸 권해요. 근육은 약간의 적자에서도 유지돼요." },
+    { max:8,  key:"매우 낮음", color:"#7FAEFF", advice:"벌크에 아주 유리한 구간이에요. 잉여 칼로리를 조금 더 줘도 괜찮아요." },
+    { max:15, key:"이상적",    color:"#4FC27E", advice:"린매스업에 가장 좋은 구간이에요. 지금 속도를 유지해보세요." },
+    { max:20, key:"보통",      color:"#F7C325", advice:"벌크를 이어가도 되지만, 여기서 더 오르면 컷이 길어져요. 잉여를 줄여보세요." },
+    { max:25, key:"높음",      color:"#FF9A5C", advice:"벌크보다 체지방을 먼저 줄이는 게 나아요. 유지 칼로리 근처로 낮춰보세요." },
+    { max:99, key:"매우 높음", color:"#FF7B72", advice:"먼저 감량 구간을 갖는 걸 권해요. 근육은 약간의 적자에서도 유지돼요." },
   ],
   f: [
-    { max:16, key:"매우 낮음", color:"#6BA8FF", advice:"벌크에 유리하지만 너무 낮으면 호르몬·컨디션에 부담이 돼요." },
-    { max:23, key:"이상적",    color:"#B6E34B", advice:"린매스업에 가장 좋은 구간이에요. 지금 속도를 유지해보세요." },
-    { max:28, key:"보통",      color:"#FFC24B", advice:"벌크를 이어가도 되지만, 잉여를 조금 줄이면 더 깔끔해요." },
-    { max:33, key:"높음",      color:"#FF8C42", advice:"체지방을 먼저 줄이는 편이 이후 벌크에 유리해요." },
-    { max:99, key:"매우 높음", color:"#FF6B6B", advice:"먼저 감량 구간을 갖는 걸 권해요." },
+    { max:16, key:"매우 낮음", color:"#7FAEFF", advice:"벌크에 유리하지만 너무 낮으면 호르몬·컨디션에 부담이 돼요." },
+    { max:23, key:"이상적",    color:"#4FC27E", advice:"린매스업에 가장 좋은 구간이에요. 지금 속도를 유지해보세요." },
+    { max:28, key:"보통",      color:"#F7C325", advice:"벌크를 이어가도 되지만, 잉여를 조금 줄이면 더 깔끔해요." },
+    { max:33, key:"높음",      color:"#FF9A5C", advice:"체지방을 먼저 줄이는 편이 이후 벌크에 유리해요." },
+    { max:99, key:"매우 높음", color:"#FF7B72", advice:"먼저 감량 구간을 갖는 걸 권해요." },
   ],
 };
 
@@ -223,7 +224,7 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
 
   const metricPts = sorted.filter(x=> metric==="weight"?true: metric==="fat"?x.fat!=null: x.muscle!=null)
     .map(x=>({ label:x.date.slice(5).replace("-","."), value: metric==="weight"?x.weight: metric==="fat"?x.fat: x.muscle }));
-  const metricColor = metric==="weight"?TYPES.legs.color: metric==="fat"?C.amber: TYPES.pull.color;
+  const metricColor = metric==="weight"?C.good: metric==="fat"?C.amber: C.info;
 
   // 목표 진행률
   const goalW = num(profile.goalWeight);
@@ -316,11 +317,10 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
 
   return (
     <div style={{ padding:"22px 18px 8px" }}>
-      <div style={{ fontSize:11, letterSpacing:3, color:TYPES.push.color, fontWeight:800 }}>BODY LOG</div>
-      <div style={{ fontSize:30, fontWeight:800, letterSpacing:-1, marginTop:4 }}>내 몸 기록</div>
+      <div style={{ ...disp, fontSize:28 }}>내 몸 기록</div>
 
       <div style={{ display:"flex", gap:10 }}>
-        <MiniCard label="현재 체중" value={latestWeight?`${latestWeight}`:"—"} unit="kg" color={TYPES.legs.color} />
+        <MiniCard label="현재 체중" value={latestWeight?`${latestWeight}`:"—"} unit="kg" color={C.good} />
         <MiniCard label="체지방" value={latestFat!=null?`${latestFat}`:"—"} unit="%" color={C.amber} />
         <MiniCard label="BMI" value={bmi||"—"} unit="" color={C.text} />
       </div>
@@ -328,13 +328,13 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
       {/* 프로필 (TDEE용) */}
       <div ref={(el)=>{ secRefs.current.profile = el; }} />
       <Card>
-        <Row><span style={lbl}>프로필</span>{tdee!=null && <span style={{ fontSize:12, color:C.muted }}>유지 칼로리 ≈ {tdee}kcal</span>}</Row>
+        <Row><span style={lbl}>프로필</span>{tdee!=null && <span style={{ fontSize:13, color:C.muted }}>유지 칼로리 ≈ {tdee}kcal</span>}</Row>
         {(()=>{
           const b = busyStatus(data).active;
           if (!b || tdee==null) return null;
           return (
-            <div style={{ fontSize:11, color:"#B892FF", fontWeight:700, marginTop:4 }}>
-              🛡️ 바쁜 주간 중 — 오늘 탭 목표는 {tdee - num(b.kcalCut)}kcal (−{b.kcalCut}){b.zeroSurplus && num(profile.surplus)>0 ? ", 잉여 잠시 0" : ""}
+            <div style={{ fontSize:12, color:"#B9A2FF", fontWeight:600, marginTop:4 }}>
+              바쁜 주간 중 — 오늘 탭 목표는 {tdee - num(b.kcalCut)}kcal (−{b.kcalCut}){b.zeroSurplus && num(profile.surplus)>0 ? ", 잉여 잠시 0" : ""}
             </div>
           );
         })()}
@@ -345,16 +345,16 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
           const a = adaptiveTDEE(data, f);
           const adj = num(profile.tdeeAdjust);
           const fmtD = (d)=> d ? d.slice(5).replace("-",".") : "";
-          const box = { marginTop:10, padding:"10px 12px", borderRadius:10, background:C.surface2, fontSize:11.5, lineHeight:1.6 };
+          const box = { marginTop:10, padding:"10px 12px", borderRadius:6, background:C.surface2, fontSize:12, lineHeight:1.6 };
           const adjLine = adj!==0 && (
-            <div style={{ fontSize:11, color:C.muted, marginTop:4 }}>
+            <div style={{ fontSize:12, color:C.muted, marginTop:4 }}>
               공식 {f}kcal에 실측 보정 {adj>0?"+":""}{adj}kcal 적용 중 ·{" "}
-              <button onClick={()=>setProfile({ tdeeAdjust:0 })} style={{ fontSize:11, color:C.muted, background:"none", border:"none", padding:0, textDecoration:"underline", cursor:"pointer" }}>공식으로 되돌리기</button>
+              <button onClick={()=>setProfile({ tdeeAdjust:0 })} style={{ fontSize:12, color:C.muted, background:"none", border:"none", padding:0, textDecoration:"underline", cursor:"pointer" }}>공식으로 되돌리기</button>
             </div>
           );
           if (!a.ok) return (
             <div style={box}>
-              <div style={{ fontWeight:800, color:C.text }}>📐 실측 유지 칼로리</div>
+              <div style={{ fontWeight:700, color:C.text }}>실측 유지 칼로리</div>
               <div style={{ color:C.muted }}>
                 {a.need==="measure" ? "체중을 2번 이상 재면 계산을 시작해요."
                  : a.need==="span" ? `마지막 두 측정 간격이 ${a.days}일이에요. 2주 이상 간격으로 재면 계산돼요.`
@@ -368,30 +368,30 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
           return (
             <div style={box}>
               <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline" }}>
-                <span style={{ fontWeight:800, color:C.text }}>📐 실측 유지 칼로리</span>
-                <span style={{ fontSize:15, fontWeight:800, color:STUDY_ACCENT }}>{a.real}<span style={{ fontSize:10.5, color:C.muted }}>kcal</span></span>
+                <span style={{ fontWeight:700, color:C.text }}>실측 유지 칼로리</span>
+                <span style={{ fontSize:16, fontWeight:700, color:STUDY_ACCENT }}>{a.real}<span style={{ fontSize:11, color:C.muted }}>kcal</span></span>
               </div>
               <div style={{ color:C.muted }}>
                 {fmtD(a.start.date)}~{fmtD(a.end.date)} {a.span}일 · 식단 기록 {a.logged}일 · 하루 평균 {a.avgIn}kcal 섭취 · 체중 {a.dW>0?"+":""}{a.dW}kg
               </div>
-              <div style={{ marginTop:4, color: big ? C.amber : TYPES.legs.color, fontWeight:700 }}>
+              <div style={{ marginTop:4, color: big ? C.amber : C.good, fontWeight:600 }}>
                 {big
                   ? `공식(${a.formulaTotal}kcal${a.avgOut?`, 운동 ${a.avgOut} 포함`:""})보다 ${Math.abs(a.diff)}kcal ${a.diff>0?"더 쓰고":"덜 쓰고"} 있어요`
-                  : "공식 값과 거의 같아요 👍"}
+                  : "공식 값과 거의 같아요"}
               </div>
               {a.busyDays > 0 && (
-                <div style={{ fontSize:10.5, color:"#B892FF", marginTop:3 }}>
+                <div style={{ fontSize:11, color:"#B9A2FF", marginTop:3 }}>
                   이 기간에 바쁜 주간 {a.busyDays}일이 포함돼 평소보다 낮게 나올 수 있어요.
                 </div>
               )}
               {big && sugg !== adj && (
-                <button onClick={()=>setProfile({ tdeeAdjust:sugg })} style={{ marginTop:6, fontSize:11.5, fontWeight:800, padding:"6px 10px", borderRadius:8,
+                <button onClick={()=>setProfile({ tdeeAdjust:sugg })} style={{ marginTop:6, fontSize:12, fontWeight:700, padding:"6px 10px", borderRadius:6,
                   border:`1px solid ${tint(STUDY_ACCENT,0.5)}`, background:tint(STUDY_ACCENT,0.12), color:STUDY_ACCENT, cursor:"pointer" }}>
                   유지 칼로리에 {sugg>0?"+":""}{sugg}kcal 반영하기
                 </button>
               )}
               {adjLine}
-              <div style={{ fontSize:10, color:C.muted, marginTop:5, opacity:0.85 }}>
+              <div style={{ fontSize:11, color:C.muted, marginTop:5, opacity:0.85 }}>
                 식단을 빠짐없이 적을수록 정확해요. 수분 변화 때문에 2주 미만 간격은 계산하지 않아요.
               </div>
             </div>
@@ -401,25 +401,25 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
           <Field label="키 cm" v={profile.height} on={(v)=>setProfile({height:v})} />
           <Field label="나이" v={profile.age} on={(v)=>setProfile({age:v})} />
         </div>
-        <div style={{ fontSize:11, color:C.muted, margin:"12px 0 6px" }}>성별</div>
+        <div style={{ fontSize:12, color:C.muted, margin:"12px 0 6px" }}>성별</div>
         <div style={{ display:"flex", gap:7 }}>
-          <button onClick={()=>setProfile({sex:"m"})} style={{...chip(profile.sex==="m",TYPES.pull.color), flex:1, textAlign:"center"}}>남성</button>
+          <button onClick={()=>setProfile({sex:"m"})} style={{...chip(profile.sex==="m",C.info), flex:1, textAlign:"center"}}>남성</button>
           <button onClick={()=>setProfile({sex:"f"})} style={{...chip(profile.sex==="f",TYPES.lower.color), flex:1, textAlign:"center"}}>여성</button>
         </div>
-        <div style={{ fontSize:11, color:C.muted, margin:"12px 0 6px" }}>활동량</div>
+        <div style={{ fontSize:12, color:C.muted, margin:"12px 0 6px" }}>활동량</div>
         <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
           {ACTIVITY.map((a)=>(<button key={a.k} onClick={()=>setProfile({activity:a.k})} style={{...chip(profile.activity===a.k,STUDY_ACCENT), flex:1, textAlign:"center", minWidth:0}}>{a.label}</button>))}
         </div>
-        <div style={{ fontSize:11, color:C.muted, margin:"12px 0 6px" }}>목표 <span style={{ opacity:0.7 }}>(고르면 단백질·지방 목표와 권장 잉여 칼로리가 같이 바뀌어요)</span></div>
+        <div style={{ fontSize:12, color:C.muted, margin:"12px 0 6px" }}>목표 <span style={{ opacity:0.7 }}>(고르면 단백질·지방 목표와 권장 잉여 칼로리가 같이 바뀌어요)</span></div>
         <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:6 }}>
           {Object.values(MACRO_GOALS).map((g)=>{
             const on = goalKey===g.key;
             return (
-              <button key={g.key} onClick={()=>chooseGoal(g)} style={{ minWidth:0, padding:"9px 6px", borderRadius:10, cursor:"pointer",
-                border:`1.5px solid ${on?g.color:C.line}`, background:on?tint(g.color,0.14):C.surface2, textAlign:"center" }}>
-                <div style={{ fontSize:12.5, fontWeight:800, color:on?g.color:C.text }}>{g.label}</div>
-                <div style={{ fontSize:9.5, color:C.muted, marginTop:2 }}>{g.desc}</div>
-                <div style={{ fontSize:9.5, color:on?g.color:C.muted, marginTop:3, fontWeight:700 }}>
+              <button key={g.key} onClick={()=>chooseGoal(g)} style={{ minWidth:0, padding:"9px 6px", borderRadius:6, cursor:"pointer",
+                border:`1.5px solid ${on?g.color:"transparent"}`, background:on?tint(g.color,0.14):C.surface2, textAlign:"center" }}>
+                <div style={{ fontSize:13, fontWeight:700, color:on?g.color:C.text }}>{g.label}</div>
+                <div style={{ fontSize:11, color:C.muted, marginTop:2 }}>{g.desc}</div>
+                <div style={{ fontSize:11, color:on?g.color:C.muted, marginTop:3, fontWeight:600 }}>
                   단백질 {g.proteinKg[0]}~{g.proteinKg[1]}g/kg · {fmtSurplusRange(g)}kcal
                 </div>
               </button>
@@ -429,21 +429,21 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
 
         {/* 체지방 구간과 목표가 엇갈릴 때 한 줄 안내 */}
         {goalWarn && (
-          <div style={{ marginTop:8, padding:"8px 10px", borderRadius:9, fontSize:11.5, lineHeight:1.55,
+          <div style={{ marginTop:8, padding:"8px 10px", borderRadius:6, fontSize:12, lineHeight:1.55,
             background:tint(C.amber,0.10), border:`1px solid ${tint(C.amber,0.35)}`, color:C.text }}>
-            ⚠️ {goalWarn}
+            {goalWarn}
           </div>
         )}
 
-        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:12, padding:"10px 12px", background:C.surface2, borderRadius:10,
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:12, padding:"10px 12px", background:C.surface2, borderRadius:6,
           border: surplusOut ? `1px solid ${tint(C.amber,0.45)}` : "1px solid transparent" }}>
           <div style={{ minWidth:0 }}>
-            <div style={{ fontSize:13, fontWeight:700 }}>목표 잉여/적자</div>
-            <div style={{ fontSize:11, color: surplusOut ? C.amber : C.muted }}>
+            <div style={{ fontSize:14, fontWeight:600 }}>목표 잉여/적자</div>
+            <div style={{ fontSize:12, color: surplusOut ? C.amber : C.muted }}>
               {goal.label} 권장 {fmtSurplusRange(goal)}kcal
               {surplusOut && (
                 <button onClick={()=>setProfile({ surplus: goal.surplusDefault })}
-                  style={{ marginLeft:6, fontSize:10.5, fontWeight:800, color:goal.color, background:"none", border:"none", padding:0, cursor:"pointer", textDecoration:"underline" }}>
+                  style={{ marginLeft:6, fontSize:11, fontWeight:700, color:goal.color, background:"none", border:"none", padding:0, cursor:"pointer", textDecoration:"underline" }}>
                   권장값({goal.surplusDefault>0?"+":""}{goal.surplusDefault})으로
                 </button>
               )}
@@ -451,39 +451,39 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
           </div>
           <div style={{ display:"flex", alignItems:"center", gap:8 }}>
             <button onClick={()=>setProfile({surplus:num(profile.surplus)-50})} style={stepBtn}>–</button>
-            <span style={{ fontSize:14, fontWeight:800, minWidth:56, textAlign:"center", color: num(profile.surplus)>=0?TYPES.legs.color:C.danger }}>{num(profile.surplus)>=0?"+":""}{num(profile.surplus)}</span>
+            <span style={{ fontSize:14, fontWeight:700, minWidth:56, textAlign:"center", color: num(profile.surplus)>=0?C.good:C.danger }}>{num(profile.surplus)>=0?"+":""}{num(profile.surplus)}</span>
             <button onClick={()=>setProfile({surplus:num(profile.surplus)+50})} style={stepBtn}>+</button>
           </div>
         </div>
 
         {/* 하루 목표 — 오늘 탭의 단백질·탄수·지방·당류 목표가 이 값이에요 */}
         {plan ? (
-          <div style={{ marginTop:10, padding:"11px 12px", borderRadius:10, background:tint(goal.color,0.07), border:`1px solid ${tint(goal.color,0.3)}` }}>
+          <div style={{ marginTop:10, padding:"11px 12px", borderRadius:6, background:tint(goal.color,0.07), border:`1px solid ${tint(goal.color,0.3)}` }}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline" }}>
-              <span style={{ fontSize:12, fontWeight:800, color:goal.color }}>하루 목표</span>
-              <span style={{ fontSize:15, fontWeight:800 }}>{plan.kcal}<span style={{ fontSize:11, color:C.muted }}>kcal</span></span>
+              <span style={{ fontSize:13, fontWeight:700, color:goal.color }}>하루 목표</span>
+              <span style={{ fontSize:16, fontWeight:700 }}>{plan.kcal}<span style={{ fontSize:12, color:C.muted }}>kcal</span></span>
             </div>
             <div style={{ display:"grid", gridTemplateColumns:"repeat(4, 1fr)", gap:6, marginTop:8 }}>
               {[
-                { l:"단백질", v:`${plan.proteinLow}~${plan.proteinHigh}`, sub:`${plan.pct.protein}%`, c:TYPES.legs.color },
-                { l:"지방",   v:plan.fat,   sub:`${plan.pct.fat}%`,  c:"#FFB74B" },
-                { l:"탄수",   v:plan.carb,  sub:`${plan.pct.carb}%`, c:"#5AA9FF" },
-                { l:"당류",   v:`≤${plan.sugar}`, sub:"상한", c:"#FF8FB0" },
+                { l:"단백질", v:`${plan.proteinLow}~${plan.proteinHigh}`, sub:`${plan.pct.protein}%`, c:C.good },
+                { l:"지방",   v:plan.fat,   sub:`${plan.pct.fat}%`,  c:"#F7C325" },
+                { l:"탄수",   v:plan.carb,  sub:`${plan.pct.carb}%`, c:"#7FAEFF" },
+                { l:"당류",   v:`≤${plan.sugar}`, sub:"상한", c:"#FF9BB8" },
               ].map((x)=>(
-                <div key={x.l} style={{ textAlign:"center", padding:"6px 2px", borderRadius:8, background:C.surface2 }}>
-                  <div style={{ fontSize:10, color:C.muted }}>{x.l}</div>
-                  <div style={{ fontSize:13, fontWeight:800, color:x.c, marginTop:1 }}>{x.v}<span style={{ fontSize:9.5, color:C.muted }}>g</span></div>
-                  <div style={{ fontSize:9.5, color:C.muted }}>{x.sub}</div>
+                <div key={x.l} style={{ textAlign:"center", padding:"6px 2px", borderRadius:6, background:C.surface2 }}>
+                  <div style={{ fontSize:11, color:C.muted }}>{x.l}</div>
+                  <div style={{ fontSize:14, fontWeight:700, color:x.c, marginTop:1 }}>{x.v}<span style={{ fontSize:11, color:C.muted }}>g</span></div>
+                  <div style={{ fontSize:11, color:C.muted }}>{x.sub}</div>
                 </div>
               ))}
             </div>
-            <div style={{ fontSize:10.5, color:C.muted, marginTop:8, lineHeight:1.55 }}>
+            <div style={{ fontSize:11, color:C.muted, marginTop:8, lineHeight:1.55 }}>
               체중 변화 목표 주 {plan.weekLo>0?"+":""}{plan.weekLo}~{plan.weekHi>0?"+":""}{plan.weekHi}kg
               · 지방 {goal.fatKg}g/kg(총열량 20% 이상) · 탄수는 남은 칼로리
             </div>
           </div>
         ) : (
-          <div style={{ fontSize:11, color:C.muted, marginTop:10 }}>키·나이·성별과 체중을 넣으면 하루 목표(g)가 계산돼요.</div>
+          <div style={{ fontSize:12, color:C.muted, marginTop:10 }}>키·나이·성별과 체중을 넣으면 하루 목표(g)가 계산돼요.</div>
         )}
       </Card>
 
@@ -498,28 +498,28 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
           <Field label="목표 체지방 %" v={profile.goalFat} on={(v)=>setProfile({goalFat:v})} />
         </div>
         {goalPct!=null && (<>
-          <div style={{ display:"flex", justifyContent:"space-between", fontSize:12, color:C.muted, margin:"14px 0 6px" }}>
-            <span>{startW}kg</span><span style={{ color:TYPES.legs.color, fontWeight:700 }}>{latestWeight}kg</span><span>{goalW}kg</span>
+          <div style={{ display:"flex", justifyContent:"space-between", fontSize:13, color:C.muted, margin:"14px 0 6px" }}>
+            <span>{startW}kg</span><span style={{ color:C.good, fontWeight:600 }}>{latestWeight}kg</span><span>{goalW}kg</span>
           </div>
-          <div style={{ height:8, background:C.surface2, borderRadius:99, overflow:"hidden" }}>
-            <div style={{ width:`${goalPct}%`, height:"100%", background:TYPES.legs.color, borderRadius:99 }} /></div>
-          <div style={{ fontSize:11, color:C.muted, marginTop:6, textAlign:"right" }}>목표까지 {(goalW-latestWeight).toFixed(1)}kg</div>
+          <div style={{ height:8, background:C.surface2, borderRadius:3, overflow:"hidden" }}>
+            <div style={{ width:`${goalPct}%`, height:"100%", background:C.good, borderRadius:3 }} /></div>
+          <div style={{ fontSize:12, color:C.muted, marginTop:6, textAlign:"right" }}>목표까지 {(goalW-latestWeight).toFixed(1)}kg</div>
           {goalETA && (
-            <div style={{ marginTop:10, padding:"11px 12px", borderRadius:10, background:C.surface2,
-              border:`1px solid ${goalETA.eta?tint(TYPES.legs.color,0.4):goalETA.diverging?tint(C.danger,0.4):C.line}` }}>
+            <div style={{ marginTop:10, padding:"11px 12px", borderRadius:6, background:C.surface2,
+              border:`1px solid ${goalETA.eta?tint(C.good,0.4):goalETA.diverging?tint(C.danger,0.4):"transparent"}` }}>
               {goalETA.reached ? (
-                <span style={{ fontSize:12.5, fontWeight:800, color:TYPES.legs.color }}>🎉 목표 도달! 새 목표를 세워볼까요?</span>
+                <span style={{ fontSize:13, fontWeight:700, color:C.good }}>목표 도달! 새 목표를 세워볼까요?</span>
               ) : goalETA.eta ? (
                 <div>
-                  <div style={{ fontSize:13, fontWeight:800, color:TYPES.legs.color }}>🎯 약 {Math.max(1,Math.round(goalETA.weeks))}주 후 도달 예상</div>
-                  <div style={{ fontSize:11, color:C.muted, marginTop:3 }}>{goalETA.eta.getFullYear()}.{goalETA.eta.getMonth()+1}.{goalETA.eta.getDate()} 즈음 · 최근 페이스 {fmtRate(goalETA.ratePerWeek)}</div>
+                  <div style={{ fontSize:14, fontWeight:700, color:C.good }}>약 {Math.max(1,Math.round(goalETA.weeks))}주 후 도달 예상</div>
+                  <div style={{ fontSize:12, color:C.muted, marginTop:3 }}>{goalETA.eta.getFullYear()}.{goalETA.eta.getMonth()+1}.{goalETA.eta.getDate()} 즈음 · 최근 페이스 {fmtRate(goalETA.ratePerWeek)}</div>
                 </div>
               ) : goalETA.diverging ? (
-                <span style={{ fontSize:12, fontWeight:700, color:C.danger }}>⚠️ 최근 추세({fmtRate(goalETA.ratePerWeek)})로는 목표에서 멀어지고 있어요</span>
+                <span style={{ fontSize:13, fontWeight:600, color:C.danger }}>최근 추세({fmtRate(goalETA.ratePerWeek)})로는 목표에서 멀어지고 있어요</span>
               ) : goalETA.flat ? (
-                <span style={{ fontSize:12, fontWeight:700, color:C.muted }}>최근 체중 변화가 거의 없어 도달 시점을 예측하기 어려워요</span>
+                <span style={{ fontSize:13, fontWeight:600, color:C.muted }}>최근 체중 변화가 거의 없어 도달 시점을 예측하기 어려워요</span>
               ) : (
-                <span style={{ fontSize:12, fontWeight:700, color:C.muted }}>추세를 계산하려면 체중 기록이 조금 더 필요해요</span>
+                <span style={{ fontSize:13, fontWeight:600, color:C.muted }}>추세를 계산하려면 체중 기록이 조금 더 필요해요</span>
               )}
             </div>
           )}
@@ -531,7 +531,7 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
         <Row><span style={lbl}>변화 추이</span></Row>
         <div style={{ display:"flex", gap:7, marginTop:10 }}>
           {[["weight","체중"],["fat","체지방"],["muscle","골격근"]].map(([k,label])=>(
-            <button key={k} onClick={()=>setMetric(k)} style={{...chip(metric===k, k==="weight"?TYPES.legs.color:k==="fat"?C.amber:TYPES.pull.color), flex:1, textAlign:"center"}}>{label}</button>
+            <button key={k} onClick={()=>setMetric(k)} style={{...chip(metric===k, k==="weight"?C.good:k==="fat"?C.amber:C.info), flex:1, textAlign:"center"}}>{label}</button>
           ))}
         </div>
         <LineChart points={metricPts} color={metricColor} unit={metric==="fat"?"%":"kg"} empty={`${metric==="weight"?"체중":metric==="fat"?"체지방":"골격근"} 측정을 2회 이상 기록하면 그래프가 나와요.`} />
@@ -539,7 +539,7 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
 
       {/* 측정 추가 */}
       <Card>
-        <Row><span style={lbl}>측정 기록 추가</span><span style={{ fontSize:11, color:C.muted }}>인바디 측정일에 입력</span></Row>
+        <Row><span style={lbl}>측정 기록 추가</span><span style={{ fontSize:12, color:C.muted }}>인바디 측정일에 입력</span></Row>
         <input type="date" value={m.date} onChange={(e)=>setM({...m,date:e.target.value})} style={{...inp, width:"100%", boxSizing:"border-box", marginTop:8, colorScheme:"dark"}} />
         <div style={{ display:"flex", gap:6, marginTop:8 }}>
           <Field label="체중kg" v={m.weight} on={(v)=>setM({...m,weight:v})} />
@@ -547,7 +547,7 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
           <Field label="골격근kg" v={m.muscle} on={(v)=>setM({...m,muscle:v})} />
         </div>
         <input value={m.note} onChange={(e)=>setM({...m,note:e.target.value})} placeholder="메모 (선택)" style={{...inp, width:"100%", boxSizing:"border-box", marginTop:8}} />
-        <button onClick={addMeasure} style={{...primary(TYPES.legs.color), width:"100%", marginTop:8}}>기록 저장</button>
+        <button onClick={addMeasure} style={{...primary(C.accent), width:"100%", marginTop:8}}>기록 저장</button>
       </Card>
 
       {sortedDesc.length>0 && (
@@ -555,9 +555,9 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
           <Row><span style={lbl}>측정 이력</span></Row>
           {sortedDesc.map((x)=>(
             <div key={x.id} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"10px 0", borderBottom:`1px solid ${C.line}` }}>
-              <div><div style={{ fontSize:13, fontWeight:700 }}>{x.date.replace(/-/g,".")}</div>
-                <div style={{ fontSize:12, color:C.muted, marginTop:2 }}>{x.weight}kg{x.fat!=null?` · 체지방 ${x.fat}%`:""}{x.muscle!=null?` · 골격근 ${x.muscle}kg`:""}</div>
-                {x.note && <div style={{ fontSize:11, color:C.muted, marginTop:2 }}>{x.note}</div>}</div>
+              <div><div style={{ fontSize:14, fontWeight:600 }}>{x.date.replace(/-/g,".")}</div>
+                <div style={{ fontSize:13, color:C.muted, marginTop:2 }}>{x.weight}kg{x.fat!=null?` · 체지방 ${x.fat}%`:""}{x.muscle!=null?` · 골격근 ${x.muscle}kg`:""}</div>
+                {x.note && <div style={{ fontSize:12, color:C.muted, marginTop:2 }}>{x.note}</div>}</div>
               <ConfirmX onConfirm={()=>rmMeasure(x.id)} label="측정 삭제" />
             </div>
           ))}
@@ -572,64 +572,64 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
       <div ref={(el)=>{ secRefs.current.backup = el; }} />
       <Card>
         <Row><span style={lbl}>데이터 백업</span>
-          <span style={{ fontSize:11.5, color: backupStale?C.amber:C.muted, fontWeight:backupStale?800:600 }}>
+          <span style={{ fontSize:12, color: backupStale?C.amber:C.muted, fontWeight:backupStale?800:600 }}>
             {daysSinceBackup===null ? "백업 기록 없음" : daysSinceBackup===0 ? "오늘 백업함 ✓" : `${daysSinceBackup}일 전 백업`}
           </span>
         </Row>
         {backupStale && (
-          <div style={{ marginTop:10, padding:"11px 12px", background:tint(C.amber,0.1), border:`1px solid ${tint(C.amber,0.4)}`, borderRadius:10, display:"flex", gap:9, alignItems:"flex-start" }}>
-            <span style={{ fontSize:15, lineHeight:1.3 }}>⚠️</span>
-            <span style={{ fontSize:11.5, color:C.amber, fontWeight:700, lineHeight:1.55 }}>
+          <div style={{ marginTop:10, padding:"11px 12px", background:tint(C.amber,0.1), border:`1px solid ${tint(C.amber,0.4)}`, borderRadius:6, display:"flex", gap:9, alignItems:"flex-start" }}>
+            <Icon name="warn" size={18} style={{ color:C.amber }} />
+            <span style={{ fontSize:12, color:C.amber, fontWeight:600, lineHeight:1.55 }}>
               {daysSinceBackup===null ? "아직 백업한 적이 없어요. 기기·브라우저 데이터가 지워지면 기록이 사라질 수 있으니 지금 한 번 백업해두세요." : "백업한 지 오래됐어요. 최근 기록을 잃지 않으려면 다시 백업해두는 게 좋아요."}
             </span>
           </div>
         )}
         {/* 파일로 저장이 가장 안전 — 드라이브·파일앱에 두면 폰이 바뀌어도 살아남는다 */}
-        <button onClick={shareBackupFile} style={{...primary(backupStale?C.amber:TYPES.legs.color), width:"100%", marginTop:10, color:"#141519"}}>
-          📁 백업 파일 저장 · 공유
+        <button onClick={shareBackupFile} style={{...primary(backupStale?C.amber:C.good), width:"100%", marginTop:10, color:"#1D1F24"}}>
+          백업 파일 저장 · 공유
         </button>
-        <div style={{ fontSize:10.5, color:C.muted, marginTop:7, lineHeight:1.5 }}>
+        <div style={{ fontSize:11, color:C.muted, marginTop:7, lineHeight:1.5 }}>
           드라이브·파일 앱·나에게 보내기 등에 저장하면 폰이 바뀌어도 기록을 되살릴 수 있어요.
         </div>
-        {copyMsg && <div style={{ fontSize:11.5, color: copyMsg.includes("막혔")?C.amber:TYPES.legs.color, marginTop:8, lineHeight:1.55 }}>{copyMsg}</div>}
+        {copyMsg && <div style={{ fontSize:12, color: copyMsg.includes("막혔")?C.amber:C.good, marginTop:8, lineHeight:1.55 }}>{copyMsg}</div>}
 
-        <button onClick={exportData} style={{...ghost, width:"100%", marginTop:9, fontSize:12}}>텍스트로 복사하기</button>
+        <button onClick={exportData} style={{...ghost, width:"100%", marginTop:9, fontSize:13}}>텍스트로 복사하기</button>
         {exportOpen && (
           <div style={{ marginTop:10 }}>
             <textarea ref={exportTaRef} readOnly value={JSON.stringify(data,null,2)} rows={4}
               onFocus={(e)=>e.target.select()}
-              style={{...inp, width:"100%", boxSizing:"border-box", resize:"none", fontFamily:"monospace", fontSize:11, lineHeight:1.4}} />
-            <button onClick={copyBackup} style={{...primary(TYPES.legs.color), width:"100%", marginTop:8}}>복사하기</button>
+              style={{...inp, width:"100%", boxSizing:"border-box", resize:"none", fontFamily:"monospace", fontSize:12, lineHeight:1.4}} />
+            <button onClick={copyBackup} style={{...primary(C.accent), width:"100%", marginTop:8}}>복사하기</button>
           </div>
         )}
 
         <div style={{ height:1, background:C.line, margin:"16px 0 14px" }} />
 
-        <div style={{ fontSize:11, color:C.muted, marginBottom:8 }}>복원하기</div>
+        <div style={{ fontSize:12, color:C.muted, marginBottom:8 }}>복원하기</div>
         <label style={{...ghost, width:"100%", marginBottom:8, display:"block", textAlign:"center",
           boxSizing:"border-box", cursor:"pointer"}}>
-          📂 백업 파일 불러오기
+          백업 파일 불러오기
           <input type="file" accept=".json,application/json,text/plain" onChange={loadBackupFile}
             style={{ display:"none" }} />
         </label>
         <textarea value={importText} onChange={(e)=>setImportText(e.target.value)} rows={2} placeholder='또는 백업 텍스트를 붙여넣기'
-          style={{...inp, width:"100%", boxSizing:"border-box", resize:"none", fontFamily:"monospace", fontSize:12}} />
+          style={{...inp, width:"100%", boxSizing:"border-box", resize:"none", fontFamily:"monospace", fontSize:13}} />
         <button onClick={doImport} style={{...ghost, width:"100%", marginTop:8}}>가져오기 적용</button>
-        {importMsg && <div style={{ fontSize:12, color: importMsg.includes("완료")?TYPES.legs.color:C.danger, marginTop:8, lineHeight:1.55 }}>{importMsg}</div>}
+        {importMsg && <div style={{ fontSize:13, color: importMsg.includes("완료")?C.good:C.danger, marginTop:8, lineHeight:1.55 }}>{importMsg}</div>}
       </Card>
 
       {/* API 키 — 없어도 대부분 쓸 수 있으니 맨 아래에 접어둔다 */}
       <div ref={(el)=>{ secRefs.current.api = el; }} />
-      <Collapsible title="AI 기능 · API 키" accent={TYPES.push.color} openSignal={openSig.api}
+      <Collapsible title="AI 기능 · API 키" accent={C.accent} openSignal={openSig.api}
         summary={profile.apiKey ? "연결됨" : "선택 사항"}>
         <Card>
-          <div style={{ fontSize:11.5, color:C.muted, lineHeight:1.6 }}>
+          <div style={{ fontSize:12, color:C.muted, lineHeight:1.6 }}>
             자주 먹는 음식·유명 프랜차이즈는 <b style={{color:C.text}}>키 없이도 무료로 즉시</b> 계산돼요.
             목록에 없는 음식을 자동으로 채우거나, 단어장 AI 채우기를 쓰려면 본인의 Anthropic API 키를 넣으면 돼요.
-            <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer" style={{ color:TYPES.push.color, marginLeft:4 }}>여기서 발급</a>
+            <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer" style={{ color:C.accent, marginLeft:4 }}>여기서 발급</a>
           </div>
           <ApiKeyInput value={profile.apiKey} onSave={(v)=>setProfile({apiKey:v})} />
-          <div style={{ fontSize:10.5, color:C.muted, marginTop:8, lineHeight:1.5 }}>
+          <div style={{ fontSize:11, color:C.muted, marginTop:8, lineHeight:1.5 }}>
             키는 이 브라우저에만 저장되고, 쓴 만큼만 요금이 나가요.
           </div>
         </Card>
@@ -644,7 +644,7 @@ export default function Body({ data, persist, mutate, target, latestWeight, tdee
 // ================= 기기 간 동기화 =================
 // 서버 없이 폰↔PC를 맞추려고 GitHub의 비공개 Gist를 저장소로 빌려 쓴다.
 // 토큰은 앱 데이터와 분리해서 보관하므로 백업 JSON에는 절대 안 섞인다.
-const CLOUD = "#8FD3FF";
+const CLOUD = "#6FB9F2";
 
 function CloudSyncCard({ cloud, openSignal }) {
   const [token, setToken] = useState("");
@@ -679,15 +679,15 @@ function CloudSyncCard({ cloud, openSignal }) {
 
   if (!connected) {
     return (
-      <Collapsible title="☁️ 기기 간 동기화" accent={CLOUD} summary="꺼짐" openSignal={openSignal}>
+      <Collapsible title="기기 간 동기화" accent={CLOUD} summary="꺼짐" openSignal={openSignal}>
         <Card>
-          <div style={{ fontSize:11.5, color:C.muted, lineHeight:1.65 }}>
+          <div style={{ fontSize:12, color:C.muted, lineHeight:1.65 }}>
             지금 기록은 <b style={{color:C.text}}>이 브라우저 안에만</b> 있어요. 폰과 PC가 따로 놀고, 폰을 바꾸면 사라져요.
             GitHub의 <b style={{color:C.text}}>비공개 Gist</b>를 저장소로 쓰면 기기끼리 자동으로 맞춰져요. 서버도 요금도 필요 없어요.
           </div>
-          <div style={{ marginTop:12, padding:"11px 12px", background:C.surface2, borderRadius:10 }}>
-            <div style={{ fontSize:11, fontWeight:800, color:C.text, marginBottom:7 }}>준비 (1분)</div>
-            <div style={{ fontSize:11, color:C.muted, lineHeight:1.75 }}>
+          <div style={{ marginTop:12, padding:"11px 12px", background:C.surface2, borderRadius:6 }}>
+            <div style={{ fontSize:12, fontWeight:700, color:C.text, marginBottom:7 }}>준비 (1분)</div>
+            <div style={{ fontSize:12, color:C.muted, lineHeight:1.75 }}>
               1. 아래 링크에서 <b style={{color:C.text}}>Generate new token (classic)</b><br/>
               2. Expiration은 <b style={{color:C.text}}>No expiration</b><br/>
               3. 권한은 <b style={{color:C.text}}>gist 하나만</b> 체크<br/>
@@ -695,22 +695,22 @@ function CloudSyncCard({ cloud, openSignal }) {
             </div>
             <a href="https://github.com/settings/tokens/new?scopes=gist&description=%EB%A6%B0%EB%A9%94%EC%8A%A4%EC%97%85%20%ED%8A%B8%EB%9E%98%EC%BB%A4"
               target="_blank" rel="noreferrer"
-              style={{ display:"block", marginTop:9, fontSize:12, fontWeight:800, color:CLOUD, textDecoration:"none" }}>
+              style={{ display:"block", marginTop:9, fontSize:13, fontWeight:700, color:CLOUD, textDecoration:"none" }}>
               → GitHub에서 토큰 만들기
             </a>
           </div>
           <input value={token} onChange={(e)=>setToken(e.target.value)} placeholder="ghp_ 로 시작하는 토큰"
             autoComplete="off" spellCheck={false}
-            style={{...inp, width:"100%", boxSizing:"border-box", marginTop:10, fontFamily:"monospace", fontSize:12.5}} />
+            style={{...inp, width:"100%", boxSizing:"border-box", marginTop:10, fontFamily:"monospace", fontSize:13}} />
           <button onClick={doConnect} disabled={busy}
             style={{...primary(CLOUD), width:"100%", marginTop:9, opacity:busy?0.6:1}}>
             {busy ? "확인 중…" : "연결하기"}
           </button>
           {(msg || state.msg) && (
-            <div style={{ fontSize:11.5, marginTop:9, lineHeight:1.55,
+            <div style={{ fontSize:12, marginTop:9, lineHeight:1.55,
               color: state.status==="error" ? C.danger : CLOUD }}>{msg || state.msg}</div>
           )}
-          <div style={{ fontSize:10.5, color:C.muted, marginTop:9, lineHeight:1.55 }}>
+          <div style={{ fontSize:11, color:C.muted, marginTop:9, lineHeight:1.55 }}>
             토큰은 이 브라우저에만 저장되고, 백업 파일에는 포함되지 않아요. gist 권한만 줬으면 다른 저장소는 건드릴 수 없어요.
           </div>
         </Card>
@@ -721,20 +721,20 @@ function CloudSyncCard({ cloud, openSignal }) {
   return (
     <Card>
       <Row>
-        <span style={lbl}>☁️ 기기 간 동기화</span>
-        <span style={{ fontSize:11.5, color:st.color, fontWeight: state.status==="error"?800:600 }}>{st.text}</span>
+        <span style={lbl}>기기 간 동기화</span>
+        <span style={{ fontSize:12, color:st.color, fontWeight: state.status==="error"?800:600 }}>{st.text}</span>
       </Row>
 
-      <div style={{ fontSize:11.5, color:C.muted, marginTop:8, lineHeight:1.55 }}>
+      <div style={{ fontSize:12, color:C.muted, marginTop:8, lineHeight:1.55 }}>
         {cfg.login ? `${cfg.login} 계정의 비공개 Gist에 저장 중` : "비공개 Gist에 저장 중"}
       </div>
 
       {/* 자동 동기화 토글 */}
       <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:10,
-        marginTop:11, padding:"11px 12px", background:C.surface2, borderRadius:10 }}>
+        marginTop:11, padding:"11px 12px", background:C.surface2, borderRadius:6 }}>
         <div style={{ minWidth:0 }}>
-          <div style={{ fontSize:12.5, fontWeight:800, color:C.text }}>자동 동기화</div>
-          <div style={{ fontSize:10.5, color:C.muted, marginTop:3, lineHeight:1.5 }}>
+          <div style={{ fontSize:13, fontWeight:700, color:C.text }}>자동 동기화</div>
+          <div style={{ fontSize:11, color:C.muted, marginTop:3, lineHeight:1.5 }}>
             기록하면 잠시 뒤 알아서 올리고, 앱을 켤 때 다른 기기 변경을 확인해요
           </div>
         </div>
@@ -743,27 +743,27 @@ function CloudSyncCard({ cloud, openSignal }) {
             border:`1px solid ${cfg.auto === false ? C.line : CLOUD}`,
             background: cfg.auto === false ? C.surface : tint(CLOUD,0.3) }}>
           <span style={{ position:"absolute", top:3, left: cfg.auto === false ? 4 : 24, width:20, height:20,
-            borderRadius:99, background: cfg.auto === false ? C.muted : CLOUD, transition:"left .15s" }} />
+            borderRadius:3, background: cfg.auto === false ? C.muted : CLOUD, transition:"left .15s" }} />
         </button>
       </div>
 
       <div style={{ display:"flex", gap:8, marginTop:10 }}>
         <button onClick={()=>run(cloud.push)} disabled={busy || state.status==="syncing"}
-          style={{...primary(CLOUD), flex:1, fontSize:12.5, opacity:(busy||state.status==="syncing")?0.6:1}}>
+          style={{...primary(CLOUD), flex:1, fontSize:13, opacity:(busy||state.status==="syncing")?0.6:1}}>
           ↑ 지금 올리기
         </button>
         <button onClick={()=>run(cloud.pull)} disabled={busy || state.status==="syncing"}
-          style={{...ghost, flex:1, fontSize:12.5, padding:"12px 0", opacity:(busy||state.status==="syncing")?0.6:1}}>
+          style={{...ghost, flex:1, fontSize:13, padding:"12px 0", opacity:(busy||state.status==="syncing")?0.6:1}}>
           ↓ 내려받기
         </button>
       </div>
 
       {state.msg && (
-        <div style={{ fontSize:11.5, marginTop:9, lineHeight:1.55,
+        <div style={{ fontSize:12, marginTop:9, lineHeight:1.55,
           color: state.status==="error" ? C.danger : CLOUD }}>{state.msg}</div>
       )}
 
-      <div style={{ fontSize:10.5, color:C.muted, marginTop:10, lineHeight:1.55 }}>
+      <div style={{ fontSize:11, color:C.muted, marginTop:10, lineHeight:1.55 }}>
         다른 기기에서도 <b style={{color:C.text}}>같은 토큰</b>으로 연결하면 저장소를 자동으로 찾아 이어붙여요.
         내려받기는 이 기기 기록을 덮어쓰지만, 무엇이 달라지는지 먼저 보여주고 되돌릴 수도 있어요.
       </div>
@@ -772,12 +772,12 @@ function CloudSyncCard({ cloud, openSignal }) {
         {confirmOff ? (
           <button onClick={()=>{ cloud.disconnect(); setConfirmOff(false); setMsg(""); }}
             style={{ background:tint(C.danger,0.16), border:`1px solid ${C.danger}`, color:C.danger,
-              borderRadius:9, padding:"7px 12px", cursor:"pointer", fontSize:11, fontWeight:800 }}>
+              borderRadius:6, padding:"7px 12px", cursor:"pointer", fontSize:12, fontWeight:700 }}>
             정말 해제할까요? (클라우드 기록은 남아요)
           </button>
         ) : (
           <button onClick={()=>setConfirmOff(true)}
-            style={{ background:"none", border:"none", color:C.muted, fontSize:11, cursor:"pointer",
+            style={{ background:"none", border:"none", color:C.muted, fontSize:12, cursor:"pointer",
               textDecoration:"underline" }}>연결 해제</button>
         )}
       </div>
@@ -813,85 +813,85 @@ function BodyCompCard({ sorted, profile }) {
   const pace = curPace || recPace;
   const etaWeeks = (toLose!=null && toLose>0.2) ? Math.ceil(toLose / pace) : null;
   const etaDate = etaWeeks ? (()=>{ const d=new Date(); d.setDate(d.getDate()+etaWeeks*7); return `${d.getFullYear()}.${d.getMonth()+1}`; })() : null;
-  const toneColor = { good:TYPES.legs.color, warn:C.amber, bad:C.danger };
+  const toneColor = { good:C.good, warn:C.amber, bad:C.danger };
 
   return (
     <Card>
       <Row><span style={lbl}>체성분 분석</span>
         {cur.bf!=null && zone && (
-          <span style={{ fontSize:11, fontWeight:800, color:zone.color, background:tint(zone.color,0.14),
-            border:`1px solid ${tint(zone.color,0.4)}`, borderRadius:999, padding:"3px 10px" }}>{zone.key}</span>
+          <span style={{ fontSize:12, fontWeight:700, color:zone.color, background:tint(zone.color,0.14),
+            border:`1px solid ${tint(zone.color,0.4)}`, borderRadius:6, padding:"3px 10px" }}>{zone.key}</span>
         )}
       </Row>
 
       {cur.bf==null ? (
-        <div style={{ fontSize:12.5, color:C.muted, marginTop:10, lineHeight:1.7 }}>
+        <div style={{ fontSize:13, color:C.muted, marginTop:10, lineHeight:1.7 }}>
           체중만 있으면 늘어난 게 <b style={{color:C.text}}>근육인지 체지방인지</b> 알 수 없어요.
           아래 측정 추가에서 <b style={{color:C.text}}>체지방률</b>을 같이 넣으면 방향까지 알려드려요.
-          <div style={{ fontSize:11, marginTop:7 }}>인바디·가정용 체성분계 값이면 충분해요.</div>
+          <div style={{ fontSize:12, marginTop:7 }}>인바디·가정용 체성분계 값이면 충분해요.</div>
         </div>
       ) : (<>
         {/* 현재 구성 */}
         <div style={{ display:"flex", gap:6, marginTop:12 }}>
           {[["체중", `${cur.weight}`, "kg", C.text],
             ["체지방", `${cur.bf}`, "%", zone?zone.color:C.muted],
-            ["체지방량", `${cur.fatKg}`, "kg", "#FF8C42"],
-            ["제지방량", `${cur.lbm}`, "kg", TYPES.legs.color]].map(([label,v,unit,col])=>(
-            <div key={label} style={{ flex:1, minWidth:0, background:C.surface2, borderRadius:10, padding:"9px 6px", textAlign:"center" }}>
-              <div style={{ fontSize:9.5, color:C.muted, fontWeight:600 }}>{label}</div>
-              <div style={{ fontSize:15, fontWeight:800, color:col, marginTop:2 }}>{v}<span style={{ fontSize:9, color:C.muted }}>{unit}</span></div>
+            ["체지방량", `${cur.fatKg}`, "kg", "#FF9A5C"],
+            ["제지방량", `${cur.lbm}`, "kg", C.good]].map(([label,v,unit,col])=>(
+            <div key={label} style={{ flex:1, minWidth:0, background:C.surface2, borderRadius:6, padding:"9px 6px", textAlign:"center" }}>
+              <div style={{ fontSize:11, color:C.muted, fontWeight:600 }}>{label}</div>
+              <div style={{ fontSize:16, fontWeight:700, color:col, marginTop:2 }}>{v}<span style={{ fontSize:10, color:C.muted }}>{unit}</span></div>
             </div>
           ))}
         </div>
         {/* 체지방 : 제지방 비율 막대 */}
-        <div style={{ display:"flex", height:9, borderRadius:99, overflow:"hidden", marginTop:9 }}>
-          <div style={{ width:`${100-cur.bf}%`, background:TYPES.legs.color }} />
-          <div style={{ width:`${cur.bf}%`, background:"#FF8C42" }} />
+        <div style={{ display:"flex", height:9, borderRadius:3, overflow:"hidden", marginTop:9 }}>
+          <div style={{ width:`${100-cur.bf}%`, background:C.good }} />
+          <div style={{ width:`${cur.bf}%`, background:"#FF9A5C" }} />
         </div>
         <div style={{ display:"flex", justifyContent:"space-between", marginTop:5 }}>
-          <span style={{ fontSize:9.5, color:TYPES.legs.color, fontWeight:700 }}>제지방 {100-cur.bf}%</span>
-          <span style={{ fontSize:9.5, color:"#FF8C42", fontWeight:700 }}>체지방 {cur.bf}%</span>
+          <span style={{ fontSize:11, color:C.good, fontWeight:600 }}>제지방 {100-cur.bf}%</span>
+          <span style={{ fontSize:11, color:"#FF9A5C", fontWeight:600 }}>체지방 {cur.bf}%</span>
         </div>
         {cur.muscle!=null && (
-          <div style={{ fontSize:10.5, color:C.muted, marginTop:7 }}>입력한 골격근량 {cur.muscle}kg · 제지방량에는 뼈·수분도 포함돼요</div>
+          <div style={{ fontSize:11, color:C.muted, marginTop:7 }}>입력한 골격근량 {cur.muscle}kg · 제지방량에는 뼈·수분도 포함돼요</div>
         )}
 
         {/* 구간 조언 */}
         {zone && (
-          <div style={{ marginTop:12, padding:"11px 12px", borderRadius:10,
+          <div style={{ marginTop:12, padding:"11px 12px", borderRadius:6,
             background:tint(zone.color,0.09), border:`1px solid ${tint(zone.color,0.32)}` }}>
-            <div style={{ fontSize:12, fontWeight:800, color:zone.color }}>
+            <div style={{ fontSize:13, fontWeight:700, color:zone.color }}>
               체지방 {cur.bf}% · {zone.key} 구간
             </div>
-            <div style={{ fontSize:11.5, color:C.muted, marginTop:4, lineHeight:1.6 }}>{zone.advice}</div>
+            <div style={{ fontSize:12, color:C.muted, marginTop:4, lineHeight:1.6 }}>{zone.advice}</div>
           </div>
         )}
 
         {/* 목표 체지방률까지 */}
         {targetW!=null ? (
-          <div style={{ marginTop:10, padding:"11px 12px", borderRadius:10, background:C.surface2 }}>
-            <div style={{ fontSize:11.5, color:C.muted, fontWeight:700, marginBottom:6 }}>목표 체지방 {goalBF}%까지</div>
+          <div style={{ marginTop:10, padding:"11px 12px", borderRadius:6, background:C.surface2 }}>
+            <div style={{ fontSize:12, color:C.muted, fontWeight:600, marginBottom:6 }}>목표 체지방 {goalBF}%까지</div>
             {toLose > 0.2 ? (
-              <div style={{ fontSize:12.5, lineHeight:1.7 }}>
+              <div style={{ fontSize:13, lineHeight:1.7 }}>
                 지금 근육을 <b style={{color:C.text}}>그대로 유지</b>하면서 체지방만 줄이면
-                <b style={{color:"#FF8C42"}}> {Math.abs(toLose)}kg 감량</b> → 약 <b style={{color:C.text}}>{targetW}kg</b>에서 목표에 닿아요.
-                <div style={{ fontSize:11, color:C.muted, marginTop:5, lineHeight:1.6 }}>
+                <b style={{color:"#FF9A5C"}}> {Math.abs(toLose)}kg 감량</b> → 약 <b style={{color:C.text}}>{targetW}kg</b>에서 목표에 닿아요.
+                <div style={{ fontSize:12, color:C.muted, marginTop:5, lineHeight:1.6 }}>
                   {curPace ? "지금 페이스" : "권장 속도"}(주 {pace}kg)로 약 <b style={{color:C.text}}>{etaWeeks}주</b> · {etaDate}월 즈음 도달해요.
                   {curPace && curPace > Math.abs(rd1(cur.weight*cutRate.lo/100)) ? " 다만 지금 속도는 근손실 위험이 있어요." : ""}
                   <div>근육을 지키는 속도는 주 {Math.abs(rd1(cur.weight*cutRate.hi/100))}~{Math.abs(rd1(cur.weight*cutRate.lo/100))}kg이에요.</div>
                 </div>
               </div>
             ) : toLose < -0.2 ? (
-              <div style={{ fontSize:12.5, lineHeight:1.7 }}>
-                목표보다 이미 <b style={{color:TYPES.legs.color}}>{Math.abs(toLose)}kg 여유</b>가 있어요.
+              <div style={{ fontSize:13, lineHeight:1.7 }}>
+                목표보다 이미 <b style={{color:C.good}}>{Math.abs(toLose)}kg 여유</b>가 있어요.
                 제지방을 유지하며 <b style={{color:C.text}}>{targetW}kg</b>까지는 늘려도 목표 체지방률 안이에요.
               </div>
             ) : (
-              <div style={{ fontSize:12.5, color:TYPES.legs.color, fontWeight:700 }}>🎉 목표 체지방률에 도달했어요</div>
+              <div style={{ fontSize:13, color:C.good, fontWeight:600 }}>목표 체지방률에 도달했어요</div>
             )}
           </div>
         ) : (
-          <div style={{ fontSize:11, color:C.muted, marginTop:10, lineHeight:1.55 }}>
+          <div style={{ fontSize:12, color:C.muted, marginTop:10, lineHeight:1.55 }}>
             위 목표 칸에 <b style={{color:C.text}}>목표 체지방 %</b>를 넣으면, 근육을 지키면서 몇 kg까지 빼면 되는지 계산해드려요.
           </div>
         )}
@@ -899,51 +899,51 @@ function BodyCompCard({ sorted, profile }) {
         {/* 추세 + 방향 */}
         <div style={{ height:1, background:C.line, margin:"14px 0 12px" }} />
         <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:9 }}>
-          <span style={{ fontSize:11.5, color:C.muted, fontWeight:700 }}>변화 추세</span>
+          <span style={{ fontSize:12, color:C.muted, fontWeight:600 }}>변화 추세</span>
           <div style={{ display:"flex", gap:5 }}>
             {[[4,"4주"],[8,"8주"],[12,"12주"]].map(([v,label])=>(
-              <button key={v} onClick={()=>setRange(v)} style={{...chip(range===v, TYPES.push.color), padding:"4px 10px", fontSize:11}}>{label}</button>
+              <button key={v} onClick={()=>setRange(v)} style={{...chip(range===v, C.accent), padding:"4px 10px", fontSize:12}}>{label}</button>
             ))}
           </div>
         </div>
 
         {!trend ? (
-          <div style={{ fontSize:12, color:C.muted, lineHeight:1.6 }}>
+          <div style={{ fontSize:13, color:C.muted, lineHeight:1.6 }}>
             체지방률을 포함한 측정이 <b style={{color:C.text}}>2회 이상</b> 있어야 근육·지방 변화를 나눠 볼 수 있어요.
           </div>
         ) : trend.tooShort ? (
-          <div style={{ fontSize:12, color:C.muted, lineHeight:1.6 }}>측정 간격이 {trend.days}일이라 아직 추세로 보기 어려워요. 2주쯤 뒤에 다시 재보세요.</div>
+          <div style={{ fontSize:13, color:C.muted, lineHeight:1.6 }}>측정 간격이 {trend.days}일이라 아직 추세로 보기 어려워요. 2주쯤 뒤에 다시 재보세요.</div>
         ) : (<>
           <div style={{ display:"flex", gap:6 }}>
             {[["체중", trend.dW, "kg", C.text],
-              ["제지방", trend.dLbm, "kg", TYPES.legs.color],
-              ["체지방", trend.dFat, "kg", "#FF8C42"]].map(([label,v,unit,col])=>(
-              <div key={label} style={{ flex:1, background:C.surface2, borderRadius:10, padding:"9px 6px", textAlign:"center" }}>
-                <div style={{ fontSize:9.5, color:C.muted, fontWeight:600 }}>{label}</div>
-                <div style={{ fontSize:15, fontWeight:800, marginTop:2,
-                  color: label==="체지방" ? (v>0?C.danger:TYPES.legs.color) : (v>0?col:C.danger) }}>
-                  {v>0?"+":""}{v}<span style={{ fontSize:9, color:C.muted }}>{unit}</span>
+              ["제지방", trend.dLbm, "kg", C.good],
+              ["체지방", trend.dFat, "kg", "#FF9A5C"]].map(([label,v,unit,col])=>(
+              <div key={label} style={{ flex:1, background:C.surface2, borderRadius:6, padding:"9px 6px", textAlign:"center" }}>
+                <div style={{ fontSize:11, color:C.muted, fontWeight:600 }}>{label}</div>
+                <div style={{ fontSize:16, fontWeight:700, marginTop:2,
+                  color: label==="체지방" ? (v>0?C.danger:C.good) : (v>0?col:C.danger) }}>
+                  {v>0?"+":""}{v}<span style={{ fontSize:10, color:C.muted }}>{unit}</span>
                 </div>
               </div>
             ))}
           </div>
-          <div style={{ fontSize:10.5, color:C.muted, marginTop:7, lineHeight:1.55 }}>
+          <div style={{ fontSize:11, color:C.muted, marginTop:7, lineHeight:1.55 }}>
             {trend.days}일 동안 · 주 평균 {trend.perWeek>0?"+":""}{trend.perWeek}kg
             {` (${goal.label} 권장 주 ${goal.rate.lo>0?"+":""}${rd1(cur.weight*goal.rate.lo/100)}~${goal.rate.hi>0?"+":""}${rd1(cur.weight*goal.rate.hi/100)}kg)`}
           </div>
 
           {verdict && (
-            <div style={{ marginTop:11, padding:"12px 13px", borderRadius:11,
+            <div style={{ marginTop:11, padding:"12px 13px", borderRadius:6,
               background:tint(toneColor[verdict.tone],0.1), border:`1px solid ${tint(toneColor[verdict.tone],0.38)}` }}>
-              <div style={{ fontSize:12.5, fontWeight:800, color:toneColor[verdict.tone] }}>
-                {verdict.tone==="good"?"✓ ":verdict.tone==="bad"?"⚠️ ":"⚡ "}{verdict.title}
+              <div style={{ fontSize:13, fontWeight:700, color:toneColor[verdict.tone] }}>
+                {verdict.tone==="good"?"✓ ":verdict.tone==="bad"?"":""}{verdict.title}
               </div>
-              <div style={{ fontSize:11.5, color:C.muted, marginTop:5, lineHeight:1.65 }}>{verdict.msg}</div>
+              <div style={{ fontSize:12, color:C.muted, marginTop:5, lineHeight:1.65 }}>{verdict.msg}</div>
             </div>
           )}
         </>)}
 
-        <div style={{ fontSize:10, color:C.muted, marginTop:11, lineHeight:1.5, opacity:0.8 }}>
+        <div style={{ fontSize:11, color:C.muted, marginTop:11, lineHeight:1.5, opacity:0.8 }}>
           체성분계 값은 측정마다 오차가 있어요. 같은 시간·같은 조건에서 2~3주에 한 번 재고, 하루 값보다 몇 주 흐름을 보세요.
         </div>
       </>)}
@@ -956,7 +956,7 @@ function BodyCompCard({ sorted, profile }) {
 
 const Field = ({label,v,on}) => (
   <div style={{ flex:1, minWidth:0 }}>
-    <div style={{ fontSize:10.5, color:C.muted, marginBottom:4 }}>{label}</div>
+    <div style={{ fontSize:11, color:C.muted, marginBottom:4 }}>{label}</div>
     <input value={v} onChange={(e)=>on(e.target.value)} inputMode="decimal" style={{...inp, width:"100%", boxSizing:"border-box"}} />
   </div>
 );
@@ -971,10 +971,10 @@ function ApiKeyInput({ value, onSave }) {
     <div style={{ marginTop:10 }}>
       <div style={{ display:"flex", gap:6 }}>
         <input value={draft} onChange={(e)=>setDraft(e.target.value)} type={show?"text":"password"}
-          placeholder="sk-ant-..." style={{...inp, flex:1, minWidth:0, fontFamily:"monospace", fontSize:12.5}} />
+          placeholder="sk-ant-..." style={{...inp, flex:1, minWidth:0, fontFamily:"monospace", fontSize:13}} />
         <button onClick={()=>setShow((s)=>!s)} style={{...stepBtn, width:44}}>{show?"숨김":"보기"}</button>
       </div>
-      <button onClick={save} style={{...primary(TYPES.push.color), width:"100%", marginTop:8}}>{saved?"저장됨 ✓":"키 저장"}</button>
+      <button onClick={save} style={{...primary(C.accent), width:"100%", marginTop:8}}>{saved?"저장됨 ✓":"키 저장"}</button>
     </div>
   );
 }

@@ -4,6 +4,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { TYPES, VOCAB_TYPES, vocabTypeInfo, POS_LIST, posInfo, MASTER_LEVEL, isMastered, isOftenWrong, isDueToday, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, hasMarkup, Marked, wrapSelection, splitTermList, reviewScore, STUDY_ACCENT, C, todayKey, uid, tint, num, fmtMin, last7, LineChart, Bars7, Card, Row, SheetLayer, lbl, inp, primary, ghost, stepBtn, xBtn, chip, sheet, grip, callClaudeAPI, posList, hasPos, togglePos, keyOf } from "../shared.jsx";
+import { Ico, Icon } from "../icons.jsx";
 import { splitTokens, patternLines } from "./vocabLogic.js";
 
 export function AutoArea({ inputRef, value, onChange, placeholder, minRows = 2, maxRows = 6, style }) {
@@ -41,15 +42,15 @@ export function MarkBar({ inputRef, value, onChange }) {
   };
   const btn = (label, mark, style) => (
     <button onMouseDown={(e)=>e.preventDefault()} onClick={()=>apply(mark)}
-      style={{ flex:1, padding:"6px 0", borderRadius:8, cursor:"pointer", fontSize:11, fontWeight:800,
-        background:C.surface, border:`1px solid ${C.line}`, color:C.muted, ...style }}>{label}</button>
+      style={{ flex:1, padding:"6px 0", borderRadius:6, cursor:"pointer", fontSize:12, fontWeight:700,
+        background:C.surface, border:"none", color:C.muted, ...style }}>{label}</button>
   );
   return (
     <div style={{ display:"flex", gap:5, marginTop:6 }}>
       {btn("강조", "*", { color:STUDY_ACCENT })}
       {btn("밑줄", "_", { textDecoration:"underline", textUnderlineOffset:2 })}
       {btn("주의", "!", { color:C.danger })}
-      <div style={{ flex:1.4, fontSize:9.5, color:C.muted, display:"flex", alignItems:"center",
+      <div style={{ flex:1.4, fontSize:11, color:C.muted, display:"flex", alignItems:"center",
         justifyContent:"center", lineHeight:1.3, textAlign:"center" }}>
         {hasMarkup(value) ? "표시됨" : "글자 선택 후 누르기"}
       </div>
@@ -80,18 +81,18 @@ export function GrammarBody({ v }) {
       {items.length > 0 && (
         <div style={{ display:"flex", flexWrap:"wrap", gap:4 }}>
           {items.map((w,i)=>(
-            <span key={i} style={{ fontSize:11, fontWeight:700, color:G, background:tint(G,0.12),
-              border:`1px solid ${tint(G,0.28)}`, borderRadius:6, padding:"2px 7px" }}>{w}</span>
+            <span key={i} style={{ fontSize:12, fontWeight:600, color:G, background:tint(G,0.12),
+              border:`1px solid ${tint(G,0.28)}`, borderRadius:4, padding:"2px 7px" }}>{w}</span>
           ))}
         </div>
       )}
 
       {/* 패턴 — 가장 중요한 정보라 박스로 띄운다 */}
       {pats.length > 0 && (
-        <div style={{ marginTop:8, background:C.surface2, borderRadius:9, padding:"8px 10px",
+        <div style={{ marginTop:8, background:C.surface2, borderRadius:6, padding:"8px 10px",
           borderLeft:`3px solid ${tint(G,0.55)}` }}>
           {pats.map((line,i)=>(
-            <div key={i} style={{ fontSize:12.5, color:C.text, lineHeight:1.65, fontWeight:600,
+            <div key={i} style={{ fontSize:13, color:C.text, lineHeight:1.65, fontWeight:600,
               wordBreak:"break-word", overflowWrap:"anywhere", letterSpacing:-0.1 }}>
               <Marked text={line} color={G} />
             </div>
@@ -102,30 +103,30 @@ export function GrammarBody({ v }) {
       {/* 해당 동사·표현 — 길게 이어 붙은 목록이 화면을 뚫고 나가던 부분 */}
       {verbs.length > 0 ? (
         <div style={{ marginTop:8 }}>
-          <div style={{ fontSize:9.5, color:C.muted, fontWeight:700, marginBottom:4 }}>해당 표현 {verbs.length}개</div>
+          <div style={{ fontSize:11, color:C.muted, fontWeight:600, marginBottom:4 }}>해당 표현 {verbs.length}개</div>
           <div style={{ display:"flex", flexWrap:"wrap", gap:4 }}>
             {shownVerbs.map((w,i)=>(
-              <span key={i} style={{ fontSize:11, color: hasMarkup(w)?G:C.muted,
+              <span key={i} style={{ fontSize:12, color: hasMarkup(w)?G:C.muted,
                 background: hasMarkup(w)?tint(G,0.12):C.surface2,
-                borderRadius:6, padding:"2px 7px", wordBreak:"break-word" }}><Marked text={w} color={G} /></span>
+                borderRadius:4, padding:"2px 7px", wordBreak:"break-word" }}><Marked text={w} color={G} /></span>
             ))}
             {verbs.length > 8 && (
               <button onClick={()=>setOpenAll(o=>!o)}
-                style={{ fontSize:11, fontWeight:800, color:G, background:"none",
-                  border:`1px dashed ${tint(G,0.4)}`, borderRadius:6, padding:"2px 8px", cursor:"pointer" }}>
+                style={{ fontSize:12, fontWeight:700, color:G, background:"none",
+                  border:`1px dashed ${tint(G,0.4)}`, borderRadius:4, padding:"2px 8px", cursor:"pointer" }}>
                 {openAll ? "접기" : `+${verbs.length-8}개`}
               </button>
             )}
           </div>
         </div>
       ) : (v.note && (
-        <div style={{ fontSize:11.5, color:C.muted, marginTop:7, lineHeight:1.55, whiteSpace:"pre-wrap",
+        <div style={{ fontSize:12, color:C.muted, marginTop:7, lineHeight:1.55, whiteSpace:"pre-wrap",
           wordBreak:"break-word", overflowWrap:"anywhere" }}><Marked text={v.note} color={G} /></div>
       ))}
 
       {/* 예문 */}
       {v.ex && (
-        <div style={{ marginTop:8, fontSize:11.5, color:C.muted, lineHeight:1.6, fontStyle:"italic",
+        <div style={{ marginTop:8, fontSize:12, color:C.muted, lineHeight:1.6, fontStyle:"italic",
           paddingLeft:9, borderLeft:`2px solid ${C.line}`, whiteSpace:"pre-wrap",
           wordBreak:"break-word", overflowWrap:"anywhere" }}>
           <Marked text={v.ex} color={G} />
@@ -161,14 +162,14 @@ export const vocabListenView = (v) => {
   const ti = vocabTypeInfo(v.type);
   return (
     <>
-      <div style={{ fontSize:10.5, fontWeight:800, color:ti.color }}>
-        {ti.icon} {ti.label}{v.tag ? ` · ${v.tag}` : ""}
+      <div style={{ fontSize:11, fontWeight:700, color:ti.color }}>
+        <Ico e={ti.icon} /> {ti.label}{v.tag ? ` · ${v.tag}` : ""}
       </div>
-      <div style={{ fontSize:19, fontWeight:800, lineHeight:1.4, wordBreak:"break-word" }}>
+      <div style={{ fontSize:18, fontWeight:700, lineHeight:1.4, wordBreak:"break-word" }}>
         <Marked text={isG ? splitTermList(v.term).head : v.term} />
       </div>
       {v.meaning && (
-        <div style={{ fontSize:13.5, color:STUDY_ACCENT, fontWeight:700, lineHeight:1.6,
+        <div style={{ fontSize:14, color:STUDY_ACCENT, fontWeight:600, lineHeight:1.6,
           whiteSpace:"pre-wrap", wordBreak:"break-word" }}><Marked text={v.meaning} /></div>
       )}
     </>
@@ -185,48 +186,48 @@ export function BrowseCard({ rows, idx, setIdx, onClose, onStar, onBump }) {
   const go = (d) => setIdx((i) => (i + d + rows.length) % rows.length);   // 끝에서 처음으로 돌아온다
 
   return (
-    <div style={{ marginTop:11, padding:"13px 14px", borderRadius:13, background:C.surface2,
+    <div style={{ marginTop:11, padding:"13px 14px", borderRadius:8, background:C.surface2,
       border:`1px solid ${tint(ti.color,0.35)}` }}>
       <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:9 }}>
-        <span style={{ fontSize:10.5, fontWeight:800, color:ti.color }}>{ti.icon} {ti.label}</span>
-        {v.tag && <span style={{ fontSize:10, color:C.muted, background:C.surface, borderRadius:999, padding:"2px 8px" }}>{v.tag}</span>}
+        <span style={{ fontSize:11, fontWeight:700, color:ti.color }}><Ico e={ti.icon} /> {ti.label}</span>
+        {v.tag && <span style={{ fontSize:11, color:C.muted, background:C.surface, borderRadius:6, padding:"2px 8px" }}>{v.tag}</span>}
         <div style={{ flex:1 }} />
-        <span style={{ fontSize:11, color:C.muted, fontWeight:700 }}>{idx+1} / {rows.length}</span>
+        <span style={{ fontSize:12, color:C.muted, fontWeight:600 }}>{idx+1} / {rows.length}</span>
         <button onClick={onClose} style={{ background:"none", border:"none", color:C.muted,
-          fontSize:15, cursor:"pointer", padding:"0 2px", lineHeight:1 }}>×</button>
+          fontSize:16, cursor:"pointer", padding:"0 2px", lineHeight:1 }}>×</button>
       </div>
 
       {/* 진행 막대 — 섹션을 어디까지 훑었는지 감이 잡힌다 */}
-      <div style={{ height:3, background:C.surface, borderRadius:99, overflow:"hidden", marginBottom:11 }}>
+      <div style={{ height:3, background:C.surface, borderRadius:3, overflow:"hidden", marginBottom:11 }}>
         <div style={{ width:`${((idx+1)/rows.length)*100}%`, height:"100%", background:ti.color, transition:"width .2s" }} />
       </div>
 
       <div style={{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>
-        <span style={{ fontSize:17, fontWeight:800, lineHeight:1.4, wordBreak:"break-word" }}>
+        <span style={{ fontSize:18, fontWeight:700, lineHeight:1.4, wordBreak:"break-word" }}>
           <Marked text={isG ? splitTermList(v.term).head : v.term} />
         </span>
         {posList(v.pos).map(pi=>(
-          <span key={pi.k} style={{ fontSize:10, fontWeight:800, color:pi.color,
-            background:tint(pi.color,0.14), borderRadius:999, padding:"2px 8px" }}>{pi.short}</span>
+          <span key={pi.k} style={{ fontSize:11, fontWeight:700, color:pi.color,
+            background:tint(pi.color,0.14), borderRadius:6, padding:"2px 8px" }}>{pi.short}</span>
         ))}
         {canSpeak && (
           <button onClick={()=>speakWord(stripMarkup(v.term))} title="발음 듣기"
-            style={{ background:"none", border:"none", cursor:"pointer", fontSize:16, padding:2, opacity:0.7 }}>🔊</button>
+            style={{ background:"none", border:"none", cursor:"pointer", fontSize:16, padding:2, opacity:0.7 }}><Icon name="sound" size={18} /></button>
         )}
       </div>
 
       <div style={{ marginTop:9 }}>
         {isG ? <GrammarBody v={v} /> : (<>
           {v.meaning && (
-            <div style={{ fontSize:14.5, color:STUDY_ACCENT, fontWeight:700, lineHeight:1.65,
+            <div style={{ fontSize:16, color:STUDY_ACCENT, fontWeight:600, lineHeight:1.65,
               whiteSpace:"pre-wrap", wordBreak:"break-word" }}><Marked text={v.meaning} /></div>
           )}
           {v.note && (
-            <div style={{ fontSize:12, color:C.muted, marginTop:7, lineHeight:1.6,
+            <div style={{ fontSize:13, color:C.muted, marginTop:7, lineHeight:1.6,
               whiteSpace:"pre-wrap", wordBreak:"break-word" }}><Marked text={v.note} /></div>
           )}
           {v.ex && (
-            <div style={{ fontSize:12, color:C.muted, marginTop:8, lineHeight:1.6, fontStyle:"italic",
+            <div style={{ fontSize:13, color:C.muted, marginTop:8, lineHeight:1.6, fontStyle:"italic",
               paddingLeft:10, borderLeft:`2px solid ${C.line}`, whiteSpace:"pre-wrap", wordBreak:"break-word" }}>
               <Marked text={v.ex} />
             </div>
@@ -235,16 +236,16 @@ export function BrowseCard({ rows, idx, setIdx, onClose, onStar, onBump }) {
       </div>
 
       <div style={{ display:"flex", alignItems:"center", gap:6, marginTop:13 }}>
-        <button onClick={()=>go(-1)} style={{...ghost, flex:1, fontSize:13, padding:"11px 0"}}>← 이전</button>
+        <button onClick={()=>go(-1)} style={{...ghost, flex:1, fontSize:14, padding:"11px 0"}}>← 이전</button>
         <button onClick={()=>onStar(v.id)} title="별표"
-          style={{ background: v.starred?tint("#FFD24B",0.15):C.surface, flexShrink:0,
-            border:`1px solid ${v.starred?"#FFD24B":C.line}`, borderRadius:10, padding:"0 12px",
-            cursor:"pointer", fontSize:16, alignSelf:"stretch" }}>{v.starred ? "⭐" : "☆"}</button>
+          style={{ background: v.starred?tint("#F7C325",0.15):C.surface, flexShrink:0,
+            border:`1px solid ${v.starred?"#F7C325":"transparent"}`, borderRadius:6, padding:"0 12px",
+            cursor:"pointer", fontSize:16, alignSelf:"stretch" }}>{v.starred ? "★" : "☆"}</button>
         <button onClick={()=>{ onBump(v.id, 1); go(1); }} title="외웠어요"
-          style={{ background:tint(TYPES.legs.color,0.14), flexShrink:0, color:TYPES.legs.color,
-            border:`1px solid ${tint(TYPES.legs.color,0.4)}`, borderRadius:10, padding:"0 13px",
-            cursor:"pointer", fontSize:14, fontWeight:800, alignSelf:"stretch" }}>✓</button>
-        <button onClick={()=>go(1)} style={{...primary(ti.color), flex:1, fontSize:13, padding:"11px 0"}}>다음 →</button>
+          style={{ background:tint(C.good,0.14), flexShrink:0, color:C.good,
+            border:`1px solid ${tint(C.good,0.4)}`, borderRadius:6, padding:"0 13px",
+            cursor:"pointer", fontSize:14, fontWeight:700, alignSelf:"stretch" }}>✓</button>
+        <button onClick={()=>go(1)} style={{...primary(ti.color), flex:1, fontSize:14, padding:"11px 0"}}>다음 →</button>
       </div>
     </div>
   );
@@ -263,7 +264,7 @@ export function VocabEditRow({ entry, onSave, onCancel }) {
   const eMeaning = useRef(null);
   const eNote = useRef(null);
   return (
-    <div style={{ marginTop:9, padding:"12px", background:C.surface2, borderRadius:11 }}>
+    <div style={{ marginTop:9, padding:"12px", background:C.surface2, borderRadius:6 }}>
       <input value={v.term} onChange={(e)=>setV({...v, term:e.target.value})}
         placeholder="단어" style={{...inp, width:"100%", boxSizing:"border-box"}} />
       <AutoArea inputRef={eMeaning} value={v.meaning} onChange={(val)=>setV({...v, meaning:val})}
@@ -271,11 +272,11 @@ export function VocabEditRow({ entry, onSave, onCancel }) {
         style={{ marginTop:6 }} />
       <MarkBar inputRef={eMeaning} value={v.meaning} onChange={(val)=>setV({...v, meaning:val})} />
       {entry.type!=="grammar" && (<>
-        <div style={{ fontSize:10, color:C.muted, margin:"9px 0 5px" }}>품사 (여러 개 선택 가능)</div>
+        <div style={{ fontSize:11, color:C.muted, margin:"9px 0 5px" }}>품사 (여러 개 선택 가능)</div>
         <div style={{ display:"flex", gap:4, flexWrap:"wrap" }}>
           {POS_LIST.map((pp)=>(
             <button key={pp.k} onClick={()=>setV({...v, pos: togglePos(v.pos, pp.k)})}
-              style={{...chip(hasPos(v.pos, pp.k), pp.color), padding:"5px 10px", fontSize:11}}>{pp.label}</button>
+              style={{...chip(hasPos(v.pos, pp.k), pp.color), padding:"5px 10px", fontSize:12}}>{pp.label}</button>
           ))}
         </div>
       </>)}
