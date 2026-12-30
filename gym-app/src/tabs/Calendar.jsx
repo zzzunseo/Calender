@@ -1025,9 +1025,9 @@ function PlanCalendar({ data, mutate }) {
               <button key={dateKey} onClick={()=>setOpenKey(dateKey)}
                 style={{ display:"flex", alignItems:"flex-start", gap:12, width:"100%", textAlign:"left", background:C.surface, border:"none",
                   borderRadius:6, padding:"10px 12px", cursor:"pointer", color:C.text }}>
-                <span style={{ width:44, flexShrink:0 }}>
-                  <span style={{ display:"block", fontSize:14, fontWeight:700, color:dd<=1?STUDY_ACCENT:C.text }}>{dd===0?"오늘":dd===1?"내일":`${dd}일 뒤`}</span>
-                  <span style={{ display:"block", fontSize:11, color:C.muted, marginTop:2 }}>{Number(dateKey.slice(5,7))}.{Number(dateKey.slice(8))} {WEEKDAYS[new Date(dateKey+"T00:00:00").getDay()]}</span>
+                <span style={{ width:58, flexShrink:0, whiteSpace:"nowrap" }}>
+                  <span style={{ display:"block", fontSize:14, fontWeight:700 }}>{Number(dateKey.slice(5,7))}.{Number(dateKey.slice(8))} {WEEKDAYS[new Date(dateKey+"T00:00:00").getDay()]}</span>
+                  <span style={{ display:"block", fontSize:12, fontWeight:dd<=1?700:400, color:dd<=1?STUDY_ACCENT:C.muted, marginTop:2 }}>{dd===0?"오늘":dd===1?"내일":`${dd}일 뒤`}</span>
                 </span>
                 <span style={{ flex:1, minWidth:0, display:"flex", flexDirection:"column", gap:8 }}>
                   {list.map(plan=>(
