@@ -2,7 +2,7 @@
 // D-day · 목표 점수 · 점수 추이 · 주간 목표 · 토익 영역별 시간
 
 import { useState, useRef, useEffect } from "react";
-import { TYPES, VOCAB_TYPES, vocabTypeInfo, POS_LIST, posInfo, MASTER_LEVEL, isMastered, isOftenWrong, isDueToday, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, hasMarkup, Marked, wrapSelection, splitTermList, reviewScore, STUDY_ACCENT, C, todayKey, uid, tint, num, fmtMin, last7, LineChart, Bars7, Card, Row, SheetLayer, lbl, inp, primary, ghost, stepBtn, xBtn, chip, sheet, grip, callClaudeAPI, posList, hasPos, togglePos, keyOf } from "../shared.jsx";
+import { useDayChange, TYPES, VOCAB_TYPES, vocabTypeInfo, POS_LIST, posInfo, MASTER_LEVEL, isMastered, isOftenWrong, isDueToday, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, hasMarkup, Marked, wrapSelection, splitTermList, reviewScore, STUDY_ACCENT, C, todayKey, uid, tint, num, fmtMin, last7, LineChart, Bars7, Card, Row, SheetLayer, lbl, inp, primary, ghost, stepBtn, xBtn, chip, sheet, grip, callClaudeAPI, posList, hasPos, togglePos, keyOf } from "../shared.jsx";
 import { TOEIC_PARTS, partInfo, DEFAULT_SUBJECTS, colorForSubject } from "./vocabLogic.js";
 
 export function StudyDash({ data, persist, mutate, days }) {
@@ -13,6 +13,7 @@ export function StudyDash({ data, persist, mutate, days }) {
   const [scoreOpen, setScoreOpen] = useState(false);
   const [exam, setExam] = useState({ name:"", date:"" });
   const [score, setScore] = useState({ date:todayKey(), type:"토익", val:"", lc:"", rc:"" });
+  useDayChange((now, old)=>setScore(s=> s.date===old ? { ...s, date:now } : s));
 
   const dayTotals = days.map(dk=>study.filter(s=>s.date===dk).reduce((a,s)=>a+s.minutes,0));
   const dday = (dstr)=>{ const [y,m,d]=dstr.split("-").map(Number); const t=new Date(); t.setHours(0,0,0,0);

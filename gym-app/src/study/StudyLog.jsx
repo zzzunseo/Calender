@@ -1,7 +1,7 @@
 // ================= 공부 기록 =================
 
 import { useState, useRef, useEffect } from "react";
-import { TYPES, VOCAB_TYPES, vocabTypeInfo, POS_LIST, posInfo, MASTER_LEVEL, isMastered, isOftenWrong, isDueToday, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, hasMarkup, Marked, wrapSelection, splitTermList, reviewScore, STUDY_ACCENT, C, todayKey, uid, tint, num, fmtMin, last7, LineChart, Bars7, Card, Row, SheetLayer, lbl, inp, primary, ghost, stepBtn, xBtn, chip, sheet, grip, callClaudeAPI, posList, hasPos, togglePos, keyOf } from "../shared.jsx";
+import { useDayChange, TYPES, VOCAB_TYPES, vocabTypeInfo, POS_LIST, posInfo, MASTER_LEVEL, isMastered, isOftenWrong, isDueToday, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, hasMarkup, Marked, wrapSelection, splitTermList, reviewScore, STUDY_ACCENT, C, todayKey, uid, tint, num, fmtMin, last7, LineChart, Bars7, Card, Row, SheetLayer, lbl, inp, primary, ghost, stepBtn, xBtn, chip, sheet, grip, callClaudeAPI, posList, hasPos, togglePos, keyOf } from "../shared.jsx";
 import { TOEIC_PARTS, partInfo, DEFAULT_SUBJECTS, colorForSubject, STUDY_PALETTE } from "./vocabLogic.js";
 
 export function StudyLog({ data, persist, mutate, days }) {
@@ -13,6 +13,7 @@ export function StudyLog({ data, persist, mutate, days }) {
   const [minutes, setMinutes] = useState(60);
   const [note, setNote] = useState("");
   const [date, setDate] = useState(todayKey());
+  useDayChange((now, old)=>{ if (date===old) setDate(now); });
   const [showAll, setShowAll] = useState(false);
   const [histSubject, setHistSubject] = useState("전체");
 

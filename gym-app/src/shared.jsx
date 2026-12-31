@@ -362,6 +362,12 @@ export const pad = (n) => String(n).padStart(2, "0");
 export const keyOf = (y,m,d) => `${y}-${pad(m+1)}-${pad(d)}`;
 
 export const todayKey = () => { const t = new Date(); return keyOf(t.getFullYear(), t.getMonth(), t.getDate()); };
+// 화면이 붙잡고 있는 "오늘"을 날짜가 바뀔 때 새 날짜로 옮긴다. 켜 둔 채 자정이 지나면 App이 다시 그려 주고,
+// 그때 fn(새 날짜, 옛 날짜)가 한 번 불린다
+export function useDayChange(fn) {
+  const day = todayKey(), last = useRef(day);
+  useEffect(() => { if (last.current !== day) { const old = last.current; last.current = day; fn(day, old); } }, [day]);
+}
 
 export const uid = () => Math.random().toString(36).slice(2, 9);
 // 음식 항목들 중 liquidMl(수분량)을 합산해 "잔"(250ml) 단위로 환산. 술은 liquidMl 자체가 없어서 자동 제외됨.

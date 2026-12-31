@@ -246,7 +246,7 @@ function SearchSheet({ data, onClose, goToTab }) {
 // "15:00" → "오후 3시", "09:30" → "오전 9시 30분"
 const clockText = (hm) => { const [h, m] = String(hm||"0:0").split(":").map(Number); return `${h<12?"오전":"오후"} ${h%12||12}시${m?` ${m}분`:""}`; };
 
-export default function Today({ data, updateDay, addFoodsToday, target, tdee, weight, favProps, apiKey, customFoods, mutate, goToTab, onQuick, foodSheet, setFoodSheet }) {
+export default function Today({ synced, data, updateDay, addFoodsToday, target, tdee, weight, favProps, apiKey, customFoods, mutate, goToTab, onQuick, foodSheet, setFoodSheet }) {
   const k = todayKey();
   const day = data.schedule[k] || emptyDay();
   const proteinSum = day.foods.reduce((s,f)=>s+num(f.protein),0);
@@ -670,6 +670,9 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
 
   // 해당될 때만 뜨는 상태 한 줄
   const mr = measureReminder(data.measurements);
+  // 기록은 이 폰에만 있다. 일주일 넘게 쌓였는데 백업이 없거나 2주가 지났으면 알린다 (GitHub 동기화를 켰으면 필요 없음)
+  const backupAgo = data.lastBackupAt ? Math.floor((Date.now()-data.lastBackupAt)/86400000) : null;
+  const needBackup = !synced && Object.keys(data.schedule).length>=7 && (backupAgo==null || backupAgo>=14);
   const status = [
     busy.active && { key:"busy", text:`바쁜 주간 주 ${busy.active.sessions}회, ${busy.daysLeft<=1?"오늘까지":`${busy.daysLeft-1}일 남음`}`, go:()=>showTile("recovery") },
     busy.recovery && { key:"recov", text:"복귀 주간", go:()=>showTile("recovery") },
@@ -677,6 +680,7 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
     wk.streak>=2 && { key:"w", text:`주간 운동 목표 ${wk.streak}주 연속` },
     (mr.never || mr.due || mr.soon) && { key:"inbody", hot:true, go:()=>goToTab("body","measure"),
       text: mr.never ? "인바디 기록 없음" : mr.daysAgo===MEASURE_INTERVAL ? "인바디 잴 때예요" : mr.due ? `인바디 ${mr.daysAgo}일 전에 쟀어요` : "내일 인바디 잴 때" },
+    needBackup && { key:"backup", hot:true, go:()=>goToTab("body","backup"), text: backupAgo==null ? "백업한 적 없어요" : `백업한 지 ${backupAgo}일` },
   ].filter(Boolean);
 
   const iconBtn = { width:44, height:44, border:"none", background:"none", color:C.muted, display:"grid", placeItems:"center", cursor:"pointer", padding:0 };

@@ -1,9 +1,19 @@
 import { useState, useRef, useEffect } from "react";
 import { C, TYPES, tint, num, uid, SheetLayer, sheet, grip, inp, primary, ghost, ConfirmX } from "./shared.jsx";
 import { openCamera, stopCamera, startScan, validCode, codeLabel, hasNativeDetector } from "./barcode.js";
-import { searchAllFoods } from "./foodDB.js";
+import { searchAllFoods, FOOD_DB } from "./foodDB.js";
 
 const ACC = C.good;
+
+// 음식 목록의 이름은 name이 아니라 key에 들어 있다. g로 재는 음식은 몇 g 값인지까지 이름에 적어 둔다
+const foodTitle = (f) => f.name || (f.unit === "gram" ? `${f.key} ${f.baseQty}g` : f.key) || "";
+// 예전에 이름 없이 저장된 바코드는 영양성분이 똑같은 음식을 찾아 이름을 되살린다
+const FIELDS = ["protein", "carbs", "sugar", "fat", "kcal"];
+const codeName = (b) => {
+  if (b.name) return b.name;
+  const same = FOOD_DB.filter((f) => FIELDS.every((k) => num(f[k]) === num(b[k])));
+  return same.length === 1 ? foodTitle(same[0]) : "이름 없는 음식";
+};
 
 // ================= 내 바코드 사전 =================
 // 흐름은 두 갈래뿐이다.
@@ -23,7 +33,7 @@ export function BarcodeSheet({ barcodes, mutate, customFoods, addFoodsToday, onC
     setMode(barcodes[c] ? "hit" : "register");
   };
 
-  const hit = code ? barcodes[code] : null;
+  const hit = code && barcodes[code] ? { ...barcodes[code], name: codeName(barcodes[code]) } : null;
 
   const addNow = () => {
     const n = Math.max(0.25, num(qty) || 1);
@@ -47,7 +57,7 @@ export function BarcodeSheet({ barcodes, mutate, customFoods, addFoodsToday, onC
       barcodes: {
         ...prev.barcodes,
         [code]: {
-          name: food.name,
+          name: foodTitle(food).trim(),
           protein: num(food.protein), carbs: num(food.carbs), sugar: num(food.sugar),
           fat: num(food.fat), kcal: num(food.kcal), liquidMl: num(food.liquidMl) || 0,
           count: 0, lastUsed: 0, created: Date.now(),
@@ -112,7 +122,7 @@ export function BarcodeSheet({ barcodes, mutate, customFoods, addFoodsToday, onC
 
           {mode === "register" && (
             <Register code={code} customFoods={customFoods} onSave={saveMapping}
-              onBack={() => { setCode(""); setMode("scan"); }} existing={barcodes[code]} />
+              onBack={() => { setCode(""); setMode("scan"); }} existing={hit} />
           )}
 
           {mode === "list" && <Dictionary barcodes={barcodes} mutate={mutate} />}
@@ -204,11 +214,11 @@ function Scanner({ onCode, onErr, err, manual, setManual }) {
 
 // ---------- 이 바코드가 무슨 음식인지 지정 ----------
 function Register({ code, customFoods, onSave, onBack, existing }) {
-  const [q, setQ] = useState(existing ? existing.name : "");
+  const [q, setQ] = useState(existing?.name || "");
   const [picked, setPicked] = useState(existing || null);
   const [custom, setCustom] = useState(false);
   const [form, setForm] = useState(existing
-    ? { name: existing.name, kcal: String(num(existing.kcal)), protein: String(num(existing.protein)),
+    ? { name: existing.name || "", kcal: String(num(existing.kcal)), protein: String(num(existing.protein)),
         carbs: String(num(existing.carbs)), sugar: String(num(existing.sugar)), fat: String(num(existing.fat)) }
     : { name: "", kcal: "", protein: "", carbs: "", sugar: "", fat: "" });
 
@@ -231,9 +241,9 @@ function Register({ code, customFoods, onSave, onBack, existing }) {
           {results.map((r, i) => (
             <button key={i} onClick={() => setPicked(r)}
               style={{ display: "block", width: "100%", textAlign: "left", marginTop: 7, padding: "11px 12px", borderRadius: 6, cursor: "pointer",
-                background: picked && picked.name === r.name ? tint(ACC, 0.14) : C.surface2,
-                border: `1.5px solid ${picked && picked.name === r.name ? ACC :"transparent"}`, color: C.text }}>
-              <div style={{ fontSize: 14, fontWeight: 600 }}>{r.name}</div>
+                background: picked && foodTitle(picked) === foodTitle(r) ? tint(ACC, 0.14) : C.surface2,
+                border: `1.5px solid ${picked && foodTitle(picked) === foodTitle(r) ? ACC :"transparent"}`, color: C.text }}>
+              <div style={{ fontSize: 14, fontWeight: 600 }}>{foodTitle(r)}</div>
               <div style={{ fontSize: 12, color: C.muted, marginTop: 3 }}>
                 {num(r.kcal)}kcal · 단백질 {num(r.protein)}g · 당류 {num(r.sugar)}g
               </div>
@@ -288,7 +298,7 @@ function Register({ code, customFoods, onSave, onBack, existing }) {
 // ---------- 등록된 목록 ----------
 function Dictionary({ barcodes, mutate }) {
   const list = Object.keys(barcodes)
-    .map((c) => ({ code: c, ...barcodes[c] }))
+    .map((c) => ({ code: c, ...barcodes[c], name: codeName(barcodes[c]) }))
     .sort((a, b) => num(b.count) - num(a.count) || String(a.name).localeCompare(String(b.name)));
 
   const remove = (code) => {

@@ -28,6 +28,17 @@ export default function App() {
   const [tabFocus, setTabFocus] = useState(null);
   const [quickOpen, setQuickOpen] = useState(false);   // 빠른 기록 메뉴 (오늘·몸 탭은 아래 고정 버튼 옆 + 로 연다)
   const [foodSheet, setFoodSheet] = useState(false);   // 오늘 탭 음식 기록 시트
+  // 켜 둔 채 자정이 지나면 화면이 어제에 머물러 첫 기록이 어제로 들어간다.
+  // 30초마다, 그리고 폰을 다시 켜거나 앱으로 돌아올 때 날짜를 확인해 바뀌었으면 전체를 다시 그린다
+  const [, setDay] = useState(todayKey);
+  useEffect(()=>{
+    const check = ()=>setDay(todayKey());
+    const t = setInterval(check, 30000);
+    const on = [[document, "visibilitychange"], [window, "focus"], [window, "pageshow"]];
+    on.forEach(([el, ev])=>el.addEventListener(ev, check));
+    return ()=>{ clearInterval(t); on.forEach(([el, ev])=>el.removeEventListener(ev, check)); };
+  }, []);
+
   const goToTab = (t, focus=null) => { setTab(t); setTabFocus(focus); setQuickOpen(false); window.scrollTo(0, 0); };
   const [data, setData] = useState(normalize({}));
   const [loading, setLoading] = useState(true);
@@ -347,7 +358,7 @@ export default function App() {
       <div key={tab} className="tab-content">
         {/* 탭 코드를 불러오는 동안 자리표시를 보여준다 */}
         <Suspense fallback={<TabFallback />}>
-          {tab==="today" && <Today data={viewData} updateDay={updateDay} addFoodsToday={addFoodsToday} target={proteinTarget()} tdee={tdeeNow()} weight={latestWeight()} favProps={favProps} apiKey={data.profile.apiKey} customFoods={data.customFoods} mutate={mutate} goToTab={goToTab} onQuick={()=>setQuickOpen(true)} foodSheet={foodSheet} setFoodSheet={setFoodSheet} />}
+          {tab==="today" && <Today synced={!!cloudCfg?.gistId} data={viewData} updateDay={updateDay} addFoodsToday={addFoodsToday} target={proteinTarget()} tdee={tdeeNow()} weight={latestWeight()} favProps={favProps} apiKey={data.profile.apiKey} customFoods={data.customFoods} mutate={mutate} goToTab={goToTab} onQuick={()=>setQuickOpen(true)} foodSheet={foodSheet} setFoodSheet={setFoodSheet} />}
           {tab==="calendar" && <Calendar data={data} persist={persist} updateDay={updateDay} favProps={favProps} apiKey={data.profile.apiKey} customFoods={data.customFoods} routines={data.routines} mutate={mutate} tdee={tdeeNow()} surplus={surplusNow} />}
           {tab==="foods" && <Foods addFoodsToday={addFoodsToday} apiKey={data.profile.apiKey} customFoods={data.customFoods} mutate={mutate} schedule={data.schedule} favorites={data.favorites} mealSets={data.mealSets} target={proteinTarget()} tdee={tdeeNow()} surplus={surplusNow} addFavorite={addFavorite} removeFavorite={removeFavorite} barcodes={data.barcodes} foodPrefs={data.foodPrefs||{}} focus={tabFocus} onFocusDone={()=>setTabFocus(null)} />}
           {tab==="study" && <Study data={data} persist={persist} mutate={mutate} />}

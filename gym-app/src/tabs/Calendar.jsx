@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { disp, TYPES, PARTS, partBreakdown, WEEKDAYS, STUDY_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, didWorkout, emptyDay, stepsToKcal, burnedKcal, planDate, QuickWorkoutBlock, CardioBlock, SleepBlock, FoodSection, LineChart, SheetLayer, ConfirmX, inp, primary, ghost, stepBtn, chip, sheet, grip, busyPeriodOn, PLAN_CATS, planCat, planTimeLabel, sortPlans, show1, isStudying } from "../shared.jsx";
+import { useDayChange, disp, TYPES, PARTS, partBreakdown, WEEKDAYS, STUDY_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, didWorkout, emptyDay, stepsToKcal, burnedKcal, planDate, QuickWorkoutBlock, CardioBlock, SleepBlock, FoodSection, LineChart, SheetLayer, ConfirmX, inp, primary, ghost, stepBtn, chip, sheet, grip, busyPeriodOn, PLAN_CATS, planCat, planTimeLabel, sortPlans, show1, isStudying } from "../shared.jsx";
 import { Ico, Icon } from "../icons.jsx";
 import { ListRows, InfoSheet } from "./ListSheet.jsx";
 import { CalHead, MonthSheet, MetricTabs, DayGrid, DayHead, Figs, WeekHead, WeekLog, PartLast, HalfYear, PlanRow, CELL, SOFT, RED_DAY, bigWhite, bigGray, comma, shortPart, workName, kcalOf, cardioName, partLast, halfYear, sundayOf, weekKeys, dayKeyAt, dateOf, agoLabel, dayTitle } from "./CalendarParts.jsx";
@@ -520,6 +520,7 @@ function PlanCalendar({ data, mutate, mode, setMode }) {
   const [share, setShare] = useState(null);
   const [more, setMore] = useState(false);
   const [weekAnchor, setWeekAnchor] = useState(()=>new Date());
+  useDayChange((now, old)=>{ if (sel===old) setSel(now); });
   const plans = data.plans || {};
   const dayPlans = (k)=> sortPlans(plans[k]);
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { disp, TYPES, C, WEEKDAYS, keyOf, todayKey, uid, tint, num, Card, Row, SheetLayer, ConfirmX, lbl, inp, primary, ghost, xBtn, chip, sheet, grip } from "../shared.jsx";
+import { disp, TYPES, C, WEEKDAYS, keyOf, todayKey, useDayChange, uid, tint, num, Card, Row, SheetLayer, ConfirmX, lbl, inp, primary, ghost, xBtn, chip, sheet, grip } from "../shared.jsx";
 import { Icon } from "../icons.jsx";
 import { BarcodeSheet } from "../BarcodeSheet.jsx";
 // 영양성분표 인식 시트 — 누를 때만 불러온다 (인식 엔진 포함 덩치가 커서)
@@ -20,6 +20,7 @@ export default function Foods({ addFoodsToday, apiKey, customFoods, mutate, sche
   const [pickOpen, setPickOpen] = useState(false);
   // 기록할 날 — 기본 오늘. 어제 깜빡한 음식을 넣을 때만 바꾼다 (탭을 떠나면 다시 오늘로)
   const [logKey, setLogKey] = useState(()=>daysAgoKey(0));
+  useDayChange((now, old)=>{ if (logKey===old) setLogKey(now); });
   const isToday = logKey===daysAgoKey(0);
   const addFoods = React.useCallback((items)=> addFoodsToday(items, logKey), [addFoodsToday, logKey]);
   const dayFoods = schedule?.[logKey]?.foods || [];
