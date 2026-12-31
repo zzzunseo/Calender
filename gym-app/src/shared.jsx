@@ -473,6 +473,8 @@ export const normalize = (d) => ({
   mealSets: d.mealSets || [],        // 식단 세트: [{id,name,icon,items:[{name,protein,...}]}]
   vocabGoal: d.vocabGoal || 20,      // 하루 복습 목표 개수
   shelf: { list: (d.shelf && d.shelf.list) || [], done: (d.shelf && d.shelf.done) || {} },   // 공부 책장: list 직접 꽂은 과목, done { 과목: { at, result } } 다 본 책
+  results: Array.isArray(d.results) ? d.results : [],      // 실제 시험 결과 { id, name, date, pass:"합격"|"불합격"|"", score, note, examId }
+  resultSkip: Array.isArray(d.resultSkip) ? d.resultSkip : [],   // 결과를 안 적겠다고 한 지난 시험 id
   showToeic: d.showToeic === true,   // 토익·단어장을 화면에 보일지. 쉬는 동안엔 숨기기만 하고 기록은 그대로 둔다
   migratedCreatine: !!d.migratedCreatine,   // 크레아틴 → 습관 이관 완료 여부 (1회성)
   todayLayout: d.todayLayout || null,   // 오늘 탭 카드 순서·숨김 (사용자가 정한 값)

@@ -6,8 +6,8 @@ import { Icon } from "../icons.jsx";
 import { ListRows } from "./ListSheet.jsx";
 import { dayTitle, sundayOf, dayKeyAt } from "./CalendarParts.jsx";
 import { TOEIC_PARTS } from "../study/vocabLogic.js";
-import { shelfOf, examsOf, sameTopic, visible, shortTime } from "../study/shelfLogic.js";
-import { LogSheet, AddBookSheet, GoalSheet, FinishSheet, ExamSheet, ScoreSheet, HistorySheet, LogRows, PartPick } from "../study/ShelfSheets.jsx";
+import { shelfOf, examsOf, scoresOf, resultsOf, resultText, bareName, sameTopic, visible, shortTime } from "../study/shelfLogic.js";
+import { LogSheet, AddBookSheet, GoalSheet, FinishSheet, ExamSheet, ResultSheet, ResultsSheet, ScoreSheet, HistorySheet, LogRows, PartPick } from "../study/ShelfSheets.jsx";
 import { StudyVocab } from "../study/StudyVocab.jsx";
 
 const FILL = "#3B6FD6", FULL = "#1F7A45", PAPER = "#454C5A";
@@ -34,6 +34,7 @@ export default function Study({ data, mutate }) {
   const [view, setView] = useState(null);       // null 책장 | { name } 과목 | { vocab:true }
   const [open, setOpen] = useState(null);       // add | exam | score | history | goal | finish | log
   const [editLog, setEditLog] = useState(null); // 고치는 중인 기록
+  const [result, setResult] = useState(null);   // 적는 중인 시험 결과 { result } | { exam } | { name, … }
   useBackClose(()=>setView(null), !!view);
   const first = useRef(true);
   useEffect(()=>{ if (first.current) first.current = false; else window.scrollTo(0, 0); }, [view]);
@@ -41,7 +42,9 @@ export default function Study({ data, mutate }) {
   const { books, finished, week } = shelfOf(data), exams = examsOf(data), exam = exams.next[0];
   // 접수 날짜가 먼저 오면 그 시험도 같이 보여 준다
   const cards = exam ? [exam, exam.apply && exams.next.find((e)=>!e.apply)].filter(Boolean) : [];
-  const scores = data.scores.filter((s)=>visible(data)(s.type)), lastScore = [...scores].sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const scores = scoresOf(data), lastScore = scores[scores.length-1], results = resultsOf(data), passed = results.filter((r)=>r.pass==="합격").length;
+  // 2주 안에 본 시험인데 결과를 아직 안 적은 것
+  const waiting = exams.past.find((e)=>!e.result && e.left>=-14 && !data.resultSkip.includes(e.id));
   const logCount = (data.study||[]).filter((s)=>visible(data)(s.subject)).length;
 
   const saveShelf = (fn, label)=> mutate((prev)=>({ ...prev, shelf:fn(prev.shelf || { list:[], done:{} }) }), label);
@@ -52,11 +55,31 @@ export default function Study({ data, mutate }) {
   const removeLog = (s)=> mutate((prev)=>({ ...prev, study:prev.study.filter((x)=>x.id!==s.id) }), `${s.subject} ${fmtMin(s.minutes)}`);
   const setGoal = (name, m)=> mutate((prev)=>({ ...prev, studyGoals:m ? { ...prev.studyGoals, [name]:m } : without(prev.studyGoals || {}, name), shelf:{ ...prev.shelf, list:[...new Set([...(prev.shelf?.list||[]), name])] } }));
 
+  // 시험 결과 저장. book 이 있으면 그 책을 "다 본 책"으로 옮긴다 (이 결과로 옮긴 책은 rid 로 기억해 두고, 결과를 지우거나 고치면 되돌린다)
+  const undoShelved = (done, id)=> Object.fromEntries(Object.entries(done || {}).filter(([, d])=>d.rid!==id));
+  const saveResult = (v, book)=>{
+    const old = result?.result, id = old ? old.id : uid();
+    mutate((prev)=>{
+      const shelf = prev.shelf || { list:[], done:{} }, keep = old && v.pass==="합격" ? shelf.done : undoShelved(shelf.done, id);
+      return { ...prev, ...(isToeicName(v.name) ? { showToeic:true } : {}), results:old ? prev.results.map((r)=>r.id===id ? { id, ...v } : r) : [...(prev.results||[]), { id, ...v }],
+        shelf:{ list:book ? shelf.list.filter((x)=>x!==book) : shelf.list, done:book ? { ...keep, [book]:{ at:v.date, result:"합격", rid:id } } : keep } };
+    }, { text:book ? `${book}, 다 본 책에 꽂았어요` : `${bareName(v.name)} 결과를 적었어요` });
+    if (book && view?.name===book) setView(null);
+    setResult(null);
+  };
+  const removeResult = (r)=>{ mutate((prev)=>({ ...prev, results:prev.results.filter((x)=>x.id!==r.id), shelf:{ ...prev.shelf, done:undoShelved(prev.shelf?.done, r.id) } }), `${bareName(r.name)} 결과`); setResult(null); };
+  const dropExam = (e)=>{ mutate((prev)=>{
+    if (e.from==="study") return { ...prev, exams:prev.exams.filter((x)=>x.id!==e.id) };
+    const list = (prev.plans[e.date]||[]).filter((x)=>x.id!==e.id); return { ...prev, plans:list.length ? { ...prev.plans, [e.date]:list } : without(prev.plans, e.date) };
+  }, e.name); setResult(null); };
+
   const sheets = (<>
-    {open==="exam" && <ExamSheet data={data} mutate={mutate} onClose={()=>setOpen(null)} />}
-    {open==="score" && <ScoreSheet data={data} mutate={mutate} start={view?.name ? [...new Set(scores.map((s)=>s.type))].find((t)=>sameTopic(view.name, t)) || view.name : undefined} onClose={()=>setOpen(null)} />}
+    {open==="exam" && <ExamSheet data={data} mutate={mutate} onResult={setResult} onResults={()=>setOpen("results")} onClose={()=>setOpen(null)} />}
+    {open==="results" && <ResultsSheet data={data} onOpen={(x)=>setResult(x.result || x.exam ? x : { name:view?.name || "" })} onClose={()=>setOpen(null)} />}
+    {open==="score" && <ScoreSheet data={data} mutate={mutate} start={view?.name ? [...new Set(scores.map((s)=>s.type))].find((t)=>sameTopic(view.name, t)) || view.name : undefined} onResult={setResult} onClose={()=>setOpen(null)} />}
     {open==="history" && <HistorySheet data={data} onPick={setEditLog} onClose={()=>setOpen(null)} />}
     {editLog && <LogSheet log={editLog} subject={editLog.subject} onClose={()=>setEditLog(null)} onSave={(v)=>{ patchLog(editLog.id, v); setEditLog(null); }} onRemove={()=>{ removeLog(editLog); setEditLog(null); }} />}
+    {result && <ResultSheet data={data} start={result} onSave={saveResult} onRemove={()=>removeResult(result.result)} onDropExam={()=>dropExam(result.exam)} onClose={()=>setResult(null)} />}
   </>);
 
   // ================= 책을 편 화면 =================
@@ -69,7 +92,7 @@ export default function Study({ data, mutate }) {
     );
     if (view.vocab) return <div>{back("단어장")}<div style={{ padding:"0 18px 84px" }}><StudyVocab data={data} mutate={mutate} apiKey={data.profile.apiKey} /></div></div>;
     return <SubjectPage key={view.name} name={view.name} data={data} header={back} exam={exams.next.find((e)=>!e.apply && sameTopic(view.name, e.name))} done={data.shelf.done[view.name]}
-      onAdd={(v)=>addLog(view.name, v)} onEdit={setEditLog} open={open} setOpen={setOpen} setGoal={(m)=>setGoal(view.name, m)}
+      onAdd={(v)=>addLog(view.name, v)} onEdit={setEditLog} open={open} setOpen={setOpen} setResult={setResult} setGoal={(m)=>setGoal(view.name, m)}
       onFinish={(result)=>{ saveShelf((s)=>({ list:s.list.filter((x)=>x!==view.name), done:{ ...s.done, [view.name]:{ at:todayKey(), result } } }), { text:`${view.name}, 다 본 책으로 옮겼어요` }); setView(null); }}
       onReturn={()=>saveShelf((s)=>({ list:[...new Set([...s.list, view.name])], done:without(s.done, view.name) }))}
       onDrop={()=>{ mutate((prev)=>({ ...prev, studyGoals:without(prev.studyGoals || {}, view.name), shelf:{ list:(prev.shelf?.list||[]).filter((x)=>x!==view.name), done:without(prev.shelf?.done || {}, view.name) } }), { text:`${view.name}, 책장에서 뺐어요` }); setView(null); }} sheets={sheets} />;
@@ -120,7 +143,7 @@ export default function Study({ data, mutate }) {
           <div style={{ paddingTop:12, display:"flex", flexDirection:"column", alignItems:"flex-start", gap:3 }}>
             {finished.map((f, i)=>(
               <button key={f.name} onClick={()=>setView({ name:f.name })} style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:12, width:`${[72, 80, 88][Math.min(2, i)]}%`, minHeight:46, padding:"6px 14px", boxSizing:"border-box", border:"none", borderRadius:"6px 2px 2px 6px", background:f.result==="합격" ? FULL : PAPER, color:C.text, textAlign:"left", cursor:"pointer" }}>
-                <span style={{ minWidth:0, fontSize:16, fontWeight:700, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{f.name}</span><span style={{ ...disp, fontSize:16, flexShrink:0 }}>{f.result}</span>
+                <span style={{ minWidth:0, fontSize:16, fontWeight:700, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{f.name}</span><span style={{ ...disp, fontSize:16, flexShrink:0 }}>{resultText(results.find((r)=>r.pass==="합격" && sameTopic(f.name, r.name)) || { pass:f.result })}</span>
               </button>
             ))}
           </div>
@@ -141,10 +164,22 @@ export default function Study({ data, mutate }) {
         </section>
       )}
 
-      <ListRows style={{ marginTop:exam ? 14 : 28 }} rows={[
+      {waiting && (
+        <section style={{ padding:`${exam ? 8 : 26}px 16px 0` }}>
+          <div style={{ display:"flex", alignItems:"center", borderRadius:8, background:C.surface }}>
+            <button onClick={()=>setResult({ exam:waiting })} style={{ flex:1, minWidth:0, minHeight:72, padding:"10px 0 10px 18px", border:"none", background:"none", color:C.text, textAlign:"left", cursor:"pointer" }}>
+              <span style={{ display:"block", fontSize:16, fontWeight:600, lineHeight:1.35, wordBreak:"keep-all" }}>{waiting.name}, 잘 봤나요?</span><span style={{ display:"block", marginTop:3, fontSize:15, fontWeight:600, color:C.accent }}>결과 적기</span>
+            </button>
+            <button onClick={()=>mutate((prev)=>({ ...prev, resultSkip:[...(prev.resultSkip||[]), waiting.id].slice(-50) }))} aria-label="결과 적기 알림 끄기" style={{ width:48, height:56, border:"none", background:"none", color:C.muted, fontSize:20, cursor:"pointer", padding:0 }}>×</button>
+          </div>
+        </section>
+      )}
+
+      <ListRows style={{ marginTop:exam || waiting ? 14 : 28 }} rows={[
         { key:"log", label:"지난 기록", value:logCount ? `${logCount}번` : "", onClick:()=>setOpen("history") },
         { key:"score", label:"점수", value:lastScore ? `${lastScore.score}` : "", onClick:()=>setOpen("score") },
-        { key:"exam", label:"시험", value:exams.next.length ? `${exams.next.length}개` : "", onClick:()=>setOpen("exam") },
+        { key:"result", label:"시험 결과", value:results.length ? (passed ? `합격 ${passed}번` : `${results.length}번`) : "", onClick:()=>setOpen("results") },
+        { key:"exam", label:"다가오는 시험", value:exams.next.length ? `${exams.next.length}개` : "", onClick:()=>setOpen("exam") },
         shelfBooks.length>0 && shelfBooks.length%4===0 && { key:"add", label:"과목 넣기", value:"", onClick:()=>setOpen("add") },
         { key:"toeic", label:toeic ? "토익이랑 단어장 숨기기" : "토익이랑 단어장 켜기", value:"", onClick:flip },
       ]} />
@@ -157,19 +192,23 @@ export default function Study({ data, mutate }) {
   );
 }
 
-function SubjectPage({ name, data, header, exam, done, onAdd, onEdit, open, setOpen, setGoal, onFinish, onReturn, onDrop, sheets }) {
+function SubjectPage({ name, data, header, exam, done, onAdd, onEdit, open, setOpen, setResult, setGoal, onFinish, onReturn, onDrop, sheets }) {
   const logs = (data.study||[]).filter((s)=>s.subject===name).reverse().sort((a,b)=>b.date.localeCompare(a.date));
   const sun = dayKeyAt(sundayOf(new Date())), today = todayKey(), sum = (l)=>l.reduce((a, s)=>a+num(s.minutes), 0);
   const inWeek = logs.filter((s)=>s.date>=sun), week = sum(inWeek), now = sum(logs.filter((s)=>s.date===today)), goal = num(data.studyGoals[name]);
   const top = Math.max(goal, week, 60), toeic = isToeicName(name);
   const [n, setN] = useState(8), [part, setPart] = useState(()=>logs.find((s)=>s.part)?.part || "lc");
   const parts = toeic ? TOEIC_PARTS.map((p)=>({ ...p, min:sum(inWeek.filter((s)=>s.part===p.k)) })) : [], skipped = parts.filter((p)=>!p.min);
-  const score = [...data.scores].filter((s)=>sameTopic(name, s.type)).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const score = scoresOf(data).filter((s)=>s.type===name || sameTopic(name, s.type)).pop(), res = resultsOf(data).find((r)=>sameTopic(name, r.name));
   return (
     <div style={{ paddingBottom:84 }}>
       {header(name, exam && <span style={{ ...disp, flexShrink:0, paddingLeft:10, fontSize:22, color:C.accent }}>{exam.left===0 ? "D-DAY" : `D-${exam.left}`}</span>)}
       <section style={{ padding:"14px 20px 0" }}>
-        {done ? <p style={{ margin:0, fontSize:16, lineHeight:1.5, color:"#D5D9E0" }}>{dayTitle(done.at, true)}에 다 본 책이에요. 모두 <b style={{ color:C.text }}>{fmtMin(sum(logs))}</b> 공부했어요.</p> : (<>
+        {done ? (<>
+          {res && <div style={{ ...disp, fontSize:34, lineHeight:1.2, marginBottom:6, color:res.pass==="합격" ? C.good : C.text }}>{resultText(res)}</div>}
+          <p style={{ margin:0, fontSize:16, lineHeight:1.5, color:"#D5D9E0", wordBreak:"keep-all" }}>{res ? `${dayTitle(res.date, true)}에 본 시험이에요.` : `${dayTitle(done.at, true)}에 다 본 책이에요.`}{logs.length>0 && <> 모두 <b style={{ color:C.text }}>{fmtMin(sum(logs))}</b> 공부했어요.</>}</p>
+          {res?.note && <p style={{ margin:"10px 0 0", fontSize:16, lineHeight:1.5, overflowWrap:"anywhere" }}>{res.note}</p>}
+        </>) : (<>
           <div style={{ display:"flex", alignItems:"baseline", justifyContent:"space-between", gap:10 }}><span style={{ ...disp, fontSize:30, lineHeight:1.2, whiteSpace:"nowrap" }}>{fmtMin(week)}</span><span style={{ fontSize:15, color:"#D5D9E0", textAlign:"right" }}>{!goal ? "이번 주" : week>=goal ? "목표를 채웠어요" : `이번 주 목표 ${fmtMin(goal)}`}</span></div>
           <div role="img" aria-label={`이번 주 ${fmtMin(week)}, 오늘 ${fmtMin(now)}`} style={{ display:"flex", height:26, marginTop:10, borderRadius:5, overflow:"hidden", background:C.surface2 }}><span style={{ width:`${(week-now)/top*100}%`, background:goal && week>=goal ? FULL : FILL }} /><span style={{ width:`${now/top*100}%`, background:C.accent, transition:"width .3s" }} /></div>
           {toeic && <div style={{ marginTop:16 }}><PartPick value={part} onPick={setPart} /></div>}
@@ -189,18 +228,20 @@ function SubjectPage({ name, data, header, exam, done, onAdd, onEdit, open, setO
       )}
 
       <section style={{ padding:"14px 16px 0" }}>
-        {logs.length ? <LogRows logs={logs.slice(0, n)} onPick={onEdit} /> : <p style={{ margin:"6px 4px", fontSize:15, lineHeight:1.5, color:C.muted }}>아직 기록이 없어요. 위에서 공부한 시간을 눌러 넣어요.</p>}
+        {logs.length ? <LogRows logs={logs.slice(0, n)} onPick={onEdit} /> : !done && <p style={{ margin:"6px 4px", fontSize:15, lineHeight:1.5, color:C.muted }}>아직 기록이 없어요. 위에서 공부한 시간을 눌러 넣어요.</p>}
         {logs.length>n && <button onClick={()=>setN(n+20)} style={{ width:"100%", height:52, border:"none", background:"none", color:C.accent, fontSize:15, fontWeight:600, cursor:"pointer" }}>{logs.length-n}개 더 보기</button>}
       </section>
 
       <ListRows style={{ marginTop:22 }} rows={[
         !done && { key:"goal", label:"주간 목표", value:goal ? fmtMin(goal) : "안 정함", onClick:()=>setOpen("goal") },
         { key:"score", label:"점수", value:score ? `${score.score}` : "", onClick:()=>setOpen("score") },
+        { key:"result", label:"시험 결과", value:res ? resultText(res) : "적기", onClick:()=>setResult(res ? { result:res } : exam && exam.left===0 ? { exam } : { name, ...(done ? { date:done.at, pass:done.result==="합격" ? "합격" : "" } : {}) }) },
         done ? { key:"back", label:"책장에 다시 꽂기", value:"", onClick:onReturn } : logs.length ? { key:"done", label:"다 본 책으로 옮기기", value:"", onClick:()=>setOpen("finish") } : { key:"drop", label:"책장에서 빼기", value:"", onClick:onDrop },
+        done && !logs.length && { key:"drop", label:"책장에서 빼기", value:"", onClick:onDrop },
       ]} />
 
       {open==="goal" && <GoalSheet name={name} goal={goal} onClose={()=>setOpen(null)} onSave={(m)=>{ setGoal(m); setOpen(null); }} />}
-      {open==="finish" && <FinishSheet name={name} onClose={()=>setOpen(null)} onDone={(r)=>{ setOpen(null); onFinish(r); }} />}
+      {open==="finish" && <FinishSheet name={name} onClose={()=>setOpen(null)} onDone={(r)=>{ setOpen(null); if (r==="합격" && !res) setResult({ name, pass:"합격" }); else onFinish(r); }} />}
       {open==="log" && <LogSheet subject={name} onClose={()=>setOpen(null)} onSave={(v)=>{ onAdd(v); setOpen(null); }} />}
       {sheets}
     </div>
