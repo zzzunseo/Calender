@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { disp, TYPES, PARTS, partBreakdown, CARDIO, WEEKDAYS, STUDY_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, didWorkout, emptyDay, stepsToKcal, burnedKcal, planDate, QuickWorkoutBlock, SleepBlock, FoodSection, LineChart, SheetLayer, ConfirmX, inp, primary, ghost, stepBtn, chip, sheet, grip, busyPeriodOn, PLAN_CATS, planCat, planTimeLabel, sortPlans, show1, isStudying } from "../shared.jsx";
+import { disp, TYPES, PARTS, partBreakdown, WEEKDAYS, STUDY_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, didWorkout, emptyDay, stepsToKcal, burnedKcal, planDate, QuickWorkoutBlock, CardioBlock, SleepBlock, FoodSection, LineChart, SheetLayer, ConfirmX, inp, primary, ghost, stepBtn, chip, sheet, grip, busyPeriodOn, PLAN_CATS, planCat, planTimeLabel, sortPlans, show1, isStudying } from "../shared.jsx";
 import { Ico, Icon } from "../icons.jsx";
 import { ListRows, InfoSheet } from "./ListSheet.jsx";
 import { CalHead, MonthSheet, MetricTabs, DayGrid, DayHead, Figs, WeekHead, WeekLog, PartLast, HalfYear, PlanRow, CELL, SOFT, RED_DAY, bigWhite, bigGray, comma, shortPart, workName, kcalOf, cardioName, partLast, halfYear, sundayOf, weekKeys, dayKeyAt, dateOf, agoLabel, dayTitle } from "./CalendarParts.jsx";
@@ -866,8 +866,6 @@ function DayEditor({ foodOnly, dateKey, day, schedule, onClose, updateDay, favPr
   const removeRoutine = (id) => { const r=(routines||[]).find(x=>x.id===id);
     mutate((prev)=>({ ...prev, routines:prev.routines.filter(x=>x.id!==id) }), r?`루틴 "${r.name}"`:"루틴"); };
 
-  const setCardioType = (tp)=> setDraft((d)=> d.cardio&&d.cardio.type===tp?{...d,cardio:null}:{ ...d, cardio:{ type:tp, min:d.cardio?.min||20, kcal:d.cardio?.kcal||0 } });
-  const setCardioField = (f,v)=> setDraft((d)=>({ ...d, cardio:{ ...d.cardio, [f]:v } }));
 
   const addExercise = () => { if(!exName.trim()) return;
     setDraft((d)=>({ ...d, lifts:[...d.lifts, { id:uid(), name:exName.trim(), sets:[] }] })); setExName(""); };
@@ -946,6 +944,9 @@ function DayEditor({ foodOnly, dateKey, day, schedule, onClose, updateDay, favPr
             onChangePartSets={(v)=>setDraft({ ...draft, partSets:v })}
             onChangeMainLift={(v)=>setDraft({ ...draft, mainLift:v })} schedule={schedule} />
 
+          <SecLabel>유산소</SecLabel>
+          <CardioBlock value={draft.cardio} onChange={(v)=>setDraft((d)=>({ ...d, cardio:v }))} />
+
           <SecLabel>세트 · 무게</SecLabel>
           {(routines.length>0 || draft.lifts.length>0) && (
             <div style={{ display:"flex", flexWrap:"wrap", gap:7, marginBottom:10, alignItems:"center" }}>
@@ -1015,24 +1016,6 @@ function DayEditor({ foodOnly, dateKey, day, schedule, onClose, updateDay, favPr
             <input value={exName} onChange={(e)=>setExName(e.target.value)} placeholder="종목 추가 (예: 벤치프레스)" style={{...inp, flex:1, minWidth:0}} />
             <button onClick={addExercise} style={ghost}>추가</button>
           </div>
-
-          <SecLabel>유산소</SecLabel>
-          <div style={{ display:"flex", gap:7 }}>
-            {Object.entries(CARDIO).map(([k,c])=>{ const on=draft.cardio?.type===k;
-              return <button key={k} onClick={()=>setCardioType(k)} style={{...chip(on,c.color), flex:1, textAlign:"center"}}>{c.label}</button>; })}
-          </div>
-          {draft.cardio && (
-            <div style={{ display:"flex", gap:10, marginTop:10 }}>
-              <div style={{ flex:1 }}><div style={{ fontSize:12, color:C.muted, marginBottom:4 }}>시간(분)</div>
-                <div style={{ display:"flex", alignItems:"center", gap:8, background:C.surface2, borderRadius:6, padding:"6px 8px" }}>
-                  <button onClick={()=>setCardioField("min",Math.max(0,(draft.cardio.min||0)-5))} style={stepBtn}>–</button>
-                  <span style={{ flex:1, textAlign:"center", fontWeight:700 }}>{draft.cardio.min}</span>
-                  <button onClick={()=>setCardioField("min",(draft.cardio.min||0)+5)} style={stepBtn}>+</button>
-                </div></div>
-              <div style={{ flex:1 }}><div style={{ fontSize:12, color:C.muted, marginBottom:4 }}>소모 kcal</div>
-                <input value={draft.cardio.kcal||""} onChange={(e)=>setCardioField("kcal",num(e.target.value))} inputMode="numeric" placeholder="예: 120" style={{...inp, width:"100%", boxSizing:"border-box", padding:"11px 10px"}} /></div>
-            </div>
-          )}
 
           <SecLabel>걸음수</SecLabel>
           <div style={{ display:"flex", gap:7, alignItems:"center" }}>

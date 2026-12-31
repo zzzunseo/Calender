@@ -1045,6 +1045,45 @@ export function QuickWorkoutBlock({ partSets, mainLift, onChangePartSets, onChan
   );
 }
 
+// 유산소 고르기 — 오늘 탭 운동 기록과 캘린더 하루 창이 같이 쓴다. 고른 걸 다시 누르면 지워진다
+export function CardioBlock({ value, onChange }) {
+  const v = value || null;
+  const cur = v ? (CARDIO[v.type] ? v.type : "etc") : null;   // 예전 데이터의 모르는 종류는 기타로 본다
+  const setMin = (m)=> onChange({ ...v, min:Math.max(0, Math.min(600, Math.round(num(m)))) });
+  const side = { width:44, height:48, padding:0, border:"none", background:"none", color:C.text, fontSize:20, fontWeight:700, cursor:"pointer", flexShrink:0 };
+  const field = { width:"100%", minWidth:0, border:"none", outline:"none", background:"none", color:C.text, fontSize:17, fontWeight:700, textAlign:"center", padding:0, fontFamily:"inherit" };
+  return (
+    <div>
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(2, minmax(0, 1fr))", gap:6 }}>
+        {Object.entries(CARDIO).map(([k,c])=>(
+          <button key={k} onClick={()=>onChange(cur===k ? null : { type:k, min:v?.min||20, kcal:v?.kcal||0 })} aria-pressed={cur===k}
+            style={{ height:44, padding:0, border:"none", borderRadius:6, cursor:"pointer", fontSize:14, fontWeight:600, background:cur===k?C.accent:C.surface2, color:cur===k?C.ink:C.text }}>{c.label}</button>
+        ))}
+      </div>
+      {v && (
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(2, minmax(0, 1fr))", gap:6, marginTop:12 }}>
+          <div>
+            <div style={{ fontSize:13, color:C.muted, marginBottom:6 }}>시간</div>
+            <div style={{ display:"flex", alignItems:"center", height:48, background:C.surface2, borderRadius:6 }}>
+              <button onClick={()=>setMin(num(v.min)-5)} aria-label="5분 줄이기" style={side}>−</button>
+              <input value={v.min||""} onChange={(e)=>setMin(e.target.value.replace(/[^0-9]/g,""))} onFocus={(e)=>e.target.select()} inputMode="numeric" aria-label="유산소 시간(분)" placeholder="0" style={field} />
+              <span style={{ fontSize:14, color:C.muted, flexShrink:0 }}>분</span>
+              <button onClick={()=>setMin(num(v.min)+5)} aria-label="5분 늘리기" style={side}>+</button>
+            </div>
+          </div>
+          <div>
+            <div style={{ fontSize:13, color:C.muted, marginBottom:6 }}>태운 칼로리, 몰라도 돼요</div>
+            <div style={{ display:"flex", alignItems:"center", height:48, background:C.surface2, borderRadius:6, padding:"0 12px" }}>
+              <input value={v.kcal||""} onChange={(e)=>onChange({ ...v, kcal:Math.min(5000, num(e.target.value.replace(/[^0-9]/g,""))) })} inputMode="numeric" aria-label="태운 칼로리" placeholder="비워 두기" style={{ ...field, textAlign:"left" }} />
+              <span style={{ fontSize:14, color:C.muted, flexShrink:0 }}>kcal</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ================= 습관 트래커 =================
 
 export const CONDITION_LABELS = { 1:"최악", 2:"나쁨", 3:"보통", 4:"좋음", 5:"최고" };

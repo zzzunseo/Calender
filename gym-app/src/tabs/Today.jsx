@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, Fragment } from "react";
 import { searchAll, searchFmtDate } from "../search.js";
-import { disp, TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, stepsToKcal, burnedKcal, MACRO_GOALS, MEASURE_INTERVAL, isStudying, rd1, macroTargets, planDate, QuickWorkoutBlock, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, Row, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList, busyStatus, weekStreak, normalSessions, busyKcalCut, sessionKcal, busyUsage, mondayOf, addDaysKey, BUSY_MAX_WEEKS, proteinRangeKg, busyPeriodOn, sortPlans, upcomingExams, activeDues, dDayLabel, planCat, planTimeLabel } from "../shared.jsx";
+import { disp, TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, stepsToKcal, burnedKcal, MACRO_GOALS, MEASURE_INTERVAL, isStudying, rd1, macroTargets, planDate, QuickWorkoutBlock, CardioBlock, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, Row, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList, busyStatus, weekStreak, normalSessions, busyKcalCut, sessionKcal, busyUsage, mondayOf, addDaysKey, BUSY_MAX_WEEKS, proteinRangeKg, busyPeriodOn, sortPlans, upcomingExams, activeDues, dDayLabel, planCat, planTimeLabel } from "../shared.jsx";
 import { Icon, Ico } from "../icons.jsx";
 import { Barbell, FoodPlateList, EnergyPanel, TodoRow, Tiles, Composer, COMPOSER_H, FoodSheet } from "./TodayParts.jsx";
 
@@ -445,7 +445,7 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
       <span>{left}</span>{right && <span>하루 평균 <b style={{ color:col }}>{right}</b></span>}</div>
   );
   const tileDefs = {
-    quick: { title:"운동 기록", summary: hasWorkout ? [t ? t.label : null, partText || day.mainLift?.name || (day.cardio ? `유산소 ${day.cardio.min}분` : "")].filter(Boolean).join(", ") : "아직 없음",
+    quick: { title:"운동 기록", summary: hasWorkout ? [t ? t.label : null, partText || day.mainLift?.name, day.cardio ? `유산소 ${day.cardio.min}분` : null].filter(Boolean).join(", ") : "아직 없음",
       body: (<>
         {hasWorkout && (
           <Card>
@@ -476,6 +476,8 @@ export default function Today({ data, updateDay, addFoodsToday, target, tdee, we
             <QuickWorkoutBlock partSets={day.partSets} mainLift={day.mainLift}
               onChangePartSets={(v)=>updateDay(k,{partSets:v})}
               onChangeMainLift={(v)=>updateDay(k,{mainLift:v})} schedule={data.schedule} />
+            <div style={{ fontSize:12, color:C.muted, margin:"16px 0 6px" }}>유산소</div>
+            <CardioBlock value={day.cardio} onChange={(v)=>updateDay(k,{cardio:v})} />
           </div>
           {day.mainLift?.name && (()=>{
             const hist = mainLiftHistory(data.schedule, day.mainLift.name);
