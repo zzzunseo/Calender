@@ -805,7 +805,7 @@ export function UndoToast({ state, onUndo, onClose, lift=0 }) {
       background:C.surface, border:`1px solid ${tint(C.amber,0.5)}`, borderRadius:8, padding:"11px 13px",
       display:"flex", alignItems:"center", gap:10, boxShadow:"0 6px 20px rgba(0,0,0,0.45)" }}>
       <span style={{ flex:1, minWidth:0, fontSize:13, color:C.text, fontWeight:600, overflow:"hidden",
-        textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{state.label} 삭제됨</span>
+        textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{/* 지운 게 아닐 때는 { text }로 문장을 통째로 넘긴다 */}{state.label.text || `${state.label} 삭제됨`}</span>
       <button onClick={onUndo} style={{ background:tint(C.amber,0.16), border:`1px solid ${C.amber}`, color:C.amber,
         borderRadius:6, padding:"6px 13px", fontSize:12, fontWeight:700, cursor:"pointer", flexShrink:0 }}>되돌리기</button>
       <button onClick={onClose} style={{ background:"none", border:"none", color:C.muted, fontSize:16,

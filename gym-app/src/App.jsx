@@ -348,7 +348,7 @@ export default function App() {
         {/* 탭 코드를 불러오는 동안 자리표시를 보여준다 */}
         <Suspense fallback={<TabFallback />}>
           {tab==="today" && <Today data={viewData} updateDay={updateDay} addFoodsToday={addFoodsToday} target={proteinTarget()} tdee={tdeeNow()} weight={latestWeight()} favProps={favProps} apiKey={data.profile.apiKey} customFoods={data.customFoods} mutate={mutate} goToTab={goToTab} onQuick={()=>setQuickOpen(true)} foodSheet={foodSheet} setFoodSheet={setFoodSheet} />}
-          {tab==="calendar" && <Calendar data={data} persist={persist} updateDay={updateDay} favProps={favProps} apiKey={data.profile.apiKey} customFoods={data.customFoods} routines={data.routines} mutate={mutate} />}
+          {tab==="calendar" && <Calendar data={data} persist={persist} updateDay={updateDay} favProps={favProps} apiKey={data.profile.apiKey} customFoods={data.customFoods} routines={data.routines} mutate={mutate} tdee={tdeeNow()} surplus={surplusNow} />}
           {tab==="foods" && <Foods addFoodsToday={addFoodsToday} apiKey={data.profile.apiKey} customFoods={data.customFoods} mutate={mutate} schedule={data.schedule} favorites={data.favorites} mealSets={data.mealSets} target={proteinTarget()} tdee={tdeeNow()} surplus={surplusNow} addFavorite={addFavorite} removeFavorite={removeFavorite} barcodes={data.barcodes} foodPrefs={data.foodPrefs||{}} focus={tabFocus} onFocusDone={()=>setTabFocus(null)} />}
           {tab==="study" && <Study data={data} persist={persist} mutate={mutate} />}
           {tab==="stats" && <Stats data={viewData} target={proteinTarget()} tdee={tdeeNow()} weight={latestWeight()} mutate={mutate} goToTab={goToTab} />}

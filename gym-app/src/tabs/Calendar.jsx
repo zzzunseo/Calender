@@ -1,34 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { disp, TYPES, PARTS, PART_GROUPS, partBreakdown, CARDIO, WEEKDAYS, STUDY_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, didWorkout, emptyDay, stepsToKcal, burnedKcal, planDate, QuickWorkoutBlock, SleepBlock, FoodSection, LineChart, SheetLayer, ConfirmX, inp, primary, ghost, stepBtn, chip, sheet, grip, cardioInfo, busyPeriodOn, PLAN_CATS, planCat, planTimeLabel, sortPlans, upcomingExams, activeDues, dDayLabel } from "../shared.jsx";
+import { disp, TYPES, PARTS, partBreakdown, CARDIO, WEEKDAYS, STUDY_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, didWorkout, emptyDay, stepsToKcal, burnedKcal, planDate, QuickWorkoutBlock, SleepBlock, FoodSection, LineChart, SheetLayer, ConfirmX, inp, primary, ghost, stepBtn, chip, sheet, grip, busyPeriodOn, PLAN_CATS, planCat, planTimeLabel, sortPlans, show1, isStudying } from "../shared.jsx";
 import { Ico, Icon } from "../icons.jsx";
-
-const groupOfPart = (p)=> PART_GROUPS.find(g=>g.parts.includes(p)) || null;
-// 좁은 캘린더 칸에서도 읽히도록 부위명을 줄인다
-
-const PART_SHORT = { "가슴안쪽":"안쪽", "후면어깨":"후면", "삼두":"삼두", "이두":"이두", "둔근":"둔근", "복근":"복근" };
-
-const shortPart = (p)=> PART_SHORT[p] || p;
-// 부위별 마지막 운동일 — 2~3부위씩 조합해서 하면 "어디가 밀렸나"가 가장 중요한 정보
-
-const lastPartDates = (schedule) => {
-  const map = {};   // 부위 → { date, sets }
-  for (const dk of Object.keys(schedule||{})) {
-    const ps = schedule[dk]?.partSets || {};
-    for (const [part, v] of Object.entries(ps)) {
-      if (num(v) <= 0) continue;
-      if (!map[part] || dk > map[part].date) map[part] = { date: dk, sets: num(v) };
-    }
-  }
-  const t = new Date(); t.setHours(0,0,0,0);
-  return PARTS.map((part)=>{
-    const hit = map[part];
-    if (!hit) return { part, date:null, daysAgo:null, sets:0, group:groupOfPart(part) };
-    const d = new Date(hit.date+"T00:00:00");
-    return { part, date:hit.date, daysAgo: Math.round((t-d)/86400000), sets:hit.sets, group:groupOfPart(part) };
-  });
-};
-
-// 그 날 한 부위들을 세트수 많은 순으로 정리 (라벨·색막대 공용)
+import { ListRows, InfoSheet } from "./ListSheet.jsx";
+import { CalHead, MonthSheet, MetricTabs, DayGrid, DayHead, Figs, WeekHead, WeekLog, PartLast, HalfYear, PlanRow, CELL, SOFT, RED_DAY, bigWhite, bigGray, comma, shortPart, workName, kcalOf, cardioName, partLast, halfYear, sundayOf, weekKeys, dayKeyAt, dateOf, agoLabel, dayTitle } from "./CalendarParts.jsx";
 
 const PRESET = { 1:"legs", 2:"push", 3:"pull", 4:"upper", 5:"legs", 6:"rest", 0:"rest" };
 
@@ -123,377 +97,6 @@ const downloadICS = (items, filename) => {
 };
 
 // ================= 메인 =================
-
-function LogHeatmap({ schedule, onOpen }) {
-  const WEEKS = 26;
-  const CELL = 13, GAP = 3;
-  const today = new Date(); today.setHours(0,0,0,0);
-  // 이번 주 토요일까지 채워서 열이 깔끔하게 끝나도록
-  const end = new Date(today); end.setDate(today.getDate() + (6-today.getDay()));
-  const start = new Date(end); start.setDate(end.getDate() - (WEEKS*7 - 1));
-
-  // 주 단위 열 구성 (열=주, 행=요일)
-  const cols = [];
-  for (let w=0; w<WEEKS; w++) {
-    const col = [];
-    for (let dow=0; dow<7; dow++) {
-      const d = new Date(start); d.setDate(start.getDate() + w*7 + dow);
-      col.push({ d, kk: keyOf(d.getFullYear(), d.getMonth(), d.getDate()) });
-    }
-    cols.push(col);
-  }
-
-  const setsOf = (kk)=> partBreakdown(schedule[kk]?.partSets).total;
-  const allSets = cols.flat().map(c=>setsOf(c.kk)).filter(v=>v>0);
-  const maxSets = allSets.length ? Math.max(...allSets) : 1;
-  // 4단계 강도
-  const levelOf = (v)=> v<=0 ? 0 : v <= maxSets*0.25 ? 1 : v <= maxSets*0.5 ? 2 : v <= maxSets*0.75 ? 3 : 4;
-  const shade = (lv)=> lv===0 ? C.surface2 : tint(C.accent, 0.2 + lv*0.2);
-
-  // 통계
-  const totalSets = cols.flat().reduce((s,c)=>s+setsOf(c.kk),0);
-  const activeDays = cols.flat().filter(c=> c.d<=today && didWorkout(schedule[c.kk])).length;
-  const elapsedDays = cols.flat().filter(c=>c.d<=today).length;
-  const avgPerWeek = elapsedDays>0 ? (activeDays/elapsedDays*7).toFixed(1) : "0";
-
-  // 월 라벨: 각 열의 1일이 포함된 주에 표시
-  const monthLabel = (w)=>{
-    const col = cols[w];
-    const first = col.find(c=>c.d.getDate()<=7);
-    if (!first) return null;
-    if (w>0) {
-      const prev = cols[w-1].find(c=>c.d.getDate()<=7);
-      if (prev && prev.d.getMonth()===first.d.getMonth()) return null;
-    }
-    return `${first.d.getMonth()+1}월`;
-  };
-
-  return (
-    <div>
-      <div style={{ padding:"12px 18px 10px" }}>
-        <div style={{ display:"flex", alignItems:"baseline", justifyContent:"space-between" }}>
-          <span style={{ fontSize:18, fontWeight:700, letterSpacing:-0.3 }}>최근 6개월</span>
-          <span style={{ fontSize:12, color:C.muted }}>주 {avgPerWeek}회 · 총 {totalSets}세트</span>
-        </div>
-      </div>
-
-      {/* 잔디 */}
-      <div style={{ padding:"0 18px", overflowX:"auto" }}>
-        <div style={{ display:"inline-block", minWidth:"100%" }}>
-          {/* 월 라벨 */}
-          <div style={{ display:"flex", gap:GAP, marginLeft:16, marginBottom:3, height:11 }}>
-            {cols.map((_,w)=>(
-              <div key={w} style={{ width:CELL, fontSize:10, color:C.muted, fontWeight:600, whiteSpace:"nowrap" }}>
-                {monthLabel(w)}
-              </div>
-            ))}
-          </div>
-          <div style={{ display:"flex", gap:GAP }}>
-            {/* 요일 라벨 */}
-            <div style={{ display:"flex", flexDirection:"column", gap:GAP, width:13, flexShrink:0 }}>
-              {WEEKDAYS.map((w,i)=>(
-                <div key={i} style={{ height:CELL, fontSize:10, color:C.muted, lineHeight:`${CELL}px`,
-                  opacity: i%2===1?1:0 }}>{w}</div>
-              ))}
-            </div>
-            {/* 열 */}
-            {cols.map((col,w)=>(
-              <div key={w} style={{ display:"flex", flexDirection:"column", gap:GAP }}>
-                {col.map((c)=>{
-                  const future = c.d > today;
-                  const v = setsOf(c.kk);
-                  const lv = levelOf(v);
-                  const isT = c.kk===todayKey();
-                  return (
-                    <button key={c.kk} onClick={()=> !future && onOpen(c.kk)} disabled={future}
-                      title={`${c.kk} · ${v}세트`}
-                      style={{ width:CELL, height:CELL, borderRadius:3, padding:0, cursor:future?"default":"pointer",
-                        background: future ? "transparent" : shade(lv),
-                        border: isT ? `1.5px solid ${C.accent}` : future ? "none" : `1px solid ${C.line}`,
-                        opacity: future?0.25:1 }} />
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* 강도 안내 */}
-      <div style={{ display:"flex", alignItems:"center", gap:6, padding:"12px 18px 0", justifyContent:"flex-end" }}>
-        <span style={{ fontSize:11, color:C.muted }}>적음</span>
-        {[0,1,2,3,4].map(lv=>(
-          <div key={lv} style={{ width:11, height:11, borderRadius:3, background:shade(lv), border:`1px solid ${C.line}` }} />
-        ))}
-        <span style={{ fontSize:11, color:C.muted }}>많음</span>
-      </div>
-      <div style={{ fontSize:11, color:C.muted, padding:"8px 18px 0", textAlign:"center", lineHeight:1.5 }}>
-        칸을 탭하면 그날 기록을 볼 수 있어요 · 색이 진할수록 세트수가 많아요
-      </div>
-    </div>
-  );
-}
-
-// 주간 보기 — 한 주를 세로로 크게. 칸이 넓어 부위·세트를 다 적을 수 있다
-
-function LogWeek({ weekAnchor, setWeekAnchor, schedule, studyDates, calWeight, onOpen }) {
-  const base = new Date(weekAnchor); base.setHours(0,0,0,0);
-  const sun = new Date(base); sun.setDate(base.getDate()-base.getDay());
-  const days = [...Array(7)].map((_,i)=>{ const d=new Date(sun); d.setDate(sun.getDate()+i); return d; });
-  const keys = days.map(d=>keyOf(d.getFullYear(),d.getMonth(),d.getDate()));
-  const todayK = todayKey();
-  const isThisWeek = keys.includes(todayK);
-  const moveWeek = (d)=>{ const n=new Date(sun); n.setDate(sun.getDate()+d*7); setWeekAnchor(n); };
-
-  // 주간 합계
-  const totalSets = keys.reduce((s,kk)=>s+partBreakdown(schedule[kk]?.partSets).total,0);
-  const workoutDays = keys.filter(kk=>didWorkout(schedule[kk])).length;
-  const weekGroups = PART_GROUPS.map((g)=>({
-    key:g.key, color:g.color,
-    sets: keys.reduce((s,kk)=>{
-      const ps = schedule[kk]?.partSets || {};
-      return s + g.parts.reduce((a,p)=>a+num(ps[p]),0);
-    },0),
-  })).filter(g=>g.sets>0);
-
-  return (
-    <div>
-      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"12px 18px 10px", gap:8 }}>
-        <span style={{ fontSize:18, fontWeight:700, letterSpacing:-0.3 }}>
-          {sun.getMonth()+1}.{sun.getDate()} ~ {days[6].getMonth()+1}.{days[6].getDate()}
-        </span>
-        <div style={{ display:"flex", gap:6, alignItems:"center" }}>
-          {!isThisWeek && (
-            <button onClick={()=>setWeekAnchor(new Date())}
-              style={{ background:tint(C.accent,0.14), border:`1px solid ${tint(C.accent,0.45)}`, color:C.accent,
-                borderRadius:6, padding:"6px 12px", fontSize:12, fontWeight:700, cursor:"pointer", whiteSpace:"nowrap" }}>이번 주</button>
-          )}
-          <button onClick={()=>moveWeek(-1)} style={navBtn}>‹</button>
-          <button onClick={()=>moveWeek(1)} style={navBtn}>›</button>
-        </div>
-      </div>
-
-      {/* 주간 요약 */}
-      {totalSets>0 && (
-        <div style={{ margin:"0 18px 12px", padding:"12px", background:C.surface, border:"none", borderRadius:8 }}>
-          <div style={{ display:"flex", alignItems:"baseline", justifyContent:"space-between", marginBottom:9 }}>
-            <span style={{ fontSize:12, color:C.muted, fontWeight:600 }}>이번 주 볼륨</span>
-            <span style={{ fontSize:13, color:C.muted }}><b style={{color:C.text, fontSize:16}}>{totalSets}</b>세트 · 운동 {workoutDays}일</span>
-          </div>
-          <div style={{ display:"flex", gap:2, height:8, borderRadius:3, overflow:"hidden" }}>
-            {weekGroups.map((g)=>(<div key={g.key} style={{ flex:g.sets, background:g.color }} />))}
-          </div>
-          <div style={{ display:"flex", gap:10, marginTop:8, flexWrap:"wrap" }}>
-            {weekGroups.map((g)=>(
-              <span key={g.key} style={{ fontSize:11, fontWeight:600, color:g.color }}>{g.key} {g.sets}</span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 날짜별 카드 */}
-      <div style={{ display:"flex", flexDirection:"column", gap:7, padding:"0 18px" }}>
-        {days.map((d,i)=>{
-          const kk = keys[i]; const e = schedule[kk]; const isT = kk===todayK;
-          const bd = partBreakdown(e?.partSets);
-          const t = e?.type ? TYPES[e.type] : null;
-          const kcalIn = (e?.foods||[]).reduce((s,f)=>s+num(f.kcal),0);
-          const burn = burnedKcal(e, calWeight);
-          const water = num(e?.water);
-          const hasAny = bd.total>0 || t || kcalIn>0 || water>0 || e?.cardio || studyDates.has(kk);
-          return (
-            <button key={kk} onClick={()=>onOpen(kk)} style={{
-              display:"flex", gap:11, padding:"11px 13px", borderRadius:8, cursor:"pointer", textAlign:"left",
-              background: isT?tint(C.accent,0.08):C.surface,
-              border:`1px solid ${isT?tint(C.accent,0.5):"transparent"}`, alignItems:"flex-start" }}>
-              {/* 날짜 */}
-              <div style={{ width:34, flexShrink:0, textAlign:"center" }}>
-                <div style={{ fontSize:11, fontWeight:600, color:i===0?"#FF7B72":i===6?"#7FAEFF":C.muted }}>{WEEKDAYS[i]}</div>
-                <div style={{ fontSize:18, fontWeight:700, color:isT?C.accent:C.text, lineHeight:1.15 }}>{d.getDate()}</div>
-              </div>
-              {/* 내용 */}
-              <div style={{ flex:1, minWidth:0 }}>
-                {!hasAny ? (
-                  <div style={{ fontSize:12, color:C.muted, paddingTop:5 }}>기록 없음</div>
-                ) : (<>
-                  {bd.total>0 && (<>
-                    <div style={{ display:"flex", gap:2, height:4, borderRadius:3, overflow:"hidden", marginBottom:6 }}>
-                      {bd.groups.map((g)=>(<div key={g.key} style={{ flex:g.sets, background:g.color }} />))}
-                    </div>
-                    <div style={{ display:"flex", flexWrap:"wrap", gap:5 }}>
-                      {bd.entries.map((x)=>{
-                        const g = groupOfPart(x.part);
-                        const col = g ? g.color : C.muted;
-                        return (
-                          <span key={x.part} style={{ fontSize:11, fontWeight:700, color:col,
-                            background:tint(col,0.13), borderRadius:6, padding:"2px 8px" }}>
-                            {shortPart(x.part)} {x.sets}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </>)}
-                  {t && bd.total===0 && <div style={{ fontSize:13, fontWeight:700, color:t.color }}>{t.label}</div>}
-                  {e?.mainLift?.name && (
-                    <div style={{ fontSize:11, color:C.muted, marginTop:5 }}>
-                      {e.mainLift.name} {e.mainLift.w?`${e.mainLift.w}kg`:""} {e.mainLift.r?`× ${e.mainLift.r}`:""}
-                    </div>
-                  )}
-                  {/* 그 외 지표 */}
-                  <div style={{ display:"flex", gap:9, marginTop:6, flexWrap:"wrap", fontSize:11 }}>
-                    {kcalIn>0 && <span style={{ color:"#FF9BB8", fontWeight:600 }}>{Math.round(kcalIn)}</span>}
-                    {burn>0 && <span style={{ color:"#4FC27E", fontWeight:600 }}>{burn}</span>}
-                    {water>0 && <span style={{ color:"#6FB9F2", fontWeight:600 }}>{water}잔</span>}
-                    {e?.cardio && <span style={{ color:cardioInfo(e.cardio.type).color, fontWeight:600 }}>{e.cardio.min}분</span>}
-                    {studyDates.has(kk) && <span style={{ color:STUDY_ACCENT, fontWeight:600 }}><Icon name="book" size={13} /></span>}
-                  </div>
-                </>)}
-              </div>
-              {bd.total>0 && (
-                <div style={{ flexShrink:0, textAlign:"right", paddingTop:2 }}>
-                  <div style={{ fontSize:16, fontWeight:700, color:C.accent, lineHeight:1 }}>{bd.total}</div>
-                  <div style={{ fontSize:10, color:C.muted }}>세트</div>
-                </div>
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-// 부위별 마지막 운동일 — 오래 방치된 부위가 위로 오게
-
-function PartRecency({ schedule }) {
-  const [open, setOpen] = useState(true);
-  const rows = lastPartDates(schedule);
-  const done = rows.filter(r=>r.date).sort((a,b)=> b.daysAgo-a.daysAgo);
-  const never = rows.filter(r=>!r.date);
-  if (done.length===0) return null;
-
-  // 4일 이상 지났으면 주의, 7일 이상이면 경고
-  const tone = (d)=> d>=7 ? C.danger : d>=4 ? C.amber : C.good;
-  const text = (d)=> d===0 ? "오늘" : d===1 ? "어제" : `${d}일 전`;
-  const stale = done.filter(r=>r.daysAgo>=7);
-
-  return (
-    <div style={{ padding:"16px 18px 0" }}>
-      <div onClick={()=>setOpen(v=>!v)} style={{ display:"flex", alignItems:"center", justifyContent:"space-between", cursor:"pointer" }}>
-        <span style={{ fontSize:13, fontWeight:700, color:C.muted }}>부위별 마지막 운동 {open?"▴":"▾"}</span>
-        {stale.length>0 && (
-          <span style={{ fontSize:11, fontWeight:700, color:C.danger }}>
-            {stale.slice(0,2).map(r=>shortPart(r.part)).join("·")}{stale.length>2?` +${stale.length-2}`:""} 밀림
-          </span>
-        )}
-      </div>
-      {open && (<>
-        <div style={{ display:"flex", flexWrap:"wrap", gap:6, marginTop:10 }}>
-          {done.map((r)=>{
-            const col = tone(r.daysAgo);
-            const gc = r.group ? r.group.color : C.muted;
-            return (
-              <div key={r.part} style={{ display:"flex", alignItems:"center", gap:6, padding:"7px 10px", borderRadius:6,
-                background:C.surface, border:`1px solid ${r.daysAgo>=7?tint(C.danger,0.4):"transparent"}` }}>
-                <span style={{ width:6, height:6, borderRadius:"50%", background:gc, flexShrink:0 }} />
-                <span style={{ fontSize:12, fontWeight:600 }}>{shortPart(r.part)}</span>
-                <span style={{ fontSize:12, fontWeight:700, color:col }}>{text(r.daysAgo)}</span>
-              </div>
-            );
-          })}
-          {never.map((r)=>(
-            <div key={r.part} style={{ display:"flex", alignItems:"center", gap:6, padding:"7px 10px", borderRadius:6,
-              background:C.surface, border:`1px dashed ${C.line}`, opacity:0.6 }}>
-              <span style={{ width:6, height:6, borderRadius:"50%", background:C.muted, flexShrink:0 }} />
-              <span style={{ fontSize:12, fontWeight:600, color:C.muted }}>{shortPart(r.part)}</span>
-              <span style={{ fontSize:11, color:C.muted }}>기록 없음</span>
-            </div>
-          ))}
-        </div>
-        <div style={{ fontSize:11, color:C.muted, marginTop:8, lineHeight:1.5 }}>
-          초록 3일 이내 · 노랑 4~6일 · 빨강 7일 이상
-        </div>
-      </>)}
-    </div>
-  );
-}
-
-// 캘린더 셀에 겹쳐 보여줄 지표
-
-const METRICS = {
-  none:   { label:"표시 안 함", color:C.muted },
-  kcalIn: { label:"먹은 kcal",  color:"#FF9BB8" },
-  burn:   { label:"소모 kcal",  color:"#4FC27E" },
-  water:  { label:"물",         color:"#6FB9F2" },
-};
-
-const cellMetric = (e, metric, weight) => {
-  if (!e || metric==="none") return null;
-  if (metric==="kcalIn") { const v=(e.foods||[]).reduce((s,f)=>s+num(f.kcal),0); return v>0?`${Math.round(v)}`:null; }
-  if (metric==="burn")   { const v=burnedKcal(e, weight); return v>0?`${Math.round(v)}`:null; }
-  if (metric==="water")  { const v=num(e.water); return v>0?`${(v*0.25).toFixed(2).replace(/\.?0+$/,"")}L`:null; }
-  return null;
-};
-
-// 월 이동 헤더 (제목 탭 → 연·월 선택, 오늘 버튼) — 기록/계획 모드 공용
-
-function MonthNav({ view, setView, accent, right }) {
-  const [pickOpen, setPickOpen] = useState(false);
-  const today = new Date();
-  const isThisMonth = view.y===today.getFullYear() && view.m===today.getMonth();
-  const move = (d)=>{ let m=view.m+d, y=view.y; if(m<0){m=11;y--;} else if(m>11){m=0;y++;} setView({y,m}); };
-  return (
-    <div style={{ padding:"14px 18px 10px" }}>
-      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:8 }}>
-        <button onClick={()=>setPickOpen(true)} style={{ background:"none", border:"none", padding:0, cursor:"pointer",
-          display:"flex", alignItems:"baseline", gap:8, minWidth:0 }}>
-          <span style={{ ...disp, fontSize:26, color:C.text }}>{MONTHS[view.m]}</span>
-          <span style={{ fontSize:14, color:C.muted, fontWeight:600 }}>{view.y}</span>
-          <span style={{ fontSize:12, color:accent }}>▾</span>
-        </button>
-        <div style={{ display:"flex", gap:6, alignItems:"center", flexShrink:0 }}>
-          {!isThisMonth && (
-            <button onClick={()=>setView({ y:today.getFullYear(), m:today.getMonth() })}
-              style={{ background:tint(accent,0.14), border:`1px solid ${tint(accent,0.45)}`, color:accent,
-                borderRadius:6, padding:"6px 12px", fontSize:12, fontWeight:700, cursor:"pointer", whiteSpace:"nowrap" }}>오늘</button>
-          )}
-          <button onClick={()=>move(-1)} style={navBtn}>‹</button>
-          <button onClick={()=>move(1)} style={navBtn}>›</button>
-          {right}
-        </div>
-      </div>
-
-      {pickOpen && (
-        <SheetLayer onClose={()=>setPickOpen(false)}>
-          <div onClick={(e)=>e.stopPropagation()} style={{...sheet, minHeight:"auto", maxHeight:"none", paddingBottom:"calc(18px + env(safe-area-inset-bottom))"}}>
-            <div style={grip} />
-            <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:12 }}>
-              <button onClick={()=>setView({ ...view, y:view.y-1 })} style={navBtn}>‹</button>
-              <span style={{ fontSize:18, fontWeight:700 }}>{view.y}년</span>
-              <button onClick={()=>setView({ ...view, y:view.y+1 })} style={navBtn}>›</button>
-            </div>
-            <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:7 }}>
-              {MONTHS.map((mm,i)=>{
-                const on = view.m===i;
-                const cur = view.y===today.getFullYear() && i===today.getMonth();
-                return (
-                  <button key={mm} onClick={()=>{ setView({ ...view, m:i }); setPickOpen(false); }}
-                    style={{ padding:"12px 0", borderRadius:6, cursor:"pointer", fontSize:14, fontWeight:700,
-                      border:`1.5px solid ${on?accent:cur?tint(accent,0.5):"transparent"}`,
-                      background: on?tint(accent,0.16):C.surface2, color: on?accent:C.text }}>{mm}</button>
-                );
-              })}
-            </div>
-            <button onClick={()=>{ setView({ y:today.getFullYear(), m:today.getMonth() }); setPickOpen(false); }}
-              style={{...primary(accent), width:"100%", marginTop:14}}>이번 달로 이동</button>
-          </div>
-        </SheetLayer>
-      )}
-    </div>
-  );
-}
-
-// 계획 편집 시트 — 입력칸이 맨 위, 아래는 그날 목록(누르면 수정, 동그라미로 완료)
 
 const EMPTY_DRAFT = { title:"", start:"09:00", end:"10:00", alarm:10, note:"", cat:"study", allDay:false };
 const START_CHIPS = ["09:00","12:00","14:00","19:00","21:00"];
@@ -611,10 +214,12 @@ function PlanForm({ draft, setDraft, onSubmit, editing, onCancel, dateKey, setDa
 const cleanDraft = (d)=>({ ...d, title:d.title.trim(), ...(d.allDay ? { start:"", end:"", alarm:-1 } : {}) });
 const nextDraft = (d)=>({ ...EMPTY_DRAFT, cat:d.cat, allDay:d.allDay, start:d.start||"09:00", end:d.end||"10:00", alarm:d.allDay?10:d.alarm });
 
-function PlanEditor({ dateKey, list, onSave, onClose, onShare }) {
+const toDraft = (p)=>({ ...EMPTY_DRAFT, ...p, cat:planCat(p).k, start:p.start||"09:00", end:p.end||"", alarm:p.alarm==null?-1:p.alarm, note:p.note||"" });
+function PlanEditor({ dateKey, list, editFirst, onSave, onClose, onShare }) {
+  const first = list.find(p=>p.id===editFirst);
   const [items, setItems] = useState(()=>list.map(p=>({...p})));
-  const [draft, setDraft] = useState(EMPTY_DRAFT);
-  const [editId, setEditId] = useState(null);       // 수정 중인 계획 id (null이면 새로 추가)
+  const [draft, setDraft] = useState(first ? toDraft(first) : EMPTY_DRAFT);
+  const [editId, setEditId] = useState(first ? first.id : null);       // 수정 중인 계획 id (null이면 새로 추가)
   const topRef = React.useRef(null);
   const submit = () => {
     if (!draft.title.trim()) return;
@@ -625,7 +230,7 @@ function PlanEditor({ dateKey, list, onSave, onClose, onShare }) {
   };
   const startEdit = (p) => {
     setEditId(p.id);
-    setDraft({ ...EMPTY_DRAFT, ...p, cat:planCat(p).k, start:p.start||"09:00", end:p.end||"", alarm:p.alarm==null?-1:p.alarm, note:p.note||"" });
+    setDraft(toDraft(p));
     requestAnimationFrame(()=>topRef.current?.scrollIntoView({ behavior:"smooth", block:"start" }));
   };
   const cancelEdit = () => { setEditId(null); setDraft(nextDraft(draft)); };
@@ -814,26 +419,13 @@ function PlanWeek({ weekAnchor, setWeekAnchor, dayPlans, onOpen }) {
   const todayK = todayKey();
 
   const moveWeek = (d)=>{ const n=new Date(sun); n.setDate(sun.getDate()+d*7); setWeekAnchor(n); };
-  const label = `${sun.getMonth()+1}.${sun.getDate()} ~ ${days[6].getMonth()+1}.${days[6].getDate()}`;
-  const isThisWeek = keys.includes(todayK);
 
   return (
     <div>
-      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"12px 18px 10px", gap:8 }}>
-        <span style={{ fontSize:18, fontWeight:700, letterSpacing:-0.3 }}>{label}</span>
-        <div style={{ display:"flex", gap:6, alignItems:"center" }}>
-          {!isThisWeek && (
-            <button onClick={()=>setWeekAnchor(new Date())}
-              style={{ background:tint(STUDY_ACCENT,0.14), border:`1px solid ${tint(STUDY_ACCENT,0.45)}`, color:STUDY_ACCENT,
-                borderRadius:6, padding:"6px 12px", fontSize:12, fontWeight:700, cursor:"pointer", whiteSpace:"nowrap" }}>이번 주</button>
-          )}
-          <button onClick={()=>moveWeek(-1)} style={navBtn}>‹</button>
-          <button onClick={()=>moveWeek(1)} style={navBtn}>›</button>
-        </div>
-      </div>
+      <WeekHead start={sun} thisWeek={keys.includes(todayK)} onToday={()=>setWeekAnchor(new Date())} onMove={moveWeek} />
 
       {/* 요일 헤더 */}
-      <div style={{ display:"flex", padding:"0 12px", gap:3 }}>
+      <div style={{ display:"flex", gap:3 }}>
         <div style={{ width:28, flexShrink:0 }} />
         {days.map((d,i)=>{
           const kk=keys[i], isT=kk===todayK;
@@ -851,7 +443,7 @@ function PlanWeek({ weekAnchor, setWeekAnchor, dayPlans, onOpen }) {
 
       {/* 하루 종일 일정 줄 */}
       {anyAllDay && (
-        <div style={{ display:"flex", padding:"0 12px 4px", gap:3 }}>
+        <div style={{ display:"flex", paddingBottom:4, gap:3 }}>
           <div style={{ width:28, flexShrink:0, fontSize:10, color:C.muted, fontWeight:600, textAlign:"right", paddingRight:4, paddingTop:3 }}>종일</div>
           {keys.map((kk)=>(
             <div key={kk} onClick={()=>onOpen(kk)} style={{ flex:1, minWidth:0, display:"flex", flexDirection:"column", gap:2, cursor:"pointer" }}>
@@ -865,7 +457,7 @@ function PlanWeek({ weekAnchor, setWeekAnchor, dayPlans, onOpen }) {
       )}
 
       {/* 시간 격자 */}
-      <div style={{ display:"flex", padding:"0 12px", gap:3 }}>
+      <div style={{ display:"flex", gap:3 }}>
         {/* 시간 눈금 */}
         <div style={{ width:28, flexShrink:0, position:"relative", height:hours.length*HOUR_H }}>
           {hours.map((h,i)=>(
@@ -877,7 +469,7 @@ function PlanWeek({ weekAnchor, setWeekAnchor, dayPlans, onOpen }) {
           const kk=keys[i]; const list=dayPlans(kk).filter(p=>!p.allDay); const isT=kk===todayK;
           return (
             <div key={kk} onClick={()=>onOpen(kk)} style={{ flex:1, minWidth:0, position:"relative", height:hours.length*HOUR_H,
-              background: isT?tint(STUDY_ACCENT,0.07):C.surface, borderRadius:6, cursor:"pointer", overflow:"hidden" }}>
+              background: isT?tint(STUDY_ACCENT,0.16):C.bg, borderRadius:6, cursor:"pointer", overflow:"hidden" }}>
               {/* 시간선 */}
               {hours.map((h,hi)=>(
                 <div key={h} style={{ position:"absolute", top:hi*HOUR_H, left:0, right:0, height:1, background:C.line, opacity:0.5 }} />
@@ -904,495 +496,304 @@ function PlanWeek({ weekAnchor, setWeekAnchor, dayPlans, onOpen }) {
         })}
       </div>
 
-      {all.length===0 && !anyAllDay && (
-        <div style={{ padding:"18px", textAlign:"center", color:C.muted, fontSize:13, lineHeight:1.6 }}>
-          이번 주 계획이 없어요. 날짜를 탭해서 추가해보세요.
-        </div>
-      )}
-      <div style={{ fontSize:11, color:C.muted, padding:"10px 18px 0", textAlign:"center" }}>
-        날짜나 시간표를 탭하면 그날 계획을 편집할 수 있어요
-      </div>
+      {all.length===0 && !anyAllDay && <p style={{ margin:"14px 0 0", fontSize:15, color:C.muted }}>이 주에는 계획이 없어요. 날짜를 누르면 넣을 수 있어요.</p>}
     </div>
   );
 }
 
-// ================= 계획 캘린더 =================
+// ================= 계획 =================
+// 앞으로의 일을 보는 화면이라 달 단위로 자르지 않고 이번 주부터 다섯 주를 보여준다(월말에도 비지 않게)
+const PLAN_WEEKS = 5;
+const CAT_RANK = ["exam","due","meet","class","study","etc"];
+const topCat = (list) => PLAN_CATS.find(c=>c.k===CAT_RANK.find(k=>list.some(p=>planCat(p).k===k)));
+const planTime = (p) => p.cat==="due" ? "이날까지" : p.allDay ? "" : p.start || "";
+const inPick = (p, pick) => pick==="all" || (pick==="study" ? ["study","class"].includes(planCat(p).k) : planCat(p).k===pick);
 
-function PlanCalendar({ data, mutate }) {
-  const today = new Date();
-  const [view, setView] = useState({ y:today.getFullYear(), m:today.getMonth() });
-  const [planView, setPlanView] = useState("month"); // month | week
-  const [weekAnchor, setWeekAnchor] = useState(()=>new Date()); // 주간 보기 기준일
-  const [openKey, setOpenKey] = useState(null);   // 계획 편집 시트를 연 날짜
-  const [shareTarget, setShareTarget] = useState(null); // {dateKey, plans[]}
-  const [quickOpen, setQuickOpen] = useState(false);   // 빠른 추가 시트
-  const [moreUpcoming, setMoreUpcoming] = useState(false); // 다가오는 계획 전부 펼치기
-  const plans = data.plans || {};
-
-  const firstDow = new Date(view.y,view.m,1).getDay();
-  const dim = new Date(view.y,view.m+1,0).getDate();
-  const cells=[]; for(let i=0;i<firstDow;i++) cells.push(null); for(let d=1;d<=dim;d++) cells.push(d);
-  const isToday = (d)=> d && view.y===today.getFullYear() && view.m===today.getMonth() && d===today.getDate();
-  const dayPlans = (kk)=> sortPlans(plans[kk]);
-
-  const addPlan = (kk, plan) => mutate((prev)=>{
-    const np = { ...(prev.plans||{}) };
-    np[kk] = sortPlans([...(np[kk]||[]), plan]);
-    return { ...prev, plans: np };
-  });
-  const savePlans = (kk, list) => mutate((prev)=>{
-    const np = { ...(prev.plans||{}) };
-    if (list && list.length) np[kk] = list; else delete np[kk];
-    return { ...prev, plans: np };
-  });
-
-  // 이번 달 계획 전부 + 다가오는 계획
-  const monthKeys = [...Array(dim)].map((_,i)=>keyOf(view.y,view.m,i+1));
-  const monthPlanCount = monthKeys.reduce((s,kk)=>s+(plans[kk]||[]).length,0);
-  const todayK = todayKey();
-  const dues = activeDues(data, todayK);
-  // 다가오는 계획 — 날짜별로 묶는다. 5개 안팎에서 접되 하루 치를 중간에 자르지 않는다
-  const upcomingAll = Object.keys(plans).filter(kk=>kk>=todayK).sort()
-    .flatMap(kk=> dayPlans(kk).filter(p=>p.cat!=="exam" && p.cat!=="due" && !p.done).map(p=>({ dateKey:kk, plan:p })));
-  let upcomingMin = Math.min(5, upcomingAll.length);
-  while (upcomingMin>0 && upcomingMin<upcomingAll.length && upcomingAll[upcomingMin].dateKey===upcomingAll[upcomingMin-1].dateKey) upcomingMin++;
-  const upcomingShown = moreUpcoming ? upcomingAll : upcomingAll.slice(0, upcomingMin);
-  const upcomingDays = [];
-  upcomingShown.forEach(({dateKey,plan})=>{
-    const last = upcomingDays[upcomingDays.length-1];
-    if (last && last.dateKey===dateKey) last.list.push(plan); else upcomingDays.push({ dateKey, list:[plan] });
-  });
-  const exams = upcomingExams(data, todayK, 120);
-
-  return (
-    <div>
-      {/* 월간 / 주간 보기 전환 */}
-      <div style={{ display:"flex", gap:6, padding:"12px 18px 0" }}>
-        {[["month","월간"],["week","주간 시간표"]].map(([k2,label])=>(
-          <button key={k2} onClick={()=>setPlanView(k2)}
-            style={{...chip(planView===k2, STUDY_ACCENT), padding:"7px 13px", fontSize:13}}>{label}</button>
-        ))}
-        <button onClick={()=>setQuickOpen(true)}
-          style={{...primary(STUDY_ACCENT), marginLeft:"auto", padding:"7px 14px", fontSize:13, borderRadius:6}}>+ 계획 추가</button>
-      </div>
-
-      {planView==="month" && <MonthNav view={view} setView={setView} accent={STUDY_ACCENT} />}
-
-      {/* 기한 있는 것 (쿠폰·마감) — 누르면 그 날 계획 */}
-      {dues.length>0 && (
-        <div style={{ padding:"12px 18px 12px" }}>
-          <div style={{ fontSize:12, color:C.muted, fontWeight:600, marginBottom:7 }}>기한 있는 것</div>
-          <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
-            {dues.map(({dateKey,plan,d})=>(
-              <button key={plan.id} onClick={()=>setOpenKey(dateKey)} style={{ display:"flex", alignItems:"center", gap:6, maxWidth:"100%", padding:"7px 11px", borderRadius:6, cursor:"pointer", color:C.text,
-                background:tint(d<=2?"#FF7B72":"#B9A2FF",0.12), border:`1px solid ${tint(d<=2?"#FF7B72":"#B9A2FF",0.45)}` }}>
-                <span style={{ fontSize:13, fontWeight:700, color:d<=2?"#FF7B72":"#B9A2FF", flexShrink:0 }}>{dDayLabel(d)}</span>
-                <span style={{ fontSize:13, fontWeight:600, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{plan.title}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 시험 D-day */}
-      {exams.length>0 && (
-        <div style={{ padding:"0 18px 12px" }}>
-          <div style={{ fontSize:12, color:C.muted, fontWeight:600, marginBottom:7 }}>다가오는 시험</div>
-          <div style={{ display:"grid", gridTemplateColumns: exams.length>1?"1fr 1fr":"1fr", gap:6 }}>
-            {exams.map(({dateKey,plan,d})=>(
-              <div key={plan.id} onClick={()=>setOpenKey(dateKey)}
-                style={{ background:tint("#FF7B72", d<=7?0.16:0.08), border:`1px solid ${tint("#FF7B72", d<=7?0.55:0.3)}`,
-                  borderRadius:6, padding:"9px 11px", cursor:"pointer", minWidth:0 }}>
-                <div style={{ fontSize:16, fontWeight:700, color:"#FF7B72", letterSpacing:-0.3 }}>{dDayLabel(d)}</div>
-                <div style={{ fontSize:13, fontWeight:700, marginTop:1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{plan.title}</div>
-                <div style={{ fontSize:11, color:C.muted, marginTop:2 }}>{dateKey.slice(5).replace("-",".")} ({WEEKDAYS[new Date(dateKey+"T00:00:00").getDay()]}){plan.allDay?"":` · ${plan.start}`}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 다가오는 계획 */}
-      {upcomingAll.length>0 && (
-        <div style={{ padding:"0 18px 12px" }}>
-          <div style={{ display:"flex", justifyContent:"space-between", fontSize:12, color:C.muted, fontWeight:600, marginBottom:7 }}>
-            <span>다가오는 계획</span><span>{upcomingAll.length}개</span>
-          </div>
-          <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
-            {upcomingDays.map(({dateKey,list})=>{
-              const dd = Math.round((new Date(dateKey+"T00:00:00") - new Date(todayK+"T00:00:00")) / 86400000);
-              return (
-              <button key={dateKey} onClick={()=>setOpenKey(dateKey)}
-                style={{ display:"flex", alignItems:"flex-start", gap:12, width:"100%", textAlign:"left", background:C.surface, border:"none",
-                  borderRadius:6, padding:"10px 12px", cursor:"pointer", color:C.text }}>
-                <span style={{ width:58, flexShrink:0, whiteSpace:"nowrap" }}>
-                  <span style={{ display:"block", fontSize:14, fontWeight:700 }}>{Number(dateKey.slice(5,7))}.{Number(dateKey.slice(8))} {WEEKDAYS[new Date(dateKey+"T00:00:00").getDay()]}</span>
-                  <span style={{ display:"block", fontSize:12, fontWeight:dd<=1?700:400, color:dd<=1?STUDY_ACCENT:C.muted, marginTop:2 }}>{dd===0?"오늘":dd===1?"내일":`${dd}일 뒤`}</span>
-                </span>
-                <span style={{ flex:1, minWidth:0, display:"flex", flexDirection:"column", gap:8 }}>
-                  {list.map(plan=>(
-                    <span key={plan.id} style={{ display:"flex", alignItems:"center", gap:8, minWidth:0 }}>
-                      <span style={{ width:3, height:16, borderRadius:2, flexShrink:0, background:planCat(plan).color }} />
-                      <span style={{ flex:1, minWidth:0, fontSize:14, fontWeight:600, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{plan.title}</span>
-                      <span style={{ flexShrink:0, fontSize:12, color:C.muted }}>{plan.allDay?"종일":planTimeLabel(plan)}</span>
-                    </span>
-                  ))}
-                </span>
-              </button>);
-            })}
-            {upcomingAll.length>upcomingMin && (
-              <button onClick={()=>setMoreUpcoming(v=>!v)} style={{...ghost, background:C.surface, width:"100%"}}>
-                {moreUpcoming ? "접기" : `${upcomingAll.length-upcomingShown.length}개 더 보기`}
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {planView==="week" ? (
-        <PlanWeek weekAnchor={weekAnchor} setWeekAnchor={setWeekAnchor} dayPlans={dayPlans} onOpen={setOpenKey} />
-      ) : (<>
-      {/* 요일 */}
-      <div style={{ display:"grid", gridTemplateColumns:"repeat(7,1fr)", padding:"0 12px", gap:4 }}>
-        {WEEKDAYS.map((w,i)=>(<div key={w} style={{ textAlign:"center", fontSize:12, fontWeight:600, padding:"4px 0",
-          color:i===0?"#FF7B72":i===6?"#7FAEFF":C.muted }}>{w}</div>))}
-      </div>
-      {/* 날짜 */}
-      <div style={{ display:"grid", gridTemplateColumns:"repeat(7,1fr)", padding:"4px 12px", gap:4 }}>
-        {cells.map((d,i)=>{
-          if(!d) return <div key={i} />;
-          const kk = keyOf(view.y,view.m,d);
-          const list = dayPlans(kk);
-          return (
-            <button key={i} onClick={()=>setOpenKey(kk)} style={{
-              minHeight:60, minWidth:0, borderRadius:8, cursor:"pointer",
-              border: isToday(d)?`2px solid ${STUDY_ACCENT}`:`1px solid ${C.line}`,
-              background: list.length?tint(STUDY_ACCENT,0.13):C.surface,
-              display:"flex", flexDirection:"column", alignItems:"flex-start", justifyContent:"flex-start",
-              padding:"5px 4px", overflow:"hidden", textAlign:"left", gap:2 }}>
-              <span style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline", width:"100%", lineHeight:1.15, flexShrink:0 }}>
-                <span style={{ fontSize:13, fontWeight:600, color:isToday(d)?C.text:C.muted }}>{d}</span>
-                {list.length>2 && <span style={{ fontSize:10, color:C.text, fontWeight:700 }}>+{list.length-2}</span>}
-              </span>
-              {list.slice(0,2).map((p)=>{
-                const c = planCat(p);
-                return (
-                  <span key={p.id} style={{ fontSize:10, fontWeight:600, color: p.done?C.muted:c.color, lineHeight:1.35, flexShrink:0,
-                    textDecoration:p.done?"line-through":"none",
-                    width:"100%", overflow:"hidden", textOverflow:"clip", whiteSpace:"nowrap",
-                    ...(p.allDay||p.cat==="exam" ? { background:tint(c.color,0.22), borderRadius:3, padding:"0 2px", boxSizing:"border-box" } : {}) }}>
-                    {p.title}
-                  </span>
-                );
-              })}
-            </button>
-          );
-        })}
-      </div>
-
-      </>)}
-
-      {/* 이번 달 전체 내보내기 */}
-      {planView==="month" && monthPlanCount>0 && (
-        <div style={{ padding:"14px 18px 0" }}>
-          <button onClick={()=>setShareTarget({ label:`${MONTHS[view.m]} 계획 ${monthPlanCount}개`,
-            items: monthKeys.flatMap(kk=>dayPlans(kk).map(p=>({dateKey:kk, plan:p}))) })}
-            style={{...primary(STUDY_ACCENT), width:"100%"}}>이번 달 계획 휴대폰 캘린더에 넣기</button>
-          <div style={{ fontSize:11, color:C.muted, marginTop:7, lineHeight:1.5, textAlign:"center" }}>
-            휴대폰 기본 캘린더로 넘기면 설정한 시간에 알림이 울려요
-          </div>
-        </div>
-      )}
-
-      {openKey && <PlanEditor dateKey={openKey} list={dayPlans(openKey)}
-        onSave={(l)=>savePlans(openKey,l)} onClose={()=>setOpenKey(null)}
-        onShare={(items,label)=>setShareTarget({items,label})} />}
-      {quickOpen && <QuickPlanSheet onAdd={addPlan} onClose={()=>setQuickOpen(false)} />}
-      {shareTarget && <PlanShareSheet target={shareTarget} onClose={()=>setShareTarget(null)} />}
-    </div>
-  );
-}
-
-export default function Calendar({ data, persist, updateDay, favProps, apiKey, customFoods, routines, mutate }) {
-  const [mode, setMode] = useState("log"); // log = 운동·식단 기록 / plan = 시간 계획
-  const [toolsOpen, setToolsOpen] = useState(false);
-  const [legendOpen, setLegendOpen] = useState(false);
-  const [logView, setLogView] = useState("month"); // month | week | year(히트맵)
+function PlanCalendar({ data, mutate, mode, setMode }) {
+  const today = todayKey();
+  const [off, setOff] = useState(0);            // 다섯 주씩 앞뒤로 넘긴 횟수
+  const [pick, setPick] = useState("all");      // 전부 | 시험 | 기한 | 공부
+  const [sel, setSel] = useState(today);
+  const [edit, setEdit] = useState(null);       // { key, id } 편집 창
+  const [adding, setAdding] = useState(false);
+  const [open, setOpen] = useState(null);       // week | past
+  const [share, setShare] = useState(null);
+  const [more, setMore] = useState(false);
   const [weekAnchor, setWeekAnchor] = useState(()=>new Date());
-  const [calMetric, setCalMetric] = useState("kcalIn"); // 셀에 겹쳐 볼 지표
-  const [resetOpen, setResetOpen] = useState(false);
-  const [undoSnapshot, setUndoSnapshot] = useState(null); // 되돌리기용 직전 상태
-  // 걸음수 칼로리 계산용 최신 체중
-  const calWeight = (()=>{ const ms=[...(data.measurements||[])].sort((a,b)=>b.date.localeCompare(a.date)); return ms.length?ms[0].weight:null; })();
-  const today = new Date();
-  const [view, setView] = useState({ y:today.getFullYear(), m:today.getMonth() });
-  const [editKey, setEditKey] = useState(null);
-  const schedule = data.schedule;
-  const studyDates = new Set((data.study||[]).map((s)=>s.date));
+  const plans = data.plans || {};
+  const dayPlans = (k)=> sortPlans(plans[k]);
 
-  const applyPreset = () => {
-    const next = { ...data, schedule:{ ...schedule } };
-    const dim = new Date(view.y, view.m+1, 0).getDate();
-    for (let d=1; d<=dim; d++){ const dow=new Date(view.y,view.m,d).getDay(); const kk=keyOf(view.y,view.m,d);
-      const ex = next.schedule[kk]||emptyDay(); next.schedule[kk]={ ...ex, type:PRESET[dow], parts:[] }; }
-    persist(next);
-  };
+  const addPlan = (kk, plan) => { mutate((prev)=>{ const np = { ...(prev.plans||{}) }; np[kk] = sortPlans([...(np[kk]||[]), plan]); return { ...prev, plans:np }; }); show(kk); };
+  const savePlans = (kk, list) => mutate((prev)=>{ const np = { ...(prev.plans||{}) }; if (list && list.length) np[kk] = list; else delete np[kk]; return { ...prev, plans:np }; });
+  const toggle = (kk, id) => mutate((prev)=>({ ...prev, plans:{ ...(prev.plans||{}), [kk]:((prev.plans||{})[kk]||[]).map(p=>p.id===id ? { ...p, done:!p.done } : p) } }));
 
-  // ⚠️ 예전엔 이 버튼이 그 달 기록 전체(음식·물·수면·기분·일기까지)를 지웠음.
-  // 이제는 '이번 달 5분할 채우기'로 넣은 운동 배정(type/parts)만 되돌리고, 기록한 데이터는 모두 보존한다.
-  const monthKeys = (()=>{ const dimN=new Date(view.y,view.m+1,0).getDate();
-    return [...Array(dimN)].map((_,i)=>keyOf(view.y,view.m,i+1)); })();
-  const assignedCount = monthKeys.filter((kk)=> schedule[kk]?.type).length;
-  const clearAssignments = () => {
-    setUndoSnapshot({ schedule: JSON.parse(JSON.stringify(schedule)), label:`${MONTHS[view.m]} 운동 배정` });
-    const next = { ...data, schedule:{ ...schedule } };
-    for (const kk of monthKeys) {
-      const ex = next.schedule[kk];
-      if (!ex || !ex.type) continue;
-      const cleaned = { ...ex, type:null, parts:[] };
-      // 배정만 있고 실제 기록이 하나도 없던 날은 통째로 비움
-      const stillHas = (cleaned.foods&&cleaned.foods.length) || (cleaned.lifts&&cleaned.lifts.length) || cleaned.cardio
-        || cleaned.note || cleaned.sleep || cleaned.water || (cleaned.partSets&&Object.keys(cleaned.partSets).length)
-        || cleaned.mainLift || cleaned.creatine || cleaned.mood || cleaned.diary || cleaned.steps
-        || (cleaned.habitLog&&Object.keys(cleaned.habitLog).length);
-      if (stillHas) next.schedule[kk] = cleaned; else delete next.schedule[kk];
-    }
-    persist(next); setResetOpen(false);
-  };
-  const undoReset = () => {
-    if (!undoSnapshot) return;
-    persist({ ...data, schedule: undoSnapshot.schedule });
-    setUndoSnapshot(null);
-  };
+  // 이번 주 일요일에서 다섯 주씩 옮긴 자리
+  const start = sundayOf(new Date()); start.setDate(start.getDate()+off*7*PLAN_WEEKS);
+  const keys = [...Array(PLAN_WEEKS*7)].map((_,i)=>{ const d = new Date(start); d.setDate(start.getDate()+i); return dayKeyAt(d); });
+  const offsetOf = (k)=> Math.floor(Math.round((dateOf(k)-sundayOf(new Date()))/86400000)/(7*PLAN_WEEKS));
+  function show(k) { setSel(k); setOff(offsetOf(k)); }
+  const move = (n)=>{ const o = off+n; setOff(o); setSel(o===0 ? today : null); };
 
-  // 이번 달 요약 (기록한 날 기준 평균)
-  const monthSummary = (()=>{
-    const ds = monthKeys.map((kk)=>schedule[kk]).filter(Boolean);
-    const withFood = ds.filter(e=>(e.foods||[]).length>0);
-    const withBurn = ds.filter(e=>burnedKcal(e, calWeight)>0);
-    const withWater = ds.filter(e=>num(e.water)>0);
-    const avg=(arr,sel)=> arr.length?Math.round(arr.reduce((s,x)=>s+sel(x),0)/arr.length):0;
-    return {
-      days: ds.length,
-      avgIn: avg(withFood, e=>(e.foods||[]).reduce((s,f)=>s+num(f.kcal),0)) || "—",
-      avgBurn: avg(withBurn, e=>burnedKcal(e, calWeight)) || "—",
-      avgWater: avg(withWater, e=>num(e.water)) || "—",
-    };
-  })();
+  // 오늘부터 남은 일
+  const left = Object.keys(plans).filter(k=>k>=today).sort().map(k=>({ k, list:dayPlans(k).filter(p=>!p.done) })).filter(d=>d.list.length);
+  const count = (id)=> left.reduce((s,d)=>s+d.list.filter(p=>inPick(p, id)).length, 0);
+  const nearest = (id)=>{ const d = left.find(x=>x.list.some(p=>inPick(p, id))); return d ? (d.k===today ? "오늘" : `D-${Math.round((dateOf(d.k)-dateOf(today))/86400000)}`) : "없음"; };
+  const tabs = [{ key:"all", name:"전부", v:`${count("all")}개` }, { key:"exam", name:"시험", v:nearest("exam") }, { key:"due", name:"기한", v:nearest("due") }, { key:"study", name:"공부", v:`${count("study")}개` }];
 
-  const firstDow = new Date(view.y,view.m,1).getDay();
-  const dim = new Date(view.y,view.m+1,0).getDate();
-  const cells=[]; for(let i=0;i<firstDow;i++) cells.push(null); for(let d=1;d<=dim;d++) cells.push(d);
-  const isToday = (d)=> d && view.y===today.getFullYear() && view.m===today.getMonth() && d===today.getDate();
+  const cells = keys.map((k)=>{
+    const list = dayPlans(k).filter(p=>inPick(p, pick)), todo = list.filter(p=>!p.done), past = k<today;
+    const d = +k.slice(8), base = { k, n: d===1 ? `${+k.slice(5,7)}/1` : d, say:`${+k.slice(5,7)}월 ${d}일${list.length?` 계획 ${list.length}개`:""}`, ink: past?"#A9AFBA":C.text };
+    if (!list.length) return base;
+    const word = (l)=> l.length>1 ? `${l.length}개` : l[0].title.trim().split(/\s/)[0].slice(0,3);
+    if (!todo.length) return { ...base, t:word(list), off:true, bg:C.surface2, ink:C.muted };
+    return { ...base, t:word(todo), bg: past ? tint(topCat(todo).color, 0.35) : topCat(todo).color, ink: past ? C.text : C.ink };
+  });
 
-  const modeTabs = (
-    <div style={{ display:"flex", gap:6, padding:"18px 18px 0" }}>
-      {[["log","기록"],["plan","계획"]].map(([k,label])=>(
-        <button key={k} onClick={()=>setMode(k)} style={{ flex:1, padding:"10px 0", borderRadius:6, cursor:"pointer",
-          border:"none", background: mode===k ? (k==="plan"?STUDY_ACCENT:C.accent) : C.surface, color: mode===k ? C.ink : C.muted,
-          fontSize:14, fontWeight:700 }}>{label}</button>
-      ))}
-    </div>
-  );
-
-  if (mode==="plan") return (<div>{modeTabs}<PlanCalendar data={data} mutate={mutate} /></div>);
+  const list = sel ? dayPlans(sel) : [];
+  const rest = left.map(d=>({ k:d.k, list:d.list.filter(p=>inPick(p, pick)) })).filter(d=>d.list.length && d.k!==sel);
+  const shown = more ? rest : rest.slice(0, 4);
+  const pastDays = Object.keys(plans).filter(k=>k<today && plans[k].length).sort().reverse();
+  const pastCount = pastDays.reduce((s,k)=>s+plans[k].length,0);
+  const weekCount = weekKeys(sundayOf(new Date())).reduce((s,k)=>s+(plans[k]||[]).length,0);
+  const md = (k)=>`${+k.slice(5,7)}.${+k.slice(8)}`;
 
   return (
     <div>
-      {modeTabs}
+      <CalHead title={off===0 ? "앞으로 5주" : `${md(keys[0])}~${md(keys[keys.length-1])}`} size={off===0?"min(25px, 6.600vw)":"min(20px, 5.400vw)"} mode={mode} setMode={setMode}
+        onPrev={()=>move(-1)} onNext={()=>move(1)} prevLabel="지난 5주" nextLabel="다음 5주" />
+      <MetricTabs items={tabs} sel={pick} onSel={(k)=>{ setPick(k); setMore(false); }} />
+      <DayGrid cells={cells} sel={sel} onPick={setSel} />
 
-      {/* 보기 전환 */}
-      <div style={{ display:"flex", gap:6, padding:"12px 18px 0" }}>
-        {[["month","월간"],["week","주간"],["year","히트맵"]].map(([k,label])=>(
-          <button key={k} onClick={()=>setLogView(k)}
-            style={{...chip(logView===k, C.accent), padding:"6px 13px", fontSize:13}}>{label}</button>
-        ))}
-      </div>
-
-      {logView==="month" && (<>
-      <MonthNav view={view} setView={setView} accent={C.accent}
-        right={<button onClick={()=>setToolsOpen(v=>!v)} title="도구"
-          style={{...navBtn, color: toolsOpen?C.accent:C.muted, borderColor: toolsOpen?tint(C.accent,0.5):C.line}}>⋯</button>} />
-
-      {/* 도구 (접이식) — 자주 안 쓰는 동작은 숨겨둔다 */}
-      {toolsOpen && (
-        <div style={{ margin:"0 18px 12px", padding:"12px", background:C.surface, border:"none", borderRadius:8 }}>
-          <button onClick={()=>{ applyPreset(); setToolsOpen(false); }} style={{...primary(C.accent), width:"100%"}}>이번 달 5분할 채우기</button>
-          <button onClick={()=>{ setResetOpen(true); setToolsOpen(false); }} style={{...ghost, width:"100%", marginTop:7}}>운동 배정 지우기</button>
-          <div style={{ fontSize:11, color:C.muted, marginTop:9, lineHeight:1.5 }}>
-            배정 지우기는 운동 종류만 지우고 먹은 음식·물·기록은 그대로 둬요.
+      <section style={{ padding:"26px 20px 0" }}>
+        {sel ? (<>
+          <DayHead title={dayTitle(sel, sel.slice(0,7)!==today.slice(0,7))} sub={agoLabel(sel)} />
+          <div style={{ marginTop:10 }}>
+            {list.map(p=><PlanRow key={p.id} plan={p} color={planCat(p).color} time={planTime(p)} onToggle={()=>toggle(sel, p.id)} onOpen={()=>setEdit({ key:sel, id:p.id })} />)}
+            {!list.length && <p style={{ margin:"2px 0 0", fontSize:16, color:SOFT }}>계획이 없는 날이에요</p>}
           </div>
-        </div>
-      )}
-      </>)}
+          <button onClick={()=>setAdding(true)} style={{ ...bigWhite, width:"100%", marginTop:14 }}>이날 계획 넣기</button>
+        </>) : (<>
+          <p style={{ margin:0, fontSize:16, lineHeight:1.5, color:SOFT }}>날짜를 누르면 그날 계획이 나와요</p>
+          <button onClick={()=>show(today)} style={{ ...bigWhite, width:"100%", marginTop:14 }}>오늘로 가기</button>
+        </>)}
+      </section>
 
-      {/* 되돌리기 */}
-      {undoSnapshot && (
-        <div style={{ margin:"0 18px 12px", padding:"11px 13px", borderRadius:6, background:tint(C.amber,0.12),
-          border:`1px solid ${tint(C.amber,0.45)}`, display:"flex", alignItems:"center", gap:10 }}>
-          <span style={{ flex:1, fontSize:12, color:C.amber, fontWeight:600 }}>{undoSnapshot.label}을 지웠어요</span>
-          <button onClick={undoReset} style={{...primary(C.amber), padding:"7px 14px", fontSize:13, color:"#1D1F24"}}>되돌리기</button>
-          <button onClick={()=>setUndoSnapshot(null)} style={{ background:"none", border:"none", color:C.muted, fontSize:16, cursor:"pointer", padding:"0 2px" }}>×</button>
-        </div>
-      )}
-
-      {/* 운동 배정 지우기 확인 */}
-      {resetOpen && (
-        <SheetLayer onClose={()=>setResetOpen(false)}>
-          <div onClick={(e)=>e.stopPropagation()} style={{...sheet, minHeight:"auto", maxHeight:"none", paddingBottom:"calc(18px + env(safe-area-inset-bottom))"}}>
-            <div style={grip} />
-            <div style={{ fontSize:16, fontWeight:700, marginBottom:8 }}>{MONTHS[view.m]} 운동 배정을 지울까요?</div>
-            <div style={{ fontSize:13, color:C.muted, lineHeight:1.65 }}>
-              5분할로 배정된 <b style={{color:C.text}}>운동 종류만</b> 지워요{assignedCount>0?` (${assignedCount}일)`:""}.
-            </div>
-            <div style={{ marginTop:12, padding:"11px 13px", borderRadius:6, background:tint(C.good,0.1), border:`1px solid ${tint(C.good,0.35)}` }}>
-              <div style={{ fontSize:12, fontWeight:700, color:C.good, marginBottom:4 }}>✓ 이건 그대로 남아요</div>
-              <div style={{ fontSize:12, color:C.muted, lineHeight:1.6 }}>
-                먹은 음식 · 물 · 걸음수 · 부위 세트수 · 유산소 · 수면 · 기분 · 습관 · 일기 · 메모
-              </div>
-            </div>
-            <div style={{ fontSize:11, color:C.muted, marginTop:9, lineHeight:1.5 }}>
-              지운 뒤에도 <b style={{color:C.text}}>되돌리기</b> 버튼이 떠서 바로 복구할 수 있어요.
-            </div>
-            <div style={{ display:"flex", gap:8, marginTop:16 }}>
-              <button onClick={()=>setResetOpen(false)} style={{...ghost, flex:1}}>취소</button>
-              <button onClick={clearAssignments} style={{...primary(C.amber), flex:2, color:"#1D1F24"}}>운동 배정만 지우기</button>
-            </div>
-          </div>
-        </SheetLayer>
-      )}
-
-      {logView==="month" && (<>
-      <div style={{ display:"grid", gridTemplateColumns:"repeat(7,1fr)", padding:"0 12px", gap:4 }}>
-        {WEEKDAYS.map((w,i)=>(<div key={w} style={{ textAlign:"center", fontSize:12, fontWeight:600, padding:"4px 0",
-          color:i===0?"#FF7B72":i===6?"#7FAEFF":C.muted }}>{w}</div>))}
-      </div>
-      <div style={{ display:"grid", gridTemplateColumns:"repeat(7,1fr)", padding:"4px 12px", gap:4 }}>
-        {cells.map((d,i)=>{
-          if(!d) return <div key={i} />;
-          const kk=keyOf(view.y,view.m,d); const e=schedule[kk]; const t=e&&e.type?TYPES[e.type]:null;
-          // 부위 세트수(퀵기록) 정리 — 여러 부위를 해도 색으로 구분되게
-          const bd = partBreakdown(e?.partSets);
-          const totalSets = bd.total;
-          const hasQuick = bd.entries.length>0 || !!e?.mainLift?.name;
-          // 셀 배경색: 지표를 볼 때는 그 지표 색으로, 아니면 운동 타입/부위 그룹색
-          const metricVal = calMetric!=="none" ? cellMetric(e, calMetric, calWeight) : null;
-          const mainGroup = bd.groups.length ? [...bd.groups].sort((a,b)=>b.sets-a.sets)[0] : null;
-          const partColor = t ? t.color : (mainGroup ? mainGroup.color : (hasQuick ? C.accent : null));
-          const showColor = calMetric!=="none"
-            ? (metricVal ? METRICS[calMetric].color : null)
-            : partColor;
-          // 라벨: 세트 많은 부위 2개까지 약칭으로, 나머지는 +N
-          let label = null;
-          if (t) label = e.type==="custom"&&e.parts?.length ? e.parts.map(shortPart).join("·") : t.label;
-          else if (bd.entries.length>0) {
-            const head = bd.entries.slice(0,2).map(x=>shortPart(x.part)).join("·");
-            label = bd.entries.length>2 ? `${head}+${bd.entries.length-2}` : head;
-          }
-          else if (e?.mainLift?.name) label = e.mainLift.name;
-          return (
-            <button key={i} onClick={()=>setEditKey(kk)} style={{
-              minHeight:60, minWidth:0, borderRadius:8, cursor:"pointer",
-              border:isToday(d)?`2px solid ${C.accent}`:`1px solid ${C.line}`,
-              background:showColor?tint(showColor,0.14):C.surface, display:"flex", flexDirection:"column",
-              alignItems:"stretch", justifyContent:"space-between", padding:"5px 4px", overflow:"hidden", textAlign:"left" }}>
-              <div style={{ width:"100%" }}>
-                <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", lineHeight:1.15 }}>
-                  <span style={{ fontSize:13, fontWeight:600, color:isToday(d)?C.text:C.muted }}>{d}</span>
-                  {/* 바쁜 주간 표시 — 운동이 적었던 이유가 보이게 */}
-                  {busyPeriodOn(data, kk) && <span title="바쁜 주간" style={{ lineHeight:0, color:C.muted }}><Icon name="shield" size={11} stroke={2.4} /></span>}
-                </div>
-                {/* 점은 숫자와 겹치지 않게 날짜 바로 아래 한 줄로. 칼로리를 볼 때는 식단 점이 뻔하므로 뺀다 */}
-                <div style={{ display:"flex", gap:3, height:5, marginTop:3 }}>
-                  {[e?.cardio && cardioInfo(e.cardio.type).color, e?.foods?.length>0 && calMetric!=="kcalIn" && C.good, studyDates.has(kk) && STUDY_ACCENT].filter(Boolean).map((c,j)=><i key={j} style={{ width:5, height:5, borderRadius:"50%", background:c }} />)}
-                </div>
-              </div>
-              <div style={{ display:"flex", flexDirection:"column", gap:2, width:"100%", marginTop:4 }}>
-                {/* 지표(먹은/소모 kcal·물)를 볼 때는 부위 표시를 숨긴다 — 작은 칸에서 글자가 겹쳐 보이는 문제 방지 */}
-                {calMetric==="none" && (<>
-                  {bd.groups.length>0 && (
-                    <div style={{ display:"flex", gap:1.5, width:"100%", height:3.5 }}>
-                      {bd.groups.map((g)=>(
-                        <div key={g.key} style={{ flex:g.sets, background:g.color, borderRadius:3 }} />
-                      ))}
-                    </div>
-                  )}
-                  {label && <span style={{ fontSize:11, fontWeight:700, lineHeight:1.1, color:partColor, wordBreak:"keep-all",
-                    overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{label}</span>}
-                  {!t && totalSets>0 && <span style={{ fontSize:10, fontWeight:600, color:C.muted }}>{totalSets}세트</span>}
-                </>)}
-
-                {/* 지표를 볼 때는 부위 자리가 비므로 숫자를 크게 — 한눈에 읽히도록 */}
-                {metricVal && (
-                  <span style={{ fontSize:"min(14px, 3.600vw)", fontWeight:700, color:METRICS[calMetric].color,
-                    lineHeight:1.15, letterSpacing:-0.3, whiteSpace:"nowrap" }}>{metricVal}</span>
-                )}
-              </div>
+      {rest.length>0 && (
+        <section style={{ marginTop:32, background:C.surface, padding:"20px 20px 8px" }}>
+          <h2 style={{ ...disp, margin:"0 0 6px", fontSize:20 }}>{sel===today ? "그다음" : "다가오는 날"}</h2>
+          {shown.map((d,i)=>(
+            <button key={d.k} onClick={()=>show(d.k)} style={{ display:"flex", alignItems:"flex-start", gap:12, width:"100%", minHeight:54, padding:"16px 0 14px", border:"none", borderTop:i?`1px solid ${C.line}`:"none", background:"none", color:C.text, textAlign:"left", cursor:"pointer" }}>
+              <span style={{ width:66, flexShrink:0, fontSize:15, lineHeight:"22px", color:SOFT, whiteSpace:"nowrap" }}>{md(d.k)} {WEEKDAYS[dateOf(d.k).getDay()]}</span>
+              <span style={{ flex:1, minWidth:0, display:"flex", flexDirection:"column", gap:8 }}>
+                {d.list.map(p=>(
+                  <span key={p.id} style={{ display:"flex", alignItems:"center", gap:10, minWidth:0, lineHeight:"22px" }}>
+                    <i style={{ width:10, height:10, borderRadius:3, background:planCat(p).color, flexShrink:0 }} />
+                    <span style={{ minWidth:0, fontSize:16, fontWeight:600, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{p.title}</span>
+                  </span>
+                ))}
+              </span>
+              <span style={{ flexShrink:0, fontSize:15, lineHeight:"22px", color:C.muted }}>{agoLabel(d.k)}</span>
             </button>
-          );
-        })}
-      </div>
-      {/* 날짜에 겹쳐 볼 지표 */}
-      <div style={{ display:"flex", gap:6, padding:"14px 18px 0", overflowX:"auto" }}>
-        {Object.entries(METRICS).map(([mk,m])=>(
-          <button key={mk} onClick={()=>setCalMetric(mk)}
-            style={{...chip(calMetric===mk, m.color), padding:"6px 11px", fontSize:12, whiteSpace:"nowrap", flexShrink:0}}>{m.label}</button>
-        ))}
-      </div>
+          ))}
+          {rest.length>4 && <button onClick={()=>setMore(v=>!v)} style={{ width:"100%", height:52, border:"none", borderTop:`1px solid ${C.line}`, background:"none", color:C.accent, fontSize:15, fontWeight:600, cursor:"pointer" }}>{more ? "접기" : `${rest.length-4}일 더 보기`}</button>}
+        </section>
+      )}
 
-      {/* 이번 달 요약 */}
-      {monthSummary.days>0 && (
-        <div style={{ display:"flex", gap:6, padding:"12px 18px 0" }}>
-          {[["기록", `${monthSummary.days}일`, C.text],
-            ["먹은 kcal", `${monthSummary.avgIn}`, "#FF9BB8"],
-            ["소모 kcal", `${monthSummary.avgBurn}`, "#4FC27E"],
-            ["물", `${monthSummary.avgWater}잔`, "#6FB9F2"]].map(([label,val,col])=>(
-            <div key={label} style={{ flex:1, minWidth:0, background:C.surface, border:"none", borderRadius:6, padding:"8px 6px", textAlign:"center" }}>
-              <div style={{ fontSize:11, color:C.muted, fontWeight:600 }}>{label}</div>
-              <div style={{ fontSize:14, fontWeight:700, color:col, marginTop:2 }}>{val}</div>
+      <ListRows style={{ marginTop: rest.length ? 12 : 32 }} rows={[
+        { key:"week", label:"주간 시간표", value: weekCount ? `이번 주 ${weekCount}개` : "", onClick:()=>{ setWeekAnchor(sel ? dateOf(sel) : new Date()); setOpen("week"); } },
+        pastCount>0 && { key:"past", label:"지난 계획", value:`${pastCount}개`, onClick:()=>setOpen("past") },
+        count("all")>0 && { key:"phone", label:"휴대폰 캘린더에 넣기", value:`${count("all")}개`, onClick:()=>setShare({ label:`다가오는 계획 ${count("all")}개`, items:left.flatMap(d=>d.list.map(p=>({ dateKey:d.k, plan:p }))) }) },
+      ]} />
+
+      <div style={{ height:72 }} />{/* 떠 있는 + 버튼이 마지막 줄을 가리지 않게 */}
+
+      {open==="week" && <InfoSheet title="주간 시간표" onClose={()=>setOpen(null)}><PlanWeek weekAnchor={weekAnchor} setWeekAnchor={setWeekAnchor} dayPlans={dayPlans} onOpen={(k)=>setEdit({ key:k })} /></InfoSheet>}
+      {open==="past" && (
+        <InfoSheet title="지난 계획" onClose={()=>setOpen(null)}>
+          {pastDays.map(k=>(
+            <div key={k} style={{ borderTop:`1px solid ${C.line}`, padding:"12px 0 4px" }}>
+              <div style={{ fontSize:14, color:C.muted }}>{k.slice(0,4)!==today.slice(0,4) ? `${k.slice(0,4)}년 ` : ""}{dayTitle(k, true)}</div>
+              {dayPlans(k).map(p=><PlanRow key={p.id} plan={p} color={planCat(p).color} time={planTime(p)} onToggle={()=>toggle(k, p.id)} onOpen={()=>setEdit({ key:k, id:p.id })} />)}
             </div>
           ))}
-        </div>
+          {!pastDays.length && <p style={{ fontSize:16, color:SOFT }}>지난 계획이 없어요</p>}
+        </InfoSheet>
       )}
-
-      </>)}
-
-      {logView==="week" && (
-        <LogWeek weekAnchor={weekAnchor} setWeekAnchor={setWeekAnchor} schedule={schedule}
-          studyDates={studyDates} calWeight={calWeight} onOpen={setEditKey} />
-      )}
-      {logView==="year" && (
-        <LogHeatmap schedule={schedule} onOpen={setEditKey} />
-      )}
-
-      {/* 부위별 마지막 운동일 */}
-      <PartRecency schedule={schedule} />
-
-      {/* 색상 안내 (접이식) */}
-      <div style={{ padding:"14px 18px 0" }}>
-        <button onClick={()=>setLegendOpen(v=>!v)} style={{ background:"none", border:"none", cursor:"pointer",
-          color:C.muted, fontSize:12, fontWeight:600, padding:0 }}>색상 안내 {legendOpen?"▴":"▾"}</button>
-        {legendOpen && (
-          <div style={{ marginTop:10 }}>
-            <div style={{ fontSize:11, color:C.muted, fontWeight:600, marginBottom:6 }}>운동 부위 (막대 색)</div>
-            <div style={{ display:"flex", flexWrap:"wrap", gap:8 }}>
-              {PART_GROUPS.map((g)=>(
-                <Legend key={g.key} color={g.color} label={`${g.key} · ${g.parts.map(shortPart).join("·")}`} />
-              ))}
-            </div>
-            <div style={{ fontSize:11, color:C.muted, fontWeight:600, margin:"12px 0 6px" }}>그 외 표시 (점)</div>
-            <div style={{ display:"flex", flexWrap:"wrap", gap:8 }}>
-              <Legend dot color={C.amber} label="유산소" />
-              <Legend dot color={C.good} label="식단" />
-              <Legend dot color={STUDY_ACCENT} label="공부" />
-            </div>
-          </div>
-        )}
-      </div>
-      {editKey && <DayEditor dateKey={editKey} day={data.schedule[editKey]||emptyDay()} schedule={data.schedule}
-        onClose={()=>setEditKey(null)} updateDay={updateDay} favProps={favProps} apiKey={apiKey} customFoods={customFoods} routines={routines} mutate={mutate} habits={data.habits} editorWeight={calWeight} />}
+      {edit && <PlanEditor dateKey={edit.key} list={dayPlans(edit.key)} editFirst={edit.id} onSave={(l)=>savePlans(edit.key, l)} onClose={()=>setEdit(null)} onShare={(items,label)=>setShare({ items, label })} />}
+      {adding && <QuickPlanSheet initialKey={sel || today} onAdd={addPlan} onClose={()=>setAdding(false)} />}
+      {share && <PlanShareSheet target={share} onClose={()=>setShare(null)} />}
     </div>
   );
+}
+
+// ================= 기록 =================
+const LAST_PICK = "gymapp_cal_pick";   // 마지막에 보던 항목. 이 기기에서만 기억하면 충분하다
+const readPick = () => { try { return localStorage.getItem(LAST_PICK) || "lift"; } catch(e) { return "lift"; } };
+
+function LogCalendar({ data, persist, updateDay, favProps, apiKey, customFoods, routines, mutate, tdee, surplus, mode, setMode }) {
+  const schedule = data.schedule, today = todayKey();
+  // 오늘 기록이 아직 없으면 어제부터 보여준다 — 여기는 깜빡한 전날 것을 채우러 오는 때가 많다
+  const [sel, setSel] = useState(()=> schedule[today] || +today.slice(8)===1 ? today : keyPlus(-1));
+  const [view, setView] = useState({ y:+today.slice(0,4), m:+today.slice(5,7)-1 });
+  const [metric, setMetric] = useState(readPick);
+  const [edit, setEdit] = useState(null);     // { key, foodOnly }
+  const [open, setOpen] = useState(null);     // month | week | parts | half | fill
+  const weight = (()=>{ const ms=[...(data.measurements||[])].sort((a,b)=>b.date.localeCompare(a.date)); return ms.length?ms[0].weight:null; })();
+  const studyMap = {}; for (const s of data.study||[]) studyMap[s.date] = (studyMap[s.date]||0)+num(s.minutes);
+  const studyMin = (k)=> studyMap[k]||0;
+
+  const dim = new Date(view.y, view.m+1, 0).getDate();
+  const keys = [...Array(dim)].map((_,i)=>keyOf(view.y, view.m, i+1));
+  const thisMonth = keys[0].slice(0,7)===today.slice(0,7);
+  const goMonth = (v)=>{ setView(v); const cur = keyOf(v.y, v.m, 1).slice(0,7)===today.slice(0,7); setSel(cur ? today : null); };
+  const move = (n)=>{ const d = new Date(view.y, view.m+n, 1); goMonth({ y:d.getFullYear(), m:d.getMonth() }); };
+
+  // 통계 탭과 같은 기준: 유지 칼로리 + 목표 잉여 + 그날 태운 칼로리에서 150 넘게 벗어나면 넘침·모자람
+  const gap = (e)=> tdee==null ? null : kcalOf(e) - tdee - burnedKcal(e, weight) - num(surplus);
+  const judge = (e, k)=>{ const g = gap(e); return g==null ? null : g>150 ? "over" : g<-150 ? (k===today?"todo":"short") : "met"; };
+
+  // ---------- 위쪽 항목 ----------
+  const past = keys.filter(k=>k<=today);
+  const mean = (f)=>{ const v = past.map(k=>f(schedule[k])).filter(x=>x>0); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; };
+  const eat = mean(kcalOf), cups = mean(e=>num(e?.water)), studied = past.filter(k=>studyMin(k)>0).length;
+  const tabs = [
+    { key:"lift", name:"운동", v:`${past.filter(k=>didWorkout(schedule[k])).length}번` },
+    { key:"kcal", name:"칼로리", v: eat==null ? "없음" : comma(eat) },
+    { key:"water", name:"물", v: cups==null ? "없음" : `${show1(cups)}잔` },
+    (isStudying(data) || studied>0) && { key:"study", name:"공부", v:`${studied}일` },
+  ].filter(Boolean);
+  const m = tabs.some(t=>t.key===metric) ? metric : "lift";
+  const pickMetric = (k)=>{ setMetric(k); try { localStorage.setItem(LAST_PICK, k); } catch(e) {} };
+
+  // ---------- 날짜 칸 ----------
+  const TONE = { over:[CELL.over, C.ink], met:[CELL.met, "#FFFFFF"], short:[CELL.short, "#FFFFFF"], todo:[CELL.plain, "#FFFFFF"] };
+  const cellOf = (k)=>{
+    const e = schedule[k], fut = k>today, d = +k.slice(8);
+    const c = { k, n:d, ink: fut?"#A9AFBA":SOFT, t:"", bg:null };
+    if (m==="lift") {
+      if (didWorkout(e)) { c.t = workName(e); c.bg = fut ? tint(C.accent, 0.22) : C.accent; c.ink = fut ? "#FFFFFF" : C.ink; }
+      else if (e?.cardio && num(e.cardio.min)>0) c.t = "유산소";
+      else if (e?.type==="rest") c.t = "휴식";
+    } else if (m==="kcal") {
+      const v = kcalOf(e);
+      if (v>0) { c.t = comma(v); [c.bg, c.ink] = TONE[judge(e, k)] || TONE.todo; }
+    } else if (m==="water") {
+      const v = num(e?.water);
+      if (v>0) { c.t = `${show1(v)}잔`; [c.bg, c.ink] = TONE[v>=6 ? "met" : k===today ? "todo" : "short"]; }
+    } else if (studyMin(k)>0) { c.t = `${studyMin(k)}분`; c.bg = STUDY_ACCENT; c.ink = C.ink; }
+    c.say = `${view.m+1}월 ${d}일${c.t?` ${c.t}`:""}`;
+    return c;
+  };
+  const cells = [...Array(new Date(view.y, view.m, 1).getDay()).fill(null), ...keys.map(cellOf)];
+  const used = new Set(m==="kcal" ? past.filter(k=>kcalOf(schedule[k])>0).map(k=>judge(schedule[k], k)) : []);
+  const legend = m==="kcal" && tdee!=null ? [["met", CELL.met, "맞음"],["over", CELL.over, "넘침"],["short", CELL.short, "모자람"]].filter(x=>x[0]!=="short" || used.has("short")).map(x=>x.slice(1))
+    : m==="water" ? [[CELL.met, "6잔 채움"],[CELL.short, "모자람"]] : null;
+
+  // ---------- 고른 날 ----------
+  const e = sel ? schedule[sel] : null, fut = sel>today, figs = [];
+  if (sel) {
+    const bd = partBreakdown(e?.partSets), lifts = (e?.lifts||[]).filter(l=>(l.sets||[]).length), names = bd.entries.length ? bd.entries.map(x=>shortPart(x.part)) : lifts.map(l=>l.name);
+    const sets = bd.total || lifts.reduce((s,l)=>s+l.sets.length,0);
+    if (sets) figs.push({ key:"sets", v:sets, u:"세트", l: names.slice(0,3).join(", ")+(names.length>3?` 외 ${names.length-3}`:"") });
+    else if (didWorkout(e) && !e.mainLift?.name) figs.push({ key:"type", v:workName(e), u:"", l: fut ? "하려는 운동" : "운동" });
+    if (e?.mainLift?.name) figs.push(num(e.mainLift.w)>0 ? { key:"main", v:e.mainLift.w, u:"kg", l:`${e.mainLift.name}${e.mainLift.r?` ${e.mainLift.r}회`:""}` } : { key:"main", v:e.mainLift.name, u:"", l:"대표 운동" });
+    const v = kcalOf(e), g = gap(e), j = judge(e, sel);
+    if (v>0) figs.push({ key:"kcal", v:comma(v), u:"kcal", l: j==null ? "먹은 칼로리" : j==="over" ? `${comma(g)} 넘쳤어요` : j==="met" ? "목표에 맞았어요" : j==="short" ? `${comma(-g)} 모자랐어요` : `${comma(-g)} 더 먹을 수 있어요`, c: j==="over" ? RED_DAY : j==="met" ? "#6FD49A" : j==="short" ? C.accent : null });
+    if (num(e?.water)>0) figs.push({ key:"water", v:show1(e.water), u:"잔", l:"물" });
+    if (e?.cardio && num(e.cardio.min)>0) figs.push({ key:"cardio", v:num(e.cardio.min), u:"분", l:cardioName(e.cardio) });
+    if (num(e?.steps)>0) figs.push({ key:"steps", v:comma(e.steps), u:"보", l:"걸음" });
+    const burn = burnedKcal(e, weight);
+    if (burn>0) figs.push({ key:"burn", v:comma(burn), u:"kcal", l:"태운 칼로리" });
+    if (num(e?.sleep?.hours)>0) figs.push({ key:"sleep", v:show1(e.sleep.hours), u:"시간", l:"수면" });
+    if (studyMin(sel)>0) figs.push({ key:"study", v:studyMin(sel), u:"분", l:"공부" });
+  }
+  const words = [e?.diary, e?.note].map(x=>(x||"").trim()).filter(Boolean);
+  const busy = sel && busyPeriodOn(data, sel);
+
+  // ---------- 아래 목록 ----------
+  const weekSets = weekKeys(sundayOf(new Date())).reduce((s,k)=>s+partBreakdown(schedule[k]?.partSets).total,0);
+  const stale = partLast(schedule).filter(r=>r.days!=null).sort((a,b)=>b.days-a.days)[0];
+  const half = halfYear(schedule);
+  const assigned = keys.filter(k=>schedule[k]?.type).length;
+
+  const fillMonth = ()=>{
+    const next = { ...data, schedule:{ ...schedule } };
+    for (const k of keys) next.schedule[k] = { ...(next.schedule[k]||emptyDay()), type:PRESET[dateOf(k).getDay()], parts:[] };
+    persist(next, { text:`${MONTHS[view.m]} 운동을 채웠어요` }); setOpen(null); pickMetric("lift");   // 채운 게 바로 보이게
+  };
+  // 넣어 둔 운동 종류(type/parts)만 지운다. 먹은 것·물·세트·수면·일기 같은 기록은 절대 건드리지 않는다.
+  const clearMonth = ()=>{
+    const next = { ...data, schedule:{ ...schedule } };
+    for (const k of keys) {
+      const ex = next.schedule[k];
+      if (!ex || !ex.type) continue;
+      const c = { ...ex, type:null, parts:[] };
+      const has = (c.foods&&c.foods.length) || (c.lifts&&c.lifts.length) || c.cardio || c.note || c.sleep || c.water || (c.partSets&&Object.keys(c.partSets).length)
+        || c.mainLift || c.creatine || c.mood || c.diary || c.steps || (c.habitLog&&Object.keys(c.habitLog).length);
+      if (has) next.schedule[k] = c; else delete next.schedule[k];
+    }
+    persist(next, `${MONTHS[view.m]} 운동 종류`); setOpen(null);
+  };
+
+  return (
+    <div>
+      <CalHead title={MONTHS[view.m]} year={view.y!==+today.slice(0,4) ? `${view.y}년` : null} onTitle={()=>setOpen("month")} titleLabel={`${view.y}년 ${MONTHS[view.m]}, 다른 달 고르기`}
+        onPrev={()=>move(-1)} onNext={()=>move(1)} prevLabel="지난달" nextLabel="다음 달" mode={mode} setMode={setMode} />
+      <MetricTabs items={tabs} sel={m} onSel={pickMetric} />
+      <DayGrid cells={cells} sel={sel} onPick={setSel} legend={legend} />
+
+      <section style={{ padding:"26px 20px 0" }}>
+        {sel ? (<>
+          <DayHead title={dayTitle(sel)} sub={agoLabel(sel)} tag={busy ? "바쁜 주간" : null} />
+          {figs.length>0 && <Figs items={figs} />}
+          {!figs.length && !words.length && <p style={{ margin:"12px 0 0", fontSize:16, color:SOFT }}>{e ? (e.type==="rest" ? "쉬는 날이에요" : "숫자로 적은 건 없어요") : "아직 적은 게 없어요"}</p>}
+          {words.map((w,i)=><p key={i} style={{ margin:"16px 0 0", fontSize:15, lineHeight:1.55, color:SOFT, overflowWrap:"anywhere", display:"-webkit-box", WebkitLineClamp:3, WebkitBoxOrient:"vertical", overflow:"hidden" }}>{w}</p>)}
+          <div style={{ display:"flex", gap:8, marginTop:22 }}>
+            {fut ? <button onClick={()=>setEdit({ key:sel })} style={{ ...bigWhite, flex:1 }}>미리 적기</button> : (<>
+              <button onClick={()=>setEdit({ key:sel, foodOnly:true })} style={{ ...bigWhite, flex:1 }}>먹은 음식 넣기</button>
+              <button onClick={()=>setEdit({ key:sel })} style={{ ...bigGray, width:112 }}>다 고치기</button>
+            </>)}
+          </div>
+        </>) : (<>
+          <p style={{ margin:0, fontSize:16, lineHeight:1.5, color:SOFT }}>날짜를 누르면 그날 기록이 나와요</p>
+          <button onClick={()=>goMonth({ y:+today.slice(0,4), m:+today.slice(5,7)-1 })} style={{ ...bigWhite, width:"100%", marginTop:14 }}>오늘로 가기</button>
+        </>)}
+      </section>
+
+      <ListRows style={{ marginTop:32 }} rows={[
+        { key:"week", label:"이번 주 자세히", value: weekSets ? `${weekSets}세트` : "", onClick:()=>setOpen("week") },
+        { key:"parts", label:"부위별 마지막 운동", value: stale ? `${shortPart(stale.part)} ${stale.days===0?"오늘":stale.days===1?"어제":`${stale.days}일 전`}` : "기록 없음", onClick:()=>setOpen("parts") },
+        { key:"half", label:"최근 6개월", value:`주 ${show1(half.perWeek)}회`, onClick:()=>setOpen("half") },
+        { key:"fill", label:"운동 미리 채우기", value: assigned ? `${assigned}일` : "", onClick:()=>setOpen("fill") },
+      ]} />
+
+      <div style={{ height:72 }} />{/* 떠 있는 + 버튼이 마지막 줄을 가리지 않게 */}
+
+      {open==="month" && <MonthSheet view={view} setView={goMonth} onClose={()=>setOpen(null)} />}
+      {open==="week" && <InfoSheet title="한 주 자세히" onClose={()=>setOpen(null)}><WeekLog schedule={schedule} studyMin={studyMin} weight={weight} onOpen={(k)=>setEdit({ key:k })} /></InfoSheet>}
+      {open==="parts" && <InfoSheet title="부위별 마지막 운동" onClose={()=>setOpen(null)}><PartLast schedule={schedule} /></InfoSheet>}
+      {open==="half" && <InfoSheet title="최근 6개월" onClose={()=>setOpen(null)}><HalfYear schedule={schedule} onOpen={(k)=>setEdit({ key:k })} /></InfoSheet>}
+      {open==="fill" && (
+        <InfoSheet title="운동 미리 채우기" onClose={()=>setOpen(null)}>
+          <p style={{ margin:"6px 0 0", fontSize:16, lineHeight:1.6, color:SOFT }}>{MONTHS[view.m]} 요일마다 할 운동을 한 번에 넣어요. 토요일과 일요일은 쉬는 날이에요.</p>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(5, minmax(0, 1fr))", gap:6, marginTop:16, textAlign:"center" }}>
+            {[1,2,3,4,5].map(d=><div key={d} style={{ background:C.surface2, borderRadius:8, padding:"10px 0" }}><div style={{ fontSize:13, color:C.muted }}>{WEEKDAYS[d]}</div><div style={{ marginTop:4, fontSize:15, fontWeight:700 }}>{workName({ type:PRESET[d] })}</div></div>)}
+          </div>
+          <button onClick={fillMonth} style={{ ...bigWhite, width:"100%", marginTop:20 }}>{MONTHS[view.m]} 채우기</button>
+          {assigned>0 && <button onClick={clearMonth} style={{ ...bigGray, width:"100%", marginTop:8 }}>넣어 둔 운동 종류 {assigned}일 지우기</button>}
+          <p style={{ margin:"12px 0 0", fontSize:14, lineHeight:1.6, color:C.muted }}>먹은 음식이나 세트 같은 기록은 그대로 있어요. 잘못 눌러도 바로 되돌릴 수 있어요.</p>
+        </InfoSheet>
+      )}
+      {edit && <DayEditor foodOnly={edit.foodOnly} dateKey={edit.key} day={schedule[edit.key]||emptyDay()} schedule={schedule}
+        onClose={()=>setEdit(null)} updateDay={updateDay} favProps={favProps} apiKey={apiKey} customFoods={customFoods} routines={routines} mutate={mutate} habits={data.habits} editorWeight={weight} />}
+    </div>
+  );
+}
+
+export default function Calendar(props) {
+  const [mode, setMode] = useState("log");   // log = 지난 기록 / plan = 앞으로 할 일
+  const go = (m)=>{ setMode(m); window.scrollTo(0, 0); };
+  return mode==="plan" ? <PlanCalendar data={props.data} mutate={props.mutate} mode={mode} setMode={go} /> : <LogCalendar {...props} mode={mode} setMode={go} />;
 }
 
 // 지난 동일 종목 최고 세트 찾기
@@ -1435,7 +836,7 @@ const allTimeMaxW = (schedule, name, beforeKey) => {
 // ===== 디로드 · 측정 리마인더 · 칼로리 뱅킹 (전부 로컬 계산) =====
 // 고강도를 몇 주 이어왔는지 — 6~8주 넘으면 볼륨을 낮추는 주(디로드)를 권한다
 
-function DayEditor({ dateKey, day, schedule, onClose, updateDay, favProps, apiKey, customFoods, routines, mutate, habits, editorWeight }) {
+function DayEditor({ foodOnly, dateKey, day, schedule, onClose, updateDay, favProps, apiKey, customFoods, routines, mutate, habits, editorWeight }) {
   const [draft, setDraft] = useState({ ...day, parts:[...(day.parts||[])], foods:[...(day.foods||[])],
     lifts:(day.lifts||[]).map((l)=>({ ...l, sets:[...l.sets] })), cardio: day.cardio?{...day.cardio}:null,
     partSets: { ...(day.partSets||{}) }, mainLift: day.mainLift?{...day.mainLift}:null,
@@ -1495,11 +896,11 @@ function DayEditor({ dateKey, day, schedule, onClose, updateDay, favProps, apiKe
         <div style={{ flexShrink:0 }}>
           <div style={grip} />
           <div style={{ ...disp, fontSize:24, lineHeight:1.2 }}>{+dateKey.slice(5,7)}월 {+dateKey.slice(8)}일 {WEEKDAYS[new Date(dateKey+"T00:00:00").getDay()]}요일</div>
-          <div style={{ display:"grid", gridTemplateColumns:"repeat(4, minmax(0, 1fr))", gap:6, margin:"12px 0 4px" }}>
+          {!foodOnly && <div style={{ display:"grid", gridTemplateColumns:"repeat(4, minmax(0, 1fr))", gap:6, margin:"12px 0 4px" }}>
             {[["food","음식"],["lift","운동"],["sleep","수면"],["diary","일기"]].map(([k,l])=>(
               <button key={k} onClick={()=>jump(k)} style={{ minHeight:40, border:"none", borderRadius:6, background:C.surface2, color:C.text, fontSize:14, fontWeight:600, cursor:"pointer" }}>{l}</button>
             ))}
-          </div>
+          </div>}
         </div>
         <div ref={body} style={{ position:"relative", flex:"1 1 auto", minHeight:0, overflowY:"auto", WebkitOverflowScrolling:"touch", paddingRight:2, overscrollBehavior:"contain" }}>
 
@@ -1523,6 +924,7 @@ function DayEditor({ dateKey, day, schedule, onClose, updateDay, favProps, apiKe
             </div>
           </div>
 
+          {!foodOnly && (<>
           <SecLabel at={spot("lift")}>운동 종류</SecLabel>
           <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:8 }}>
             {Object.entries(TYPES).map(([k,t])=>{ const on=draft.type===k;
@@ -1683,11 +1085,12 @@ function DayEditor({ dateKey, day, schedule, onClose, updateDay, favProps, apiKe
 
           <SecLabel>메모</SecLabel>
           <input value={draft.note||""} onChange={(e)=>setDraft({...draft, note:e.target.value})} placeholder="예: 컨디션 좋음" style={{...inp, width:"100%", boxSizing:"border-box"}} />
+          </>)}
           <div style={{ height:8 }} />
         </div>
         <div style={{ flexShrink:0, display:"flex", gap:8, padding:"12px 0 calc(14px + env(safe-area-inset-bottom))",
           borderTop:`1px solid ${C.line}`, background:C.surface }}>
-          {confirmClear ? (
+          {foodOnly ? null : confirmClear ? (
             <button onClick={clearAll} style={{...ghost, color:C.danger, borderColor:tint(C.danger,0.5), whiteSpace:"nowrap"}}>정말 비울까요?</button>
           ) : (
             <button onClick={()=>setConfirmClear(true)} style={ghost}>비우기</button>
@@ -1747,9 +1150,5 @@ function RestTimer() {
 
 // ================= 퀵 운동 기록 (부위별 세트수 + 대표운동) =================
 
-const Legend = ({color,label,dot}) => <div style={{ display:"flex", alignItems:"center", gap:5, fontSize:12, color:C.muted }}><span style={{ width:9, height:9, borderRadius:dot?"50%":3, background:color }} />{label}</div>;
-// 접이식 묶음 — 매일 안 쓰는 카드들을 접어 오늘 탭을 짧게 유지한다
-
 const SecLabel = ({children, at}) => <div ref={at} style={{ fontSize:13, fontWeight:700, color:C.muted, margin:"18px 0 8px" }}>{children}</div>;
 
-const navBtn = { width:34, height:34, borderRadius:6, cursor:"pointer", background:C.surface, border:"none", color:C.text, fontSize:18, fontWeight:600, lineHeight:1 };
