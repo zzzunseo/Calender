@@ -372,7 +372,7 @@ export default function App() {
       <QuickAdd day={data.schedule[todayKey()] || emptyDay()} updateToday={(patch)=>updateDay(todayKey(), patch)}
         weight={latestWeight()} open={quickOpen} setOpen={setQuickOpen} docked={tab==="today"||tab==="body"}
         onGoToday={()=>{ setTab("today"); setFoodSheet(true); }}
-        onAddVocab={({term, meaning})=>mutate((prev)=>{
+        onAddVocab={!data.showToeic ? null : ({term, meaning})=>mutate((prev)=>{
           const exists = (prev.vocab||[]).some(v=>String(v.term).trim().toLowerCase()===term.toLowerCase());
           if (exists) return prev;
           return { ...prev, vocab:[...(prev.vocab||[]), { id:uid(), type:"word", term, meaning,

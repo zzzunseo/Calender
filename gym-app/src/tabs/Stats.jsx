@@ -600,7 +600,7 @@ export default function Stats({ data, target, tdee, weight, mutate, goToTab }) {
     { key:"streak", label:"연속 기록", value: streaks[0].current>0 ? `${streaks[0].current}일째` : "0일" },
     { key:"lift", label:"중량 성장", value: prs ? `최고 기록 ${prs}개` : lifts.length ? `${lifts.length}종목` : "기록 없음" },
     { key:"pattern", label:"내 패턴", value: patterns.ok ? (patterns.findings.length ? `${patterns.findings.length}개 찾음` : "아직 없음") : `${patterns.need}일 더 필요` },
-    studying && vocab.length ? { key:"vocab", label:"단어장 진도", value:`${Math.round(mastered/vocab.length*100)}%` } : null,
+    data.showToeic && studying && vocab.length ? { key:"vocab", label:"단어장 진도", value:`${Math.round(mastered/vocab.length*100)}%` } : null,
   ].filter(Boolean).map(r=>({ onClick:()=>setOpen(r.key), ...r }));
   const title = rows.find(r=>r.key===open)?.label;
 

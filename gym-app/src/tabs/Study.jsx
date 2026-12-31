@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { disp, TYPES, VOCAB_TYPES, vocabTypeInfo, POS_LIST, posInfo, MASTER_LEVEL, isMastered, isOftenWrong, isDueToday, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, hasMarkup, Marked, wrapSelection, splitTermList, reviewScore, STUDY_ACCENT, C, todayKey, uid, tint, num, fmtMin, last7, LineChart, Bars7, Card, Row, SheetLayer, lbl, inp, primary, ghost, stepBtn, xBtn, chip, sheet, grip, callClaudeAPI, posList, hasPos, togglePos, keyOf } from "../shared.jsx";
+import { isToeicName, disp, TYPES, VOCAB_TYPES, vocabTypeInfo, POS_LIST, posInfo, MASTER_LEVEL, isMastered, isOftenWrong, isDueToday, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, hasMarkup, Marked, wrapSelection, splitTermList, reviewScore, STUDY_ACCENT, C, todayKey, uid, tint, num, fmtMin, last7, LineChart, Bars7, Card, Row, SheetLayer, lbl, inp, primary, ghost, stepBtn, xBtn, chip, sheet, grip, callClaudeAPI, posList, hasPos, togglePos, keyOf } from "../shared.jsx";
 import { Ico, Icon } from "../icons.jsx";
 import { parseVocabLines, isPolysemous, meaningCount, splitTokens, patternLines,
   TOEIC_PARTS, partInfo, DEFAULT_SUBJECTS, colorForSubject } from "../study/vocabLogic.js";
@@ -11,7 +11,9 @@ import { AutoArea, MarkBar, GrammarBody, BrowseCard, VocabEditRow,
 import { VocabShareSheet, VocabBulkSheet } from "../study/VocabSheets.jsx";
 
 export default function Study({ data, persist, mutate }) {
-  const [view, setView] = useState("vocab"); // vocab | dash | log — 단어장을 가장 자주 써서 기본 화면으로 둔다
+  const toeic = !!data.showToeic;
+  const [picked, setView] = useState(toeic ? "vocab" : "dash"); // vocab | dash | log
+  const view = !toeic && picked==="vocab" ? "dash" : picked;     // 단어장을 숨기면 현황으로 넘긴다
   const study = data.study||[];
   const tk = todayKey();
   const days = last7();
@@ -20,7 +22,7 @@ export default function Study({ data, persist, mutate }) {
 
   const tabs = (
     <div style={{ display:"flex", gap:6, marginTop:14 }}>
-      {[["vocab","단어장"],["dash","현황"],["log","기록"]].map(([k,label])=>(
+      {[toeic && ["vocab","단어장"],["dash","현황"],["log","기록"]].filter(Boolean).map(([k,label])=>(
         <button key={k} onClick={()=>setView(k)} style={{ flex:1, padding:"10px 0", borderRadius:6, cursor:"pointer",
           border:`1.5px solid ${view===k?STUDY_ACCENT:"transparent"}`,
           background: view===k?tint(STUDY_ACCENT,0.15):C.surface,
@@ -37,9 +39,29 @@ export default function Study({ data, persist, mutate }) {
       </div>
       {tabs}
 
-      {view==="dash"  && <StudyDash data={data} persist={persist} mutate={mutate} days={days} />}
-      {view==="log"   && <StudyLog data={data} persist={persist} mutate={mutate} days={days} />}
+      {view==="dash"  && <StudyDash key={toeic?"on":"off"} data={data} persist={persist} mutate={mutate} days={days} />}
+      {view==="log"   && <StudyLog key={toeic?"on":"off"} data={data} persist={persist} mutate={mutate} days={days} />}
       {view==="vocab" && <StudyVocab data={data} mutate={mutate} apiKey={data.profile.apiKey} />}
+      <ToeicSwitch data={data} onSet={(on)=>{ mutate((prev)=>({ ...prev, showToeic:on })); setView(on ? "vocab" : "dash"); window.scrollTo(0,0); }} />
+    </div>
+  );
+}
+
+// 토익을 쉬는 동안 단어장·토익 점수·토익 기록을 화면에서만 숨기는 스위치.
+// 지우는 게 아니라는 걸 알 수 있게, 숨겨 둔 개수를 같이 보여준다.
+function ToeicSwitch({ data, onSet }) {
+  const on = !!data.showToeic;
+  const kept = [["단어", (data.vocab||[]).length], ["공부 기록", (data.study||[]).filter(s=>isToeicName(s.subject)).length],
+    ["점수", (data.scores||[]).filter(s=>isToeicName(s.type)).length], ["시험", (data.exams||[]).filter(e=>isToeicName(e.name)).length]]
+    .filter(([, n])=>n>0).map(([l, n])=>`${l} ${n}개`.replace(/ /g,"\u00a0")).join(", ");
+  return (
+    <div style={{ display:"flex", alignItems:"center", gap:12, marginTop:18, padding:"0 2px 76px" }}>{/* 떠 있는 + 버튼이 스위치를 가리지 않게 아래를 비운다 */}
+      <div style={{ flex:1, minWidth:0 }}>
+        <div style={{ fontSize:14, fontWeight:600 }}>{on ? "토익을 쉬고 있나요?" : "토익 · 단어장 숨김"}</div>
+        <div style={{ fontSize:13, color:C.muted, marginTop:2, lineHeight:1.45, wordBreak:"keep-all" }}>
+          {on ? "숨겨도 기록은 안 지워져요" : kept ? `${kept} 그대로 있어요` : "다시 공부할 때 켜면 돼요"}</div>
+      </div>
+      <button onClick={()=>onSet(!on)} style={{...ghost, flexShrink:0, minHeight:44}}>{on ? "숨기기" : "다시 켜기"}</button>
     </div>
   );
 }

@@ -1,12 +1,15 @@
 // ================= 공부 기록 =================
 
 import { useState, useRef, useEffect } from "react";
-import { useDayChange, TYPES, VOCAB_TYPES, vocabTypeInfo, POS_LIST, posInfo, MASTER_LEVEL, isMastered, isOftenWrong, isDueToday, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, hasMarkup, Marked, wrapSelection, splitTermList, reviewScore, STUDY_ACCENT, C, todayKey, uid, tint, num, fmtMin, last7, LineChart, Bars7, Card, Row, SheetLayer, lbl, inp, primary, ghost, stepBtn, xBtn, chip, sheet, grip, callClaudeAPI, posList, hasPos, togglePos, keyOf } from "../shared.jsx";
+import { isToeicName, useDayChange, TYPES, VOCAB_TYPES, vocabTypeInfo, POS_LIST, posInfo, MASTER_LEVEL, isMastered, isOftenWrong, isDueToday, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, hasMarkup, Marked, wrapSelection, splitTermList, reviewScore, STUDY_ACCENT, C, todayKey, uid, tint, num, fmtMin, last7, LineChart, Bars7, Card, Row, SheetLayer, lbl, inp, primary, ghost, stepBtn, xBtn, chip, sheet, grip, callClaudeAPI, posList, hasPos, togglePos, keyOf } from "../shared.jsx";
 import { TOEIC_PARTS, partInfo, DEFAULT_SUBJECTS, colorForSubject, STUDY_PALETTE } from "./vocabLogic.js";
 
 export function StudyLog({ data, persist, mutate, days }) {
-  const study = data.study||[];
-  const [subject, setSubject] = useState("토익");
+  const toeic = !!data.showToeic;
+  // 토익을 숨긴 동안엔 토익 기록을 목록에서 빼고, 가장 최근에 한 과목을 먼저 골라 둔다
+  const study = data.study||[], seen = toeic ? study : study.filter(s=>!isToeicName(s.subject));
+  const subjects0 = DEFAULT_SUBJECTS.filter(s=>toeic || !isToeicName(s));
+  const [subject, setSubject] = useState(()=> toeic ? "토익" : seen.length ? [...seen].sort((a,b)=>b.date.localeCompare(a.date))[0].subject : subjects0[0]);
   const [customOn, setCustomOn] = useState(false);
   const [custom, setCustom] = useState("");
   const [part, setPart] = useState("lc");
@@ -17,24 +20,25 @@ export function StudyLog({ data, persist, mutate, days }) {
   const [showAll, setShowAll] = useState(false);
   const [histSubject, setHistSubject] = useState("전체");
 
-  const usedSubjects = Array.from(new Set([...DEFAULT_SUBJECTS, ...study.map((s)=>s.subject)]));
+  const usedSubjects = Array.from(new Set([...subjects0, ...seen.map((s)=>s.subject)]));
   const finalSubject = customOn?custom.trim():subject;
-  const isToeic = finalSubject.includes("토익");
+  const isToeic = isToeicName(finalSubject);
 
   const add = () => { if(!finalSubject||minutes<=0) return;
-    persist({ ...data, study:[...study, { id:uid(), date, subject:finalSubject, minutes:num(minutes),
+    // 숨긴 채로 토익을 적으면 방금 쓴 기록이 안 보이므로 다시 켠다
+    persist({ ...data, ...(isToeic?{showToeic:true}:{}), study:[...study, { id:uid(), date, subject:finalSubject, minutes:num(minutes),
       note:note.trim(), ...(isToeic?{part}:{}) }] });
     setNote(""); setMinutes(60); setCustom(""); setCustomOn(false); };
   const rm = (id)=> { const it=study.find(x=>x.id===id); persist({ ...data, study:study.filter(x=>x.id!==id) }, it?`${it.subject} 기록`:"공부 기록"); }
 
   // 토익 파트별 이번 주 시간
-  const weekToeic = study.filter(s=>days.includes(s.date) && s.subject.includes("토익"));
+  const weekToeic = seen.filter(s=>days.includes(s.date) && isToeicName(s.subject));
   const partTotals = TOEIC_PARTS.map(p=>({ ...p, min: weekToeic.filter(s=>s.part===p.k).reduce((a,s)=>a+s.minutes,0) }));
   const partMax = Math.max(1, ...partTotals.map(p=>p.min));
   const hasPartData = partTotals.some(p=>p.min>0);
 
-  const sortedDesc = [...study].sort((a,b)=>b.date.localeCompare(a.date));
-  const histSubjects = ["전체", ...Array.from(new Set(study.map(s=>s.subject)))];
+  const sortedDesc = [...seen].sort((a,b)=>b.date.localeCompare(a.date));
+  const histSubjects = ["전체", ...Array.from(new Set(seen.map(s=>s.subject)))];
   const filtered = histSubject==="전체" ? sortedDesc : sortedDesc.filter(s=>s.subject===histSubject);
   const shown = showAll ? filtered.slice(0,200) : filtered.slice(0,6);
   const QUICK = [30,60,90,120];

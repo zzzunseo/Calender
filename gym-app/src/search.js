@@ -90,7 +90,8 @@ export function searchAll(data, query, { limit = 40 } = {}) {
     });
   });
 
-  (data.vocab || []).forEach((v) => {
+  // 토익·단어장을 숨긴 동안엔 단어를 찾지 않는다 (눌러도 갈 곳이 없다)
+  (data.showToeic ? data.vocab || [] : []).forEach((v) => {
     const s = Math.max(
       scoreOf(stripMarkup(v.term), q),
       scoreOf(stripMarkup(v.meaning), q) - 8,

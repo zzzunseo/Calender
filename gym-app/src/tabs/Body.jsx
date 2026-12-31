@@ -376,7 +376,7 @@ export default function Body({ data, persist, mutate, latestWeight, tdee, cloud,
       {open?.k==="cloud" && cloud && <InfoSheet title="기기 간 동기화" onClose={()=>setOpen(null)}><CloudSync cloud={cloud} /></InfoSheet>}
       {open?.k==="api" && (
         <InfoSheet title="AI 기능" onClose={()=>setOpen(null)}>
-          <p style={{ ...small, margin:"8px 0 0" }}>없어도 음식 계산은 다 돼요. 목록에 없는 음식을 자동으로 채우거나 단어장을 AI로 채우고 싶을 때만 본인의 Anthropic API 키를 넣어요.</p>
+          <p style={{ ...small, margin:"8px 0 0" }}>없어도 음식 계산은 다 돼요. 목록에 없는 음식을 자동으로 채우{data.showToeic ? "거나 단어장을 AI로 채우" : ""}고 싶을 때만 본인의 Anthropic API 키를 넣어요.</p>
           <ApiKeyInput value={profile.apiKey} onSave={(v)=>setProfile({ apiKey:v })} />
           <p style={{ ...small, fontSize:13 }}><a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer" style={{ color:C.accent }}>키 발급받기</a><br/>키는 이 브라우저에만 저장되고, 쓴 만큼 요금이 나가요.</p>
         </InfoSheet>

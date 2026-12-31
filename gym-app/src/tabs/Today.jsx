@@ -126,7 +126,7 @@ function LayoutSheet({ order, hidden, onChange, onClose }) {
 // 프로필·목표는 몸 탭 위쪽, 백업·동기화는 아래쪽, API 키는 접힌 채 맨 끝,
 // 화면 정리는 오늘 탭 — 이렇게 흩어져 있어서 "어디서 바꾸더라"를 매번 헤맸다.
 // 한 곳에 목록으로 모으고, 고르면 해당 카드까지 데려다준다.
-function SettingsSheet({ onClose, onLayout, goToTab, hiddenCount }) {
+function SettingsSheet({ onClose, onLayout, goToTab, hiddenCount, toeic, setToeic }) {
   const go = (focus) => { onClose(); goToTab("body", focus); };
   const Item = ({ icon, label, desc, right, onClick }) => (
     <button onClick={onClick} style={{ display:"flex", alignItems:"center", gap:11, width:"100%",
@@ -152,13 +152,15 @@ function SettingsSheet({ onClose, onLayout, goToTab, hiddenCount }) {
           <Item icon="🎛" label="화면 정리" desc="오늘 탭 카드 순서·표시"
             right={hiddenCount>0 ? `${hiddenCount}개 숨김` : ""}
             onClick={()=>{ onClose(); onLayout(); }} />
+          <Item icon="📖" label="토익 · 단어장" desc={toeic ? "누르면 숨겨요. 기록은 안 지워져요" : "누르면 다시 보여요. 기록은 그대로 있어요"}
+            right={toeic ? "보임" : "숨김"} onClick={()=>setToeic(!toeic)} />
           <Item icon="👤" label="프로필 · 목표" desc="키·나이·활동량·목표 잉여 칼로리"
             onClick={()=>go("profile")} />
           <Item icon="☁️" label="기기 간 동기화" desc="폰과 PC의 기록 맞추기"
             onClick={()=>go("cloud")} />
           <Item icon="💾" label="백업 · 복원" desc="파일로 내보내고 되돌리기"
             onClick={()=>go("backup")} />
-          <Item icon="🤖" label="AI 기능 · API 키" desc="음식·단어 자동 채우기 (선택)"
+          <Item icon="🤖" label="AI 기능 · API 키" desc={`음식${toeic ? "·단어" : ""} 자동 채우기 (선택)`}
             onClick={()=>go("api")} />
         </div>
         <div style={{ flexShrink:0, fontSize:11, color:C.muted, paddingTop:11, lineHeight:1.55 }}>
@@ -191,7 +193,7 @@ function SearchSheet({ data, onClose, goToTab }) {
         <div style={{ flexShrink:0 }}>
           <div style={grip} />
           <input ref={inputRef} value={q} onChange={(e)=>setQ(e.target.value)}
-            placeholder="기록 전체 검색 — 음식·운동·단어·일기"
+            placeholder={`기록 전체 검색 — 음식·운동${data.showToeic ? "·단어" : ""}·일기`}
             style={{...inp, width:"100%", boxSizing:"border-box", fontSize:14}} />
           {res.ok && (
             <div style={{ fontSize:11, color:C.muted, margin:"8px 0 4px" }}>
@@ -202,7 +204,7 @@ function SearchSheet({ data, onClose, goToTab }) {
         <div style={{ overflowY:"auto", flex:1, minHeight:0 }}>
           {!q.trim() && (
             <div style={{ fontSize:12, color:C.muted, lineHeight:1.75, padding:"14px 2px" }}>
-              먹은 것 · 운동 종목 · 부위 · 단어 · 일기 · 메모를 한 번에 찾아요.<br/>
+              먹은 것 · 운동 종목 · 부위{data.showToeic ? " · 단어" : ""} · 일기 · 메모를 한 번에 찾아요.<br/>
               같은 이름이 여러 날 나오면 <b style={{color:C.text}}>몇 번 · 마지막 언제</b>로 묶어서 보여줘요.
             </div>
           )}
@@ -742,7 +744,8 @@ export default function Today({ synced, data, updateDay, addFoodsToday, target, 
       )}
       {settingsOpen && (
         <SettingsSheet onClose={()=>setSettingsOpen(false)} onLayout={()=>setLayoutOpen(true)}
-          goToTab={goToTab} hiddenCount={hidden.length} />
+          goToTab={goToTab} hiddenCount={hidden.length}
+          toeic={data.showToeic} setToeic={(on)=>mutate((prev)=>({ ...prev, showToeic:on }))} />
       )}
       {layoutOpen && (
         <LayoutSheet order={order} hidden={hidden}

@@ -472,6 +472,7 @@ export const normalize = (d) => ({
   weekGoals: d.weekGoals || {},      // { workouts: 4, sets: 80 }
   mealSets: d.mealSets || [],        // 식단 세트: [{id,name,icon,items:[{name,protein,...}]}]
   vocabGoal: d.vocabGoal || 20,      // 하루 복습 목표 개수
+  showToeic: d.showToeic === true,   // 토익·단어장을 화면에 보일지. 쉬는 동안엔 숨기기만 하고 기록은 그대로 둔다
   migratedCreatine: !!d.migratedCreatine,   // 크레아틴 → 습관 이관 완료 여부 (1회성)
   todayLayout: d.todayLayout || null,   // 오늘 탭 카드 순서·숨김 (사용자가 정한 값)
   barcodes: d.barcodes || {},        // 내 바코드 사전: { "8801234567890": {name,protein,carbs,sugar,fat,kcal,liquidMl,count,lastUsed} }
@@ -596,13 +597,16 @@ export const goalPlan = (goalKey, tdee, surplus, weight, pKg) => {
   return { goal: g, kcal, protein, proteinLow, proteinHigh, fat, carb, sugar, pct,
            weekLo: Math.round(w * g.rate.lo) / 100, weekHi: Math.round(w * g.rate.hi) / 100 };
 };
+// 토익 관련 이름인지 — 토익·단어장을 숨긴 동안 과목·점수·시험 목록에서 걸러낼 때 쓴다.
+export const isToeicName = (s) => /토익|toeic/i.test(String(s || ""));
+
 // 공부를 쉬는 중인지 — 최근 14일 동안 공부 기록도, 단어 복습도 없으면 쉬는 중으로 본다.
 // 쉬는 동안엔 오늘·통계 탭에서 공부 칸을 숨겨 화면을 가볍게 한다(공부 탭은 그대로).
 export const isStudying = (data, days = 14) => {
   const since = new Date(); since.setDate(since.getDate() - days);
   const sk = keyOf(since.getFullYear(), since.getMonth(), since.getDate());
   if ((data.study || []).some((x) => x.date >= sk && num(x.minutes) > 0)) return true;
-  return (data.vocab || []).some((v) => v.lastReview && v.lastReview >= sk);
+  return !!data.showToeic && (data.vocab || []).some((v) => v.lastReview && v.lastReview >= sk);
 };
 
 // 인바디(체성분) 측정 권장 주기 — 2주. 2~3주 간격이어도 계산은 다 되게 만든다.
@@ -838,8 +842,8 @@ export function QuickAdd({ day, updateToday, weight, onGoToday, onAddVocab, open
     { key:"steps", icon:"steps", label:"걸음 1천 보", color:"#4FC27E",
       sub: steps>0 ? `${(steps/1000).toFixed(1)}천보` : "미기록",
       run:()=>{ const n=steps+1000; updateToday({ steps:n }); show(`${(n/1000).toFixed(1)}천보 · ≈${stepsToKcal(n,weight)}kcal`); } },
-    { key:"word", icon:"book", label:"단어 추가", color:STUDY_ACCENT,
-      sub:"떠오를 때", run:()=>{ setWordOpen(true); setOpen(false); } },
+    ...(onAddVocab ? [{ key:"word", icon:"book", label:"단어 추가", color:STUDY_ACCENT,
+      sub:"떠오를 때", run:()=>{ setWordOpen(true); setOpen(false); } }] : []),
     { key:"go", icon:"fork", label:docked?"먹은 것 기록":"오늘 탭에서 기록", color:C.accent,
       sub:"음식", run:()=>{ onGoToday(); setOpen(false); } },
   ];
@@ -896,7 +900,7 @@ export function QuickAdd({ day, updateToday, weight, onGoToday, onAddVocab, open
       )}
 
       {/* 단어 빠른 입력 */}
-      {wordOpen && (
+      {wordOpen && onAddVocab && (
         <SheetLayer onClose={()=>setWordOpen(false)}>
           <div onClick={(e)=>e.stopPropagation()} style={{...sheet, minHeight:"auto", maxHeight:"none",
             paddingBottom:"calc(18px + env(safe-area-inset-bottom))"}}>
