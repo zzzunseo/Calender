@@ -429,8 +429,8 @@ const METRICS = {
 
 const cellMetric = (e, metric, weight) => {
   if (!e || metric==="none") return null;
-  if (metric==="kcalIn") { const v=(e.foods||[]).reduce((s,f)=>s+num(f.kcal),0); return v>0?`${v}`:null; }
-  if (metric==="burn")   { const v=burnedKcal(e, weight); return v>0?`${v}`:null; }
+  if (metric==="kcalIn") { const v=(e.foods||[]).reduce((s,f)=>s+num(f.kcal),0); return v>0?`${Math.round(v)}`:null; }
+  if (metric==="burn")   { const v=burnedKcal(e, weight); return v>0?`${Math.round(v)}`:null; }
   if (metric==="water")  { const v=num(e.water); return v>0?`${(v*0.25).toFixed(2).replace(/\.?0+$/,"")}L`:null; }
   return null;
 };
@@ -1292,14 +1292,22 @@ export default function Calendar({ data, persist, updateDay, favProps, apiKey, c
           else if (e?.mainLift?.name) label = e.mainLift.name;
           return (
             <button key={i} onClick={()=>setEditKey(kk)} style={{
-              aspectRatio:"1 / 1.15", borderRadius:8, cursor:"pointer",
+              minHeight:60, minWidth:0, borderRadius:8, cursor:"pointer",
               border:isToday(d)?`2px solid ${C.accent}`:`1px solid ${C.line}`,
               background:showColor?tint(showColor,0.14):C.surface, display:"flex", flexDirection:"column",
-              alignItems:"flex-start", justifyContent:"space-between", padding:"6px 6px 5px", position:"relative", overflow:"hidden", textAlign:"left" }}>
-              <span style={{ fontSize:13, fontWeight:600, color:isToday(d)?C.text:C.muted }}>{d}</span>
-              {/* 바쁜 주간 표시 — 운동이 적었던 이유가 보이게 */}
-              {busyPeriodOn(data, kk) && <span title="바쁜 주간" style={{ position:"absolute", top:3, right:4, lineHeight:0, color:C.muted }}><Icon name="shield" size={11} stroke={2.4} /></span>}
-              <div style={{ display:"flex", flexDirection:"column", gap:2, width:"100%" }}>
+              alignItems:"stretch", justifyContent:"space-between", padding:"5px 4px", overflow:"hidden", textAlign:"left" }}>
+              <div style={{ width:"100%" }}>
+                <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", lineHeight:1.15 }}>
+                  <span style={{ fontSize:13, fontWeight:600, color:isToday(d)?C.text:C.muted }}>{d}</span>
+                  {/* 바쁜 주간 표시 — 운동이 적었던 이유가 보이게 */}
+                  {busyPeriodOn(data, kk) && <span title="바쁜 주간" style={{ lineHeight:0, color:C.muted }}><Icon name="shield" size={11} stroke={2.4} /></span>}
+                </div>
+                {/* 점은 숫자와 겹치지 않게 날짜 바로 아래 한 줄로. 칼로리를 볼 때는 식단 점이 뻔하므로 뺀다 */}
+                <div style={{ display:"flex", gap:3, height:5, marginTop:3 }}>
+                  {[e?.cardio && cardioInfo(e.cardio.type).color, e?.foods?.length>0 && calMetric!=="kcalIn" && C.good, studyDates.has(kk) && STUDY_ACCENT].filter(Boolean).map((c,j)=><i key={j} style={{ width:5, height:5, borderRadius:"50%", background:c }} />)}
+                </div>
+              </div>
+              <div style={{ display:"flex", flexDirection:"column", gap:2, width:"100%", marginTop:4 }}>
                 {/* 지표(먹은/소모 kcal·물)를 볼 때는 부위 표시를 숨긴다 — 작은 칸에서 글자가 겹쳐 보이는 문제 방지 */}
                 {calMetric==="none" && (<>
                   {bd.groups.length>0 && (
@@ -1316,13 +1324,10 @@ export default function Calendar({ data, persist, updateDay, favProps, apiKey, c
 
                 {/* 지표를 볼 때는 부위 자리가 비므로 숫자를 크게 — 한눈에 읽히도록 */}
                 {metricVal && (
-                  <span style={{ fontSize:14, fontWeight:700, color:METRICS[calMetric].color,
+                  <span style={{ fontSize:"min(14px, 3.600vw)", fontWeight:700, color:METRICS[calMetric].color,
                     lineHeight:1.15, letterSpacing:-0.3, whiteSpace:"nowrap" }}>{metricVal}</span>
                 )}
               </div>
-              {e?.cardio && <span style={{ position:"absolute", top:6, right:6, width:7, height:7, borderRadius:"50%", background:cardioInfo(e.cardio.type).color }} />}
-              {e?.foods?.length>0 && <span style={{ position:"absolute", bottom:6, right:6, width:6, height:6, borderRadius:"50%", background:C.good }} />}
-              {studyDates.has(kk) && <span style={{ position:"absolute", bottom:6, left:6, width:6, height:6, borderRadius:"50%", background:STUDY_ACCENT }} />}
             </button>
           );
         })}
@@ -1473,6 +1478,10 @@ function DayEditor({ dateKey, day, schedule, onClose, updateDay, favProps, apiKe
 
   const save = () => { const d={ ...draft }; if(d.type!=="custom") d.parts=[]; updateDay(dateKey,d); onClose(); };
   const [confirmClear, setConfirmClear] = useState(false);
+  // 위쪽 버튼으로 원하는 칸까지 바로 내려가기
+  const body = React.useRef(null), spots = React.useRef({});
+  const spot = (k) => (el) => { spots.current[k] = el; };
+  const jump = (k) => { const el = spots.current[k]; if (el && body.current) body.current.scrollTo({ top: Math.max(0, el.offsetTop-8), behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
   // 하루 기록을 통째로 지우는 동작이라 되돌리기 라벨을 반드시 넘긴다.
   // 이게 빠져 있어서 식단·운동·수면·일기가 한 번에 사라져도 복구할 방법이 없었다.
   const clearAll = () => {
@@ -1485,14 +1494,36 @@ function DayEditor({ dateKey, day, schedule, onClose, updateDay, favProps, apiKe
       <div onClick={(e)=>e.stopPropagation()} style={sheet}>
         <div style={{ flexShrink:0 }}>
           <div style={grip} />
-          <div style={{ display:"flex", alignItems:"baseline", justifyContent:"space-between", marginBottom:12 }}>
-            <span style={{ fontSize:16, fontWeight:700 }}>{dateKey.replace(/-/g,".")}</span>
-            <span style={{ fontSize:12, color:C.muted }}>아래로 스크롤해서 더 기록</span>
+          <div style={{ ...disp, fontSize:24, lineHeight:1.2 }}>{+dateKey.slice(5,7)}월 {+dateKey.slice(8)}일 {WEEKDAYS[new Date(dateKey+"T00:00:00").getDay()]}요일</div>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(4, minmax(0, 1fr))", gap:6, margin:"12px 0 4px" }}>
+            {[["food","음식"],["lift","운동"],["sleep","수면"],["diary","일기"]].map(([k,l])=>(
+              <button key={k} onClick={()=>jump(k)} style={{ minHeight:40, border:"none", borderRadius:6, background:C.surface2, color:C.text, fontSize:14, fontWeight:600, cursor:"pointer" }}>{l}</button>
+            ))}
           </div>
         </div>
-        <div style={{ flex:"1 1 auto", minHeight:0, overflowY:"auto", WebkitOverflowScrolling:"touch", paddingRight:2, overscrollBehavior:"contain" }}>
+        <div ref={body} style={{ position:"relative", flex:"1 1 auto", minHeight:0, overflowY:"auto", WebkitOverflowScrolling:"touch", paddingRight:2, overscrollBehavior:"contain" }}>
 
-          <SecLabel>운동 <span style={{ fontWeight:600, color:C.muted, opacity:0.8 }}>(선택 — 안 골라도 아래 부위 세트만으로 운동 기록돼요)</span></SecLabel>
+          {/* 지난날은 깜빡한 음식을 채우려고 여는 때가 많아서 음식이 맨 위 */}
+          <SecLabel at={spot("food")}>먹은 음식</SecLabel>
+          <FoodSection foods={draft.foods}
+            addFoods={(items)=>setDraft((d)=>({ ...d, foods:[...d.foods, ...items], water:(d.water||0)+extraWater(items) }))}
+            removeFood={(id)=>setDraft((d)=>({ ...d, foods:d.foods.filter(f=>f.id!==id) }))}
+            updateFood={(id,patch)=>setDraft((d)=>({ ...d, foods:d.foods.map(f=>f.id===id?{...f,...patch}:f) }))}
+            compact apiKey={apiKey} customFoods={customFoods} {...favProps} />
+
+          <SecLabel>물</SecLabel>
+          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", background:C.surface2, borderRadius:6, padding:"8px 10px" }}>
+            <div style={{ display:"flex", alignItems:"baseline", gap:6 }}>
+              <span style={{ fontSize:22, fontWeight:700, color:"#6FB9F2" }}>{((draft.water||0)*0.25).toFixed(2).replace(/\.?0+$/,"")}L</span>
+              <span style={{ fontSize:13, color:C.muted }}>{draft.water||0}잔</span>
+            </div>
+            <div style={{ display:"flex", gap:8 }}>
+              <button onClick={()=>setDraft((d)=>({ ...d, water:Math.max(0,(d.water||0)-1) }))} style={stepBtn}>–</button>
+              <button onClick={()=>setDraft((d)=>({ ...d, water:(d.water||0)+1 }))} style={{...primary("#6FB9F2"), padding:"0 16px"}}>+1잔</button>
+            </div>
+          </div>
+
+          <SecLabel at={spot("lift")}>운동 종류</SecLabel>
           <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:8 }}>
             {Object.entries(TYPES).map(([k,t])=>{ const on=draft.type===k;
               return (<button key={k} onClick={()=>setDraft({...draft, type:on?null:k})} style={{ padding:"10px 6px", borderRadius:8, cursor:"pointer", textAlign:"left",
@@ -1508,7 +1539,7 @@ function DayEditor({ dateKey, day, schedule, onClose, updateDay, favProps, apiKe
             </div>
           )}
 
-          <SecLabel>퀵 기록 · 부위 세트수 & 대표운동</SecLabel>
+          <SecLabel>부위별 세트와 대표운동</SecLabel>
           <QuickWorkoutBlock partSets={draft.partSets} mainLift={draft.mainLift}
             onChangePartSets={(v)=>setDraft({ ...draft, partSets:v })}
             onChangeMainLift={(v)=>setDraft({ ...draft, mainLift:v })} schedule={schedule} />
@@ -1601,25 +1632,6 @@ function DayEditor({ dateKey, day, schedule, onClose, updateDay, favProps, apiKe
             </div>
           )}
 
-          <SecLabel>먹은 음식</SecLabel>
-          <FoodSection foods={draft.foods}
-            addFoods={(items)=>setDraft((d)=>({ ...d, foods:[...d.foods, ...items], water:(d.water||0)+extraWater(items) }))}
-            removeFood={(id)=>setDraft((d)=>({ ...d, foods:d.foods.filter(f=>f.id!==id) }))}
-            updateFood={(id,patch)=>setDraft((d)=>({ ...d, foods:d.foods.map(f=>f.id===id?{...f,...patch}:f) }))}
-            compact apiKey={apiKey} customFoods={customFoods} {...favProps} />
-
-          <SecLabel>수분</SecLabel>
-          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", background:C.surface2, borderRadius:6, padding:"8px 10px" }}>
-            <div style={{ display:"flex", alignItems:"baseline", gap:6 }}>
-              <span style={{ fontSize:22, fontWeight:700, color:"#6FB9F2" }}>{((draft.water||0)*0.25).toFixed(2).replace(/\.?0+$/,"")}L</span>
-              <span style={{ fontSize:13, color:C.muted }}>{draft.water||0}잔</span>
-            </div>
-            <div style={{ display:"flex", gap:8 }}>
-              <button onClick={()=>setDraft((d)=>({ ...d, water:Math.max(0,(d.water||0)-1) }))} style={stepBtn}>–</button>
-              <button onClick={()=>setDraft((d)=>({ ...d, water:(d.water||0)+1 }))} style={{...primary("#6FB9F2"), padding:"0 16px"}}>+1잔</button>
-            </div>
-          </div>
-
           <SecLabel>걸음수</SecLabel>
           <div style={{ display:"flex", gap:7, alignItems:"center" }}>
             <div style={{ flex:1, minWidth:0, display:"flex", alignItems:"center", background:C.surface2, borderRadius:6, padding:"0 12px" }}>
@@ -1631,7 +1643,7 @@ function DayEditor({ dateKey, day, schedule, onClose, updateDay, favProps, apiKe
             {num(draft.steps)>0 && <span style={{ fontSize:13, fontWeight:700, color:"#4FC27E", flexShrink:0 }}>≈{stepsToKcal(draft.steps, editorWeight)}kcal</span>}
           </div>
 
-          <SecLabel>수면 · 컨디션</SecLabel>
+          <SecLabel at={spot("sleep")}>수면과 컨디션</SecLabel>
           <SleepBlock value={draft.sleep} onChange={(v)=>setDraft({ ...draft, sleep:v })} />
           <SecLabel>기분</SecLabel>
           <div style={{ display:"flex", gap:6 }}>
@@ -1665,7 +1677,7 @@ function DayEditor({ dateKey, day, schedule, onClose, updateDay, favProps, apiKe
             </div>
           </>)}
 
-          <SecLabel>한 줄 일기</SecLabel>
+          <SecLabel at={spot("diary")}>한 줄 일기</SecLabel>
           <textarea value={draft.diary||""} onChange={(e)=>setDraft({...draft, diary:e.target.value})} rows={2}
             placeholder="이 날 하루는 어땠나요?" style={{...inp, width:"100%", boxSizing:"border-box", resize:"none", lineHeight:1.5, fontFamily:"inherit"}} />
 
@@ -1738,6 +1750,6 @@ function RestTimer() {
 const Legend = ({color,label,dot}) => <div style={{ display:"flex", alignItems:"center", gap:5, fontSize:12, color:C.muted }}><span style={{ width:9, height:9, borderRadius:dot?"50%":3, background:color }} />{label}</div>;
 // 접이식 묶음 — 매일 안 쓰는 카드들을 접어 오늘 탭을 짧게 유지한다
 
-const SecLabel = ({children}) => <div style={{ fontSize:13, fontWeight:700, color:C.muted, margin:"18px 0 8px" }}>{children}</div>;
+const SecLabel = ({children, at}) => <div ref={at} style={{ fontSize:13, fontWeight:700, color:C.muted, margin:"18px 0 8px" }}>{children}</div>;
 
 const navBtn = { width:34, height:34, borderRadius:6, cursor:"pointer", background:C.surface, border:"none", color:C.text, fontSize:18, fontWeight:600, lineHeight:1 };

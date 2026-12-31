@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { lookupLocalFoods, searchAllFoods } from "./foodDB.js";
 import { Icon } from "./icons.jsx";
+import { useBackClose } from "./back.js";
 
 export const C = {
   bg:"#2A2C32", surface:"#35383F", surface2:"#434750", line:"#4C515B", text:"#FFFFFF", muted:"#BFC3CB",
@@ -817,6 +818,7 @@ export function UndoToast({ state, onUndo, onClose, lift=0 }) {
 
 // docked: 오늘·몸 탭에서는 아래 고정 버튼 옆 + 가 대신 열어 주므로 떠 있는 버튼을 숨긴다
 export function QuickAdd({ day, updateToday, weight, onGoToday, onAddVocab, open, setOpen, docked }) {
+  useBackClose(()=>setOpen(false), open);   // 펼친 메뉴도 뒤로가기로 닫힌다
   const [flash, setFlash] = useState("");
   const [wordOpen, setWordOpen] = useState(false);
   const [w, setW] = useState({ term:"", meaning:"" });
@@ -1324,6 +1326,7 @@ export const Row = ({children}) => <div style={{ display:"flex", justifyContent:
 // 지금 적용된 필터를 보여주는 태그 (탭하면 해제)
 
 export function SheetLayer({ onClose, children }) {
+  useBackClose(onClose);
   if (typeof document === "undefined" || !document.body) return null;
   return createPortal(
     <div onClick={onClose} style={sheetBg}>{children}</div>,
