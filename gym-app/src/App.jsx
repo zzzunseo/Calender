@@ -158,6 +158,8 @@ export default function App() {
     if (undoTimer.current) clearTimeout(undoTimer.current);
   };
 
+  // 방금 넣었다는 알림이 새로 연 창의 아래쪽 버튼을 가리지 않게, 창이 열리면 알림을 접는다
+  useEffect(()=>{ const hide = ()=>setUndoState(null); window.addEventListener("sheet-open", hide); return ()=>window.removeEventListener("sheet-open", hide); }, []);
   const persist = useCallback((next, undoLabel) => {
     if (undoLabel) armUndo(undoLabel);
     setData(next); save(next);
@@ -323,10 +325,10 @@ export default function App() {
   }, [mutate]);
 
   // dateKey를 주면 그 날에 기록 (어제 깜빡한 식단을 다음 날 넣을 때)
-  const addFoodsToday = useCallback((items, dateKey)=> mutate((prev)=>{
+  const addFoodsToday = useCallback((items, dateKey, undoLabel)=> mutate((prev)=>{
     const k=dateKey||todayKey(); const cur=prev.schedule[k]||emptyDay();
     return { ...prev, schedule:{ ...prev.schedule, [k]:{ ...cur, foods:[...cur.foods, ...items], water:(cur.water||0)+extraWater(items) } } };
-  }), [mutate]);
+  }, undoLabel), [mutate]);
 
   const addFavorite = useCallback((item)=> mutate((prev)=>{
     if (prev.favorites.some((f)=>f.name===item.name)) return prev;
@@ -368,8 +370,9 @@ export default function App() {
       </div>
       <CloudIncomingBanner incoming={incoming} onApply={applyIncoming} onDismiss={()=>setIncoming(null)} />
       <SaveBadge status={saveStatus} onRetry={flushWrite} />
-      <UndoToast lift={tab==="today"||tab==="body"?66:0} state={undoState} onUndo={runUndo} onClose={()=>setUndoState(null)} />
-      <QuickAdd day={data.schedule[todayKey()] || emptyDay()} updateToday={(patch)=>updateDay(todayKey(), patch)}
+      <UndoToast wide={tab==="foods"} lift={tab==="today"||tab==="body"?66:0} state={undoState} onUndo={runUndo} onClose={()=>setUndoState(null)} />
+      {/* 음식 탭은 줄마다 + 버튼이 있어서 떠 있는 버튼이 그걸 가린다 */}
+      {tab!=="foods" && <QuickAdd day={data.schedule[todayKey()] || emptyDay()} updateToday={(patch)=>updateDay(todayKey(), patch)}
         weight={latestWeight()} open={quickOpen} setOpen={setQuickOpen} docked={tab==="today"||tab==="body"}
         onGoToday={()=>{ setTab("today"); setFoodSheet(true); }}
         onAddVocab={!data.showToeic ? null : ({term, meaning})=>mutate((prev)=>{
@@ -377,7 +380,7 @@ export default function App() {
           if (exists) return prev;
           return { ...prev, vocab:[...(prev.vocab||[]), { id:uid(), type:"word", term, meaning,
             note:"", tag:"", pos:"", level:0, reviewCount:0, wrong:0, starred:false, lastReview:null, created:todayKey() }] };
-        })} />
+        })} />}
       <TabBar tab={tab} setTab={goToTab} />
     </div>
   );

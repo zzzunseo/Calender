@@ -472,6 +472,7 @@ export const normalize = (d) => ({
   weekGoals: d.weekGoals || {},      // { workouts: 4, sets: 80 }
   mealSets: d.mealSets || [],        // 식단 세트: [{id,name,icon,items:[{name,protein,...}]}]
   vocabGoal: d.vocabGoal || 20,      // 하루 복습 목표 개수
+  shelf: { list: (d.shelf && d.shelf.list) || [], done: (d.shelf && d.shelf.done) || {} },   // 공부 책장: list 직접 꽂은 과목, done { 과목: { at, result } } 다 본 책
   showToeic: d.showToeic === true,   // 토익·단어장을 화면에 보일지. 쉬는 동안엔 숨기기만 하고 기록은 그대로 둔다
   migratedCreatine: !!d.migratedCreatine,   // 크레아틴 → 습관 이관 완료 여부 (1회성)
   todayLayout: d.todayLayout || null,   // 오늘 탭 카드 순서·숨김 (사용자가 정한 값)
@@ -808,10 +809,10 @@ export const planDate = (dateKey, hhmm) => {
   return new Date(y, m-1, d, hh||0, mi||0, 0, 0);
 };
 
-export function UndoToast({ state, onUndo, onClose, lift=0 }) {
+export function UndoToast({ state, onUndo, onClose, lift=0, wide=false }) {
   if (!state) return null;
   return (
-    <div style={{ position:"fixed", bottom:`calc(${76+lift}px + env(safe-area-inset-bottom))`, left:16, right:lift?16:80, zIndex:65,
+    <div style={{ position:"fixed", bottom:`calc(${76+lift}px + env(safe-area-inset-bottom))`, left:16, right:lift||wide?16:80, zIndex:65,
       background:C.surface, border:`1px solid ${tint(C.amber,0.5)}`, borderRadius:8, padding:"11px 13px",
       display:"flex", alignItems:"center", gap:10, boxShadow:"0 6px 20px rgba(0,0,0,0.45)" }}>
       <span style={{ flex:1, minWidth:0, fontSize:13, color:C.text, fontWeight:600, overflow:"hidden",
@@ -1376,6 +1377,7 @@ export const Row = ({children}) => <div style={{ display:"flex", justifyContent:
 
 export function SheetLayer({ onClose, children }) {
   useBackClose(onClose);
+  useEffect(()=>{ window.dispatchEvent(new Event("sheet-open")); }, []);
   if (typeof document === "undefined" || !document.body) return null;
   return createPortal(
     <div onClick={onClose} style={sheetBg}>{children}</div>,

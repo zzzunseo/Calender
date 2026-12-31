@@ -42,6 +42,7 @@ select:-webkit-autofill {
 }
 
 /* placeholder는 브라우저 기본값에 맡기면 기기마다 진하기가 달라 거의 안 보일 수 있어 직접 지정한다 */
+input.on-white::placeholder { color:#6B717C !important; opacity:1 !important; font-weight:400; }
 input::placeholder, textarea::placeholder {
   color: #BFC3CB;
   opacity: 0.85;

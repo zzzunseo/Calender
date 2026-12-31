@@ -5,7 +5,6 @@
 
 import { TYPES, VOCAB_TYPES, vocabTypeInfo, POS_LIST, posInfo, MASTER_LEVEL, isMastered, isOftenWrong, isDueToday, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, hasMarkup, Marked, wrapSelection, splitTermList, reviewScore, STUDY_ACCENT, C, todayKey, uid, tint, num, fmtMin, last7, LineChart, Bars7, Card, Row, SheetLayer, lbl, inp, primary, ghost, stepBtn, xBtn, chip, sheet, grip, callClaudeAPI, posList, hasPos, togglePos, keyOf } from "../shared.jsx";
 
-export const DEFAULT_SUBJECTS = ["토익", "자격증"];
 // 토익 학습 영역 — 기록·점수를 파트 단위로 쪼개서 약점을 보이게 한다
 
 export const TOEIC_PARTS = [
@@ -139,9 +138,6 @@ export const parseVocabLines = (text) => {
 // 숙련도 0~5. 복습에서 "알아요"면 +1, "헷갈려요"면 -1(최소 0)
 
 
-export const STUDY_PALETTE = ["#7FAEFF", "#FF9A5C", "#4FC27E", "#B9A2FF", "#F7C325", "#6FB9F2"];
-
-export const colorForSubject = (name) => { let h=0; for(const c of String(name)) h=(h*31+c.charCodeAt(0))>>>0; return STUDY_PALETTE[h % STUDY_PALETTE.length]; };
 
 
 export const meaningCount = (v) => String(v?.meaning||"")
