@@ -39,6 +39,7 @@ export function MetricPicker({ metrics, sel, onSel }) {
 
 // ================= 큰 숫자 + 막대 =================
 const CH = 172;   // 막대 최대 높이
+const stepBtn = { width:44, height:44, padding:0, border:"none", background:"none", color:C.text, fontSize:20, fontWeight:700, cursor:"pointer" };
 export function MetricPanel({ m, many }) {
   const [pick, setPick] = useState(null);
   useEffect(()=>{ setPick(null); }, [m.key, many]);
@@ -83,6 +84,16 @@ export function MetricPanel({ m, many }) {
       {m.extra && m.extra.length>0 && (
         <div style={{ display:"flex", flexWrap:"wrap", gap:"6px 18px", marginTop:10, fontSize:14, color:C.muted }}>
           {m.extra.map(([l, v])=><span key={l} style={{ whiteSpace:"nowrap" }}>{l} <b style={{ fontWeight:700, color:C.text }}>{v}</b></span>)}
+        </div>
+      )}
+      {m.edit && (
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:16 }}>
+          <span style={{ fontSize:15, color:"#D5D9E0" }}>{m.edit.label}</span>
+          <div style={{ display:"flex", alignItems:"center", height:44, background:C.surface2, borderRadius:6 }}>
+            <button onClick={()=>m.edit.set(m.edit.v-1)} disabled={m.edit.v<=m.edit.lo} aria-label={`${m.edit.label} 줄이기`} style={{ ...stepBtn, opacity: m.edit.v<=m.edit.lo?0.35:1 }}>−</button>
+            <span aria-live="polite" style={{ minWidth:40, textAlign:"center", fontSize:17, fontWeight:700 }}>{m.edit.v}{m.edit.u}</span>
+            <button onClick={()=>m.edit.set(m.edit.v+1)} disabled={m.edit.v>=m.edit.hi} aria-label={`${m.edit.label} 늘리기`} style={{ ...stepBtn, opacity: m.edit.v>=m.edit.hi?0.35:1 }}>+</button>
+          </div>
         </div>
       )}
     </section>

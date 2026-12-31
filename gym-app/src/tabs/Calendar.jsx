@@ -946,7 +946,7 @@ function DayEditor({ foodOnly, dateKey, day, schedule, onClose, updateDay, favPr
             onChangeMainLift={(v)=>setDraft({ ...draft, mainLift:v })} schedule={schedule} />
 
           <SecLabel>유산소</SecLabel>
-          <CardioBlock value={draft.cardio} onChange={(v)=>setDraft((d)=>({ ...d, cardio:v }))} />
+          <CardioBlock value={draft.cardio} onChange={(v)=>setDraft((d)=>({ ...d, cardio:v }))} schedule={schedule} dateKey={dateKey} weight={editorWeight} />
 
           <SecLabel>세트 · 무게</SecLabel>
           {(routines.length>0 || draft.lifts.length>0) && (

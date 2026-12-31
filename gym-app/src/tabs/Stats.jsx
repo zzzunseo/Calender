@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { C, disp, TYPES, PARTS, PART_GROUPS, partBreakdown, CARDIO, cardioInfo, WEEKDAYS, dowOf, MOODS, STUDY_ACCENT, isMastered, isOftenWrong, isStudying, keyOf, todayKey, num, show1, rd1, fmtMin,
-  lastNDays, didWorkout, burnedKcal, macroTargets, proteinRangeKg, weekStreak, weekGoalFor, mondayOf, addDaysKey, busyUsage, busyStatus, LineChart, lbl, chip, inp, ghost, primary, ConfirmX } from "../shared.jsx";
+  lastNDays, didWorkout, burnedKcal, cardioKcal, didCardio, cardioGoalOf, macroTargets, proteinRangeKg, weekStreak, weekGoalFor, mondayOf, addDaysKey, busyUsage, busyStatus, LineChart, lbl, chip, inp, ghost, primary, ConfirmX } from "../shared.jsx";
 import { Ico } from "../icons.jsx";
 import { ListRows, InfoSheet } from "./ListSheet.jsx";
 import { MetricPicker, MetricPanel, BodyMap } from "./StatsParts.jsx";
@@ -403,7 +403,7 @@ export default function Stats({ data, target, tdee, weight, mutate, goToTab }) {
       protein: foods.reduce((s,f)=>s+num(f.protein),0), sugar: foods.reduce((s,f)=>s+num(f.sugar),0),
       studyMin: (data.study||[]).filter((s)=>s.date===dk).reduce((a,s)=>a+s.minutes,0),
       sleep: num(e.sleep?.hours), water: num(e.water), hasFood: foods.length>0, worked: didWorkout(e), type:e.type, partSets: e.partSets || {},
-      mood: num(e.mood), cardioMin: e.cardio ? num(e.cardio.min) : 0, cardioType: e.cardio ? e.cardio.type : null,
+      mood: num(e.mood), cardio: didCardio(e), cardioMin: e.cardio ? num(e.cardio.min) : 0, cardioKcal: cardioKcal(e.cardio, weight), cardioEst: didCardio(e) && !num(e.cardio.kcal), cardioType: e.cardio ? e.cardio.type : null,
       habits: data.habits.filter(h=>(e.habitLog||{})[h.id]).length,
     };
   };
@@ -467,11 +467,12 @@ export default function Stats({ data, target, tdee, weight, mutate, goToTab }) {
     ? (pushV>pullV ? `미는 운동이 당기는 운동보다 많아요 (${pushV}:${pullV})` : `당기는 운동이 미는 운동보다 많아요 (${pullV}:${pushV})`) : null;
 
   // 유산소
-  const cardioMin = perDay.reduce((s,d)=>s+d.cardioMin,0);
-  const cardioSessions = perDay.filter(d=>d.cardioMin>0).length;
-  const cardioWeek = Math.round(cardioMin/nDays*7);
-  const cardioTypes = Object.keys(CARDIO).map(k=>[cardioInfo(k).label, perDay.filter(d=>d.cardioType===k).reduce((s,d)=>s+d.cardioMin,0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
-  const burned = perDay.reduce((s,d)=>s+d.kcalOut,0);
+  const perWeek = (v)=> range==="month" ? Math.round(v/weeks) : v;   // 월간은 일주일 평균으로 보여준다
+  const cardioDays = perDay.filter(d=>d.cardio), cardioSessions = cardioDays.length;
+  const cardioBurn = perWeek(cardioDays.reduce((s,d)=>s+d.cardioKcal,0));
+  const cardioEst = perWeek(cardioDays.filter(d=>d.cardioEst).reduce((s,d)=>s+d.cardioKcal,0));
+  const cardioTypes = Object.keys(CARDIO).map(k=>[cardioInfo(k).label, perWeek(cardioDays.filter(d=>cardioInfo(d.cardioType)===CARDIO[k]).reduce((s,d)=>s+d.cardioMin,0))]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+  const burned = perWeek(perDay.reduce((s,d)=>s+d.kcalOut,0));
 
   // ---------- 항목 ----------
   const names = (list) => list.map(d=>WEEKDAYS[dowOf(d.dk)]).join(", ");
@@ -553,13 +554,18 @@ export default function Stats({ data, target, tdee, weight, mutate, goToTab }) {
       : { ...base, s:"warn", pct:per/goal, v:show1(per), gap:`${more}번 모자라요`, tip: range==="week" && more===1 && missed.length ? `${missed.slice(0,2).join(", ")} 하는 날 하루 추가하기` : `일주일에 ${more}번 더 하기` });
   }
   {
-    const base = { key:"cardio", icon:"steps", name:"유산소", u:"분", scope:scopeSum, goal:"주 150분 권장", goalV:0, bars:bars(d=>d.cardioMin, ()=> cardioWeek>=150?C.good:C.accent, v=>fmtMin(v), v=>Math.round(v)),
-      extra: cardioSessions ? [...cardioTypes.map(([l, v])=>[l, fmtMin(v)]), burned>0 ? ["태운 칼로리", `${comma(burned)}kcal`] : null].filter(Boolean) : [] };
-    const left = 150-cardioWeek;
-    metrics.push(!cardioSessions ? { ...base, ...none, tip:"캘린더에서 유산소를 남기면 여기에 쌓여요" }
-      : range==="day" ? { ...base, s:"good", pct:1, v:cardioMin, gap:"오늘 했어요", tip:"물 한 잔 더 마시기" }
-      : left<=0 ? { ...base, s:"good", pct:1, v:cardioWeek, gap:"채웠어요", tip:"지금만큼만 하면 돼요" }
-      : { ...base, s:"warn", pct:cardioWeek/150, v:cardioWeek, gap:`${left}분 모자라요`, tip: left>30 ? `일주일에 30분씩 ${Math.ceil(left/30)}번 더 하기` : `일주일에 ${left}분만 더 하기` });
+    // 시간 대신 횟수를 본다 — 짧고 세게 하면 시간 기준으로는 늘 모자라 보인다. 칼로리는 먹는 양과 바로 비교되게 크게.
+    // 월간은 달마다 요일 수가 달라서 30일 안에 꽉 찬 횟수(주 3번이면 12번)만 채우면 채운 걸로 본다
+    const goal = cardioGoalOf(data), need = Math.max(1, Math.floor(goal*nDays/7)), met = cardioSessions>=need;
+    const per = range==="month" ? rd1(cardioSessions/weeks) : cardioSessions;
+    const base = { key:"cardio", icon:"steps", name:"유산소", u:"kcal", scope:scopeSum, goal:`주 ${goal}번 목표`, goalV:0,
+      bars:bars(d=>d.cardioKcal, ()=> range==="day" || met ? C.good : C.accent, (v, d)=>`${d.cardioEst?"약 ":""}${comma(v)}kcal${d.cardioMin>0?`, ${fmtMin(d.cardioMin)}`:""}`, v=>comma(v)),
+      edit: { label:"일주일 목표", v:goal, u:"번", lo:1, hi:7, set:(n)=>mutate((prev)=>({ ...prev, weekGoals:{ ...(prev.weekGoals||{}), cardio:n } })) },
+      extra: cardioSessions ? [...cardioTypes.map(([l, v])=>[l, fmtMin(v)]), cardioEst>0 && cardioEst<cardioBurn ? ["이 중 계산값", `약 ${comma(cardioEst)}kcal`] : cardioEst>0 ? ["칼로리", "몸무게로 계산"] : null, burned>cardioBurn ? ["걸음까지 더하면", `${comma(burned)}kcal`] : null].filter(Boolean) : [] };
+    metrics.push(!cardioSessions ? { ...base, ...none, tip:"오늘 탭 운동 기록에서 유산소를 남겨 보세요" }
+      : range==="day" ? { ...base, s:"good", pct:1, v:comma(cardioBurn), gap:"오늘 했어요", tip:"물 한 잔 더 마시기" }
+      : met ? { ...base, s:"good", pct:1, v:comma(cardioBurn), gap: range==="month" ? `주 ${show1(per)}번 했어요` : `${per}번 했어요`, tip:"지금처럼만 하면 돼요" }
+      : { ...base, s:"warn", pct:cardioSessions/need, v:comma(cardioBurn), gap: range==="month" ? `주 ${show1(per)}번 했어요` : `${per}번 했어요`, tip: range==="month" ? `일주일에 ${Math.max(1, Math.ceil(goal-per))}번 더 하기` : `${need-cardioSessions}번만 더 하면 채워요` });
   }
   // 공부를 쉬는 중이면 뺀다
   if (studying) {

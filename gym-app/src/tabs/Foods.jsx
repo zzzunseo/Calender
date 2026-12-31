@@ -1,7 +1,7 @@
 // 음식 탭 — 오늘 남은 칼로리·단백질을 보면서 음식을 고른다.
 // 검색창과 성분표 버튼은 늘 위에 있고, 음식을 누르면 먹은 양을 정하는 창(FoodPick)이 열린다.
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { C, disp, WEEKDAYS, keyOf, todayKey, useDayChange, uid, num } from "../shared.jsx";
+import { C, disp, WEEKDAYS, keyOf, todayKey, useDayChange, uid, num, burnedKcal, cardioKcal, stepsToKcal } from "../shared.jsx";
 import { useBackClose } from "../back.js";
 import { Icon } from "../icons.jsx";
 import { BarcodeSheet } from "../BarcodeSheet.jsx";
@@ -26,15 +26,18 @@ const logDayLabel = (kk)=>{
 };
 const fullDay = (kk)=> `${Number(kk.slice(5,7))}월 ${Number(kk.slice(8))}일 ${WEEKDAYS[new Date(kk+"T00:00:00").getDay()]}요일`;
 
-export default function Foods({ addFoodsToday, customFoods, mutate, schedule, favorites, mealSets, target, tdee, surplus, addFavorite, removeFavorite, barcodes, foodPrefs, focus, onFocusDone }) {
+export default function Foods({ addFoodsToday, customFoods, mutate, schedule, favorites, mealSets, target, tdee, surplus, weight, addFavorite, removeFavorite, barcodes, foodPrefs, focus, onFocusDone }) {
   const customs = useMemo(()=>customFoods||[], [customFoods]), favs = useMemo(()=>favorites||[], [favorites]);
   // 넣을 날 — 기본 오늘. 어제 깜빡한 음식을 넣을 때만 바꾼다 (탭을 떠나면 다시 오늘로)
   const [logKey, setLogKey] = useState(()=>daysAgoKey(0));
   useDayChange((now, old)=>{ if (logKey===old) setLogKey(now); });
   const isToday = logKey===daysAgoKey(0), dayLabel = logDayLabel(logKey);
-  const dayFoods = schedule?.[logKey]?.foods || [];
+  const dayEntry = schedule?.[logKey], dayFoods = dayEntry?.foods || [];
   const eaten = { kcal:dayFoods.reduce((s,f)=>s+num(f.kcal),0), protein:Math.round(dayFoods.reduce((s,f)=>s+num(f.protein),0)*10)/10 };
-  const kcalGoal = tdee!=null ? Math.round(tdee + num(surplus)) : null, proteinGoal = target ? target.low : null;
+  // 유산소·걸음으로 태운 만큼 더 먹어도 된다. 오늘·캘린더·통계 탭과 같은 계산이어야 남은 양이 똑같이 나온다
+  const burned = burnedKcal(dayEntry, weight);
+  const burnedBy = [cardioKcal(dayEntry?.cardio, weight)>0 && "유산소", stepsToKcal(dayEntry?.steps, weight)>0 && "걸음"].filter(Boolean).join("와 ");
+  const kcalGoal = tdee!=null ? Math.round(tdee + num(surplus) + burned) : null, proteinGoal = target ? target.low : null;
   const left = kcalGoal!=null ? kcalGoal - Math.round(eaten.kcal) : null, needP = proteinGoal ? Math.round((proteinGoal - eaten.protein)*10)/10 : null;
 
   const [q, setQ] = useState("");
@@ -235,6 +238,7 @@ export default function Foods({ addFoodsToday, customFoods, mutate, schedule, fa
               <p style={{ margin:"6px 0 14px", fontSize:16, lineHeight:1.45, color:"#D5D9E0", wordBreak:"keep-all" }}>{left>=0?"남았어요":"넘었어요"}. {needP==null ? "" : needP>0 ? `단백질은 ${needP}g 더 필요해요` : "단백질은 다 채웠어요"}</p>
               <DayBar label="칼로리" had={eaten.kcal} goal={kcalGoal} />
               {proteinGoal>0 && <DayBar label="단백질" had={eaten.protein} goal={proteinGoal} met />}
+              {burned>0 && <p style={{ margin:"10px 0 0", fontSize:14, lineHeight:1.45, color:C.muted, wordBreak:"keep-all" }}>{burnedBy}{burnedBy.endsWith("소")?"로":"으로"} 태운 {comma(burned)}kcal까지 더한 양이에요</p>}
             </>) : (<>
               <div style={{ ...disp, fontSize:46, lineHeight:1.05 }}>{comma(eaten.kcal)}<span style={{ fontSize:24 }}>kcal</span></div>
               <p style={{ margin:"6px 0 0", fontSize:16, lineHeight:1.45, color:"#D5D9E0", wordBreak:"keep-all" }}>먹었어요. 몸 탭에서 키랑 몸무게를 넣으면 얼마나 남았는지 보여요</p>

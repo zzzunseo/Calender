@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, Fragment } from "react";
 import { searchAll, searchFmtDate } from "../search.js";
-import { disp, TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, stepsToKcal, burnedKcal, MACRO_GOALS, MEASURE_INTERVAL, isStudying, rd1, macroTargets, planDate, QuickWorkoutBlock, CardioBlock, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, Row, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList, busyStatus, weekStreak, normalSessions, busyKcalCut, sessionKcal, busyUsage, mondayOf, addDaysKey, BUSY_MAX_WEEKS, proteinRangeKg, busyPeriodOn, sortPlans, upcomingExams, activeDues, dDayLabel, planCat, planTimeLabel } from "../shared.jsx";
+import { disp, TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, stepsToKcal, burnedKcal, MACRO_GOALS, MEASURE_INTERVAL, isStudying, rd1, macroTargets, planDate, QuickWorkoutBlock, CardioBlock, cardioKcal, didCardio, cardioGoalOf, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, Row, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList, busyStatus, weekStreak, normalSessions, busyKcalCut, sessionKcal, busyUsage, mondayOf, addDaysKey, BUSY_MAX_WEEKS, proteinRangeKg, busyPeriodOn, sortPlans, upcomingExams, activeDues, dDayLabel, planCat, planTimeLabel } from "../shared.jsx";
 import { Icon, Ico } from "../icons.jsx";
 import { Barbell, FoodPlateList, EnergyPanel, TodoRow, Tiles, Composer, COMPOSER_H, FoodSheet } from "./TodayParts.jsx";
 
@@ -281,7 +281,7 @@ export default function Today({ synced, data, updateDay, addFoodsToday, target, 
   });
 
   const stepsKcal = stepsToKcal(day.steps, weight);
-  const kcalOut = (day.cardio ? num(day.cardio.kcal) : 0) + stepsKcal;
+  const kcalOut = burnedKcal(day, weight);
   const t = day.type ? TYPES[day.type] : null;
   const dt = new Date();
 
@@ -302,12 +302,12 @@ export default function Today({ synced, data, updateDay, addFoodsToday, target, 
 
   // 이번 주 리포트
   const workoutDays = days.filter((dk)=> didWorkout(data.schedule[dk])).length;
-  const cardioSessions = days.filter((dk)=> data.schedule[dk]?.cardio).length;
+  const cardioSessions = days.filter((dk)=> didCardio(data.schedule[dk])).length;
   const avgProtein = Math.round(proteinByDay.reduce((a,b)=>a+b,0)/7);
   const weekNets = days.map((dk)=>{
     const e = data.schedule[dk]; if(!e || tdee==null) return null;
     const inK = (e.foods||[]).reduce((s,f)=>s+num(f.kcal),0);
-    const outK = e.cardio?num(e.cardio.kcal):0;
+    const outK = burnedKcal(e, weight);
     return inK - tdee - outK;
   }).filter((v)=>v!=null);
   const avgNet = weekNets.length ? Math.round(weekNets.reduce((a,b)=>a+b,0)/weekNets.length) : null;
@@ -455,7 +455,7 @@ export default function Today({ synced, data, updateDay, addFoodsToday, target, 
               <span style={{ fontSize:14, fontWeight:700, color:t?t.color:C.text }}>{t ? (day.type==="custom"&&day.parts.length?day.parts.join(", "):t.label) : ""}</span></Row>
             <div style={{ marginTop:4 }}>
             {day.cardio && <div style={{ fontSize:14, color:cardioInfo(day.cardio.type).color, fontWeight:600 }}>
-              유산소 · {cardioInfo(day.cardio.type).label} {day.cardio.min}분 {num(day.cardio.kcal)>0?`· ${num(day.cardio.kcal)}kcal`:""}</div>}
+              유산소 · {cardioInfo(day.cardio.type).label} {day.cardio.min}분 {cardioKcal(day.cardio, weight)>0 ? `· ${num(day.cardio.kcal)>0?"":"약 "}${cardioKcal(day.cardio, weight)}kcal` : ""}</div>}
             {Object.keys(day.partSets||{}).length>0 && (
               <div style={{ fontSize:14, marginTop:day.cardio?6:0 }}>
                 <b style={{ color:C.accent }}>부위</b>{" "}
@@ -479,7 +479,7 @@ export default function Today({ synced, data, updateDay, addFoodsToday, target, 
               onChangePartSets={(v)=>updateDay(k,{partSets:v})}
               onChangeMainLift={(v)=>updateDay(k,{mainLift:v})} schedule={data.schedule} />
             <div style={{ fontSize:12, color:C.muted, margin:"16px 0 6px" }}>유산소</div>
-            <CardioBlock value={day.cardio} onChange={(v)=>updateDay(k,{cardio:v})} />
+            <CardioBlock value={day.cardio} onChange={(v)=>updateDay(k,{cardio:v})} schedule={data.schedule} dateKey={k} weight={weight} />
           </div>
           {day.mainLift?.name && (()=>{
             const hist = mainLiftHistory(data.schedule, day.mainLift.name);
@@ -619,7 +619,7 @@ export default function Today({ synced, data, updateDay, addFoodsToday, target, 
         <Card>
             <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:10 }}>
               <ReportItem label="운동일" value={`${workoutDays}/7`} color={C.good} />
-              <ReportItem label="유산소" value={`${cardioSessions}회`} color={C.amber} />
+              <ReportItem label="유산소" value={`${cardioSessions}/${cardioGoalOf(data)}번`} color={cardioSessions>=cardioGoalOf(data)?C.good:C.amber} />
               <ReportItem label="평균 단백질" value={`${avgProtein}g`} color={C.good} />
               <ReportItem label="평균 칼로리" value={avgNet!=null?`${avgNet>=0?"+":""}${avgNet}`:"—"} color={avgNet!=null&&avgNet>=0?C.good:C.danger} />
               {studying && <ReportItem label="공부시간" value={fmtMin(weekStudyMin)} color={STUDY_ACCENT} />}

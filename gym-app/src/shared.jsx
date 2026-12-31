@@ -46,14 +46,55 @@ export const partBreakdown = (partSets) => {
 };
 
 export const CARDIO = {
-  treadmill: { label: "트레드밀", color: "#F7C325" },
-  stairs:    { label: "천국의 계단", color: "#FF9A5C" },
-  running:   { label: "런닝머신", color: "#4FC27E" },
-  etc:       { label: "기타", color: "#BFC3CB" },   // 사이클·수영·등산 등
+  // met: 운동 세기 (2024 Compendium of Physical Activities — 빠르게 걷기 4.8, 스텝밀 9.3, 시속 8km 달리기 8.5).
+  // 기타는 종류를 몰라서 자전거·수영·등산의 중간쯤인 6으로 둔다. pace: 어떤 세기로 계산했는지 화면에 알려 줄 말
+  treadmill: { label: "트레드밀", color: "#F7C325", met: 4.8, pace: "빠르게 걷기" },
+  stairs:    { label: "천국의 계단", color: "#FF9A5C", met: 9.3, pace: "보통 속도" },
+  running:   { label: "런닝머신", color: "#4FC27E", met: 8.5, pace: "가볍게 뛰기" },
+  etc:       { label: "기타", color: "#BFC3CB", met: 6, pace: "보통 세기" },   // 사이클·수영·등산 등
 };
 // 저장된 기록의 유산소 종류가 위 목록에 없을 수도 있다(예전 데이터·백업 복원 등).
 // 그때 CARDIO[없는키].color 를 읽으면 화면 전체가 죽으므로 항상 이 함수로 조회한다.
 export const cardioInfo = (k)=> CARDIO[k] || CARDIO.etc;
+const cardioKey = (k)=> CARDIO[k] ? k : "etc";
+
+// 유산소를 한 날인지 / 일주일 목표 횟수(기본 3번, 통계 탭 유산소에서 바꾼다)
+export const didCardio = (e)=> !!(e && e.cardio && (num(e.cardio.min)>0 || num(e.cardio.kcal)>0));
+export const CARDIO_GOAL = 3;
+export const cardioGoalOf = (data)=> num(data.weekGoals && data.weekGoals.cardio) || CARDIO_GOAL;
+
+// 칼로리를 안 적은 유산소 — 몸무게와 시간으로 계산한다. 쉬고 있어도 쓰는 1 MET는 유지 칼로리에 이미 들어 있어서 뺀다.
+export const estCardioKcal = (c, weight)=> c ? Math.round((cardioInfo(c.type).met - 1) * (num(weight) || 70) * num(c.min) / 60) : 0;
+// 유산소로 태운 칼로리 — 적은 값이 있으면 그대로, 비었으면 계산값
+export const cardioKcal = (c, weight)=> !c ? 0 : num(c.kcal)>0 ? num(c.kcal) : estCardioKcal(c, weight);
+
+// 같은 종류의 지난번 기록. 그날보다 앞선 것 중 가장 최근, 없으면(지난날을 채우는 중) 그 뒤에서 가장 가까운 날
+export const lastCardio = (schedule, type, dateKey)=>{
+  const keys = Object.keys(schedule || {}).filter((k)=>{ const c = schedule[k] && schedule[k].cardio; return k!==dateKey && k<=todayKey() && c && num(c.min)>0 && cardioKey(c.type)===cardioKey(type); }).sort();
+  const k = keys.filter((x)=>x<dateKey).pop() || keys[0];
+  return k ? { date:k, min:num(schedule[k].cardio.min), kcal:num(schedule[k].cardio.kcal) } : null;
+};
+const cardioAt = (last, min)=> last && last.kcal>0 ? Math.min(5000, Math.round(last.kcal / last.min * num(min))) : 0;
+// 지금 칼로리가 지난번 기록에서 나온 값인지. 직접 적은 숫자면 시간을 바꿔도 건드리지 않는다.
+const fromLast = (v, last)=> !!last && last.kcal>0 && num(v.kcal)===cardioAt(last, v.min);
+
+// 종류를 눌렀을 때: 지난번 시간·칼로리로 채운다. 다시 누르면 지운다.
+// 이미 숫자를 고친 뒤 종류만 바꾸는 거면 고친 숫자는 남긴다.
+export const pickCardio = (v, type, schedule, dateKey)=>{
+  const last = lastCardio(schedule, type, dateKey), start = { type, min: last ? last.min : 20, kcal: last ? last.kcal : 0 };
+  if (!v) return start;
+  const cur = cardioKey(v.type);
+  if (cur===type) return null;
+  const was = lastCardio(schedule, cur, dateKey);
+  const typed = num(v.kcal)>0 && !fromLast(v, was);
+  const min = num(v.min)>0 && (typed || num(v.min)!==(was ? was.min : 20)) ? num(v.min) : start.min;
+  return { ...v, type, min, kcal: typed ? num(v.kcal) : cardioAt(last, min) };
+};
+// 시간을 바꿨을 때: 지난번 기록으로 채운 칼로리면 시간에 맞춰 같이 바꾼다.
+export const setCardioMin = (v, raw, schedule, dateKey)=>{
+  const min = Math.max(0, Math.min(600, Math.round(num(raw)))), last = lastCardio(schedule, v.type, dateKey);
+  return { ...v, min, kcal: fromLast(v, last) ? cardioAt(last, min) : num(v.kcal) };
+};
 
 export const WEEKDAYS = ["일","월","화","수","목","금","토"];
 
@@ -469,7 +510,7 @@ export const normalize = (d) => ({
   plans: d.plans || {},   // { "YYYY-MM-DD": [{id,title,start,end,alarm,note,done,cat,allDay}] }
   vocab: d.vocab || [],   // 단어장: [{id,type,term,meaning,note,tag,level,lastReview,reviewCount,created}]
   targetScore: d.targetScore || {},  // { "토익": 800 }
-  weekGoals: d.weekGoals || {},      // { workouts: 4, sets: 80 }
+  weekGoals: d.weekGoals || {},      // { workouts: 4, sets: 80, cardio: 3 }
   mealSets: d.mealSets || [],        // 식단 세트: [{id,name,icon,items:[{name,protein,...}]}]
   vocabGoal: d.vocabGoal || 20,      // 하루 복습 목표 개수
   shelf: { list: (d.shelf && d.shelf.list) || [], done: (d.shelf && d.shelf.done) || {} },   // 공부 책장: list 직접 꽂은 과목, done { 과목: { at, result } } 다 본 책
@@ -548,7 +589,7 @@ export const stepsToKcal = (steps, weight) => {
 
 export const burnedKcal = (entry, weight) => {
   if (!entry) return 0;
-  return (entry.cardio ? num(entry.cardio.kcal) : 0) + stepsToKcal(entry.steps, weight);
+  return cardioKcal(entry.cardio, weight) + stepsToKcal(entry.steps, weight);
 };
 
 // 목표별 권장 탄단지 비율 (칼로리 기준 %)
@@ -638,7 +679,7 @@ export function adaptiveTDEE(data, formula) {
     if (!e || !(e.foods && e.foods.length)) continue;
     logged++;
     inSum += e.foods.reduce((s, f) => s + num(f.kcal), 0);
-    outSum += (e.cardio ? num(e.cardio.kcal) : 0) + stepsToKcal(e.steps, w);
+    outSum += burnedKcal(e, w);
   }
   const needLogged = Math.max(7, Math.ceil(span * 0.6));
   if (logged < needLogged) return { need: "food", logged, needLogged, span, start, end };
@@ -1059,17 +1100,20 @@ export function QuickWorkoutBlock({ partSets, mainLift, onChangePartSets, onChan
 }
 
 // 유산소 고르기 — 오늘 탭 운동 기록과 캘린더 하루 창이 같이 쓴다. 고른 걸 다시 누르면 지워진다
-export function CardioBlock({ value, onChange }) {
+export function CardioBlock({ value, onChange, schedule, dateKey, weight }) {
   const v = value || null;
-  const cur = v ? (CARDIO[v.type] ? v.type : "etc") : null;   // 예전 데이터의 모르는 종류는 기타로 본다
-  const setMin = (m)=> onChange({ ...v, min:Math.max(0, Math.min(600, Math.round(num(m)))) });
+  const cur = v ? cardioKey(v.type) : null;   // 예전 데이터의 모르는 종류는 기타로 본다
+  const setMin = (m)=> onChange(setCardioMin(v, m, schedule, dateKey));
+  const last = v ? lastCardio(schedule, cur, dateKey) : null, est = v ? estCardioKcal(v, weight) : 0;
+  const hint = !v || !num(v.min) ? "" : !num(v.kcal) ? `비워 두면 약 ${est}kcal로 넣어요 (${cardioInfo(cur).pace} 기준)`
+    : !fromLast(v, last) ? "" : num(v.min)===last.min ? "지난번과 똑같이 넣었어요. 다르면 숫자만 고치세요" : "칼로리도 지난번 기준으로 같이 바꿨어요";
   const side = { width:44, height:48, padding:0, border:"none", background:"none", color:C.text, fontSize:20, fontWeight:700, cursor:"pointer", flexShrink:0 };
   const field = { width:"100%", minWidth:0, border:"none", outline:"none", background:"none", color:C.text, fontSize:17, fontWeight:700, textAlign:"center", padding:0, fontFamily:"inherit" };
   return (
     <div>
       <div style={{ display:"grid", gridTemplateColumns:"repeat(2, minmax(0, 1fr))", gap:6 }}>
         {Object.entries(CARDIO).map(([k,c])=>(
-          <button key={k} onClick={()=>onChange(cur===k ? null : { type:k, min:v?.min||20, kcal:v?.kcal||0 })} aria-pressed={cur===k}
+          <button key={k} onClick={()=>onChange(pickCardio(v, k, schedule, dateKey))} aria-pressed={cur===k}
             style={{ height:44, padding:0, border:"none", borderRadius:6, cursor:"pointer", fontSize:14, fontWeight:600, background:cur===k?C.accent:C.surface2, color:cur===k?C.ink:C.text }}>{c.label}</button>
         ))}
       </div>
@@ -1087,12 +1131,13 @@ export function CardioBlock({ value, onChange }) {
           <div>
             <div style={{ fontSize:13, color:C.muted, marginBottom:6 }}>태운 칼로리, 몰라도 돼요</div>
             <div style={{ display:"flex", alignItems:"center", height:48, background:C.surface2, borderRadius:6, padding:"0 12px" }}>
-              <input value={v.kcal||""} onChange={(e)=>onChange({ ...v, kcal:Math.min(5000, num(e.target.value.replace(/[^0-9]/g,""))) })} inputMode="numeric" aria-label="태운 칼로리" placeholder="비워 두기" style={{ ...field, textAlign:"left" }} />
+              <input value={v.kcal||""} onChange={(e)=>onChange({ ...v, kcal:Math.min(5000, num(e.target.value.replace(/[^0-9]/g,""))) })} inputMode="numeric" aria-label="태운 칼로리" placeholder={est>0 ? `약 ${est}` : "비워 두기"} style={{ ...field, textAlign:"left" }} />
               <span style={{ fontSize:14, color:C.muted, flexShrink:0 }}>kcal</span>
             </div>
           </div>
         </div>
       )}
+      {hint && <div aria-live="polite" style={{ marginTop:8, fontSize:13, lineHeight:1.5, color:C.muted, wordBreak:"keep-all" }}>{hint}</div>}
     </div>
   );
 }
