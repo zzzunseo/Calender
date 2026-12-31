@@ -192,7 +192,7 @@ export function coachReport(data, { tdee, weight, target }) {
       add({ key: "protein", pri: 2, icon: "🥩", level: perKg < pLo * 0.8 ? "bad" : "warn",
         title: "단백질이 모자라요",
         detail: `하루 평균 ${cur.avgProtein}g (체중 1kg당 ${Math.round(perKg * 100) / 100}g) · 권장 ${pLo}~${pHi}g/kg`,
-        action: `하루 ${needG}g만 더 — 닭가슴살 100g(약 23g)이나 쉐이크 한 잔이면 채워져요.` });
+        action: `하루 ${needG}g만 더 먹기. 닭가슴살이면 ${Math.ceil(needG / 0.23 / 5) * 5}g이에요.` });
     } else {
       add({ key: "protein", pri: 6, icon: "🥩", level: "good", title: "단백질은 충분해요",
         detail: `하루 평균 ${cur.avgProtein}g (1kg당 ${Math.round(perKg * 100) / 100}g)`, action: "" });
@@ -275,8 +275,8 @@ export function coachReport(data, { tdee, weight, target }) {
   // ---------- 8. 물 ----------
   if (cur.avgWater > 0 && cur.avgWater < 6) {
     add({ key: "water", pri: 5, icon: "💧", level: "info", title: "수분이 조금 모자라요",
-      detail: `평균 ${Math.round(cur.avgWater * 10) / 10}잔 (약 ${Math.round(cur.avgWater * 250)}ml)`,
-      action: "하루 8잔(2L)을 기준으로 잡아보세요." });
+      detail: `하루 평균 ${Math.round(cur.avgWater * 10) / 10}잔이에요.`,
+      action: "하루 6잔은 넘겨 보세요." });
   }
 
   // ---------- 9. 공부 ----------

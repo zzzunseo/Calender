@@ -551,13 +551,13 @@ export const MACRO_GOALS = {
   lean:   { key:"lean",   label:"린매스업", desc:"근육 위주로 천천히", color:"#4FC27E",
             proteinKg:[1.6, 2.0], fatKg:0.9, surplus:[150, 300],  surplusDefault:200,  rate:{ lo:0.10, hi:0.30 },
             carb:45, protein:30, fat:25 },
-  bulk:   { key:"bulk",   label:"벌크업",   desc:"체중 증량 우선",     color:"#FF9A5C",
+  bulk:   { key:"bulk",   label:"벌크업",   desc:"체중부터 늘리기",    color:"#FF9A5C",
             proteinKg:[1.6, 2.0], fatKg:1.0, surplus:[300, 500],  surplusDefault:400,  rate:{ lo:0.30, hi:0.70 },
             carb:50, protein:25, fat:25 },
-  recomp: { key:"recomp", label:"리컴프",   desc:"체중 유지·근육↑지방↓", color:"#B9A2FF",
+  recomp: { key:"recomp", label:"리컴프",   desc:"체중 그대로, 지방만", color:"#B9A2FF",
             proteinKg:[1.6, 2.2], fatKg:0.9, surplus:[-100, 100], surplusDefault:0,    rate:{ lo:-0.15, hi:0.15 },
             carb:40, protein:35, fat:25 },
-  cut:    { key:"cut",    label:"다이어트", desc:"체지방 감량",        color:"#6FB9F2",
+  cut:    { key:"cut",    label:"다이어트", desc:"체지방 빼기",        color:"#6FB9F2",
             proteinKg:[1.6, 2.2], fatKg:0.7, surplus:[-600, -300], surplusDefault:-400, rate:{ lo:-1.00, hi:-0.40 },
             carb:35, protein:40, fat:25 },
 };
@@ -815,7 +815,7 @@ export function UndoToast({ state, onUndo, onClose, lift=0 }) {
 
 // 어느 탭에서나 자주 쓰는 기록을 바로 남기는 버튼 (오늘 날짜에 반영)
 
-// docked: 오늘 탭에서는 입력칸 옆 + 버튼이 대신 열어 주므로 떠 있는 버튼을 숨긴다
+// docked: 오늘·몸 탭에서는 아래 고정 버튼 옆 + 가 대신 열어 주므로 떠 있는 버튼을 숨긴다
 export function QuickAdd({ day, updateToday, weight, onGoToday, onAddVocab, open, setOpen, docked }) {
   const [flash, setFlash] = useState("");
   const [wordOpen, setWordOpen] = useState(false);
@@ -1262,14 +1262,15 @@ export function LineChart({ points, color, unit, empty }) {
   const x=(i)=>pL+(i/(points.length-1))*(W-pL-pR);
   const y=(v)=>pT+(1-(v-min)/(max-min))*(H-pT-pB);
   const path=points.map((p,i)=>`${x(i)},${y(p.value)}`).join(" ");
+  const every=Math.ceil(points.length/6);   // 날짜가 많으면 띄엄띄엄 적어 겹치지 않게
   return (
     <svg viewBox={`0 0 ${W} ${H}`} style={{ width:"100%", marginTop:8 }}>
       <polyline points={path} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
       {points.map((p,i)=>(
         <g key={i}>
           <circle cx={x(i)} cy={y(p.value)} r="3.5" fill={C.bg} stroke={color} strokeWidth="2" />
-          {(i===0||i===points.length-1) && <text x={x(i)} y={y(p.value)-8} fill={C.text} fontSize="11" fontWeight="700" textAnchor={i===0?"start":"end"}>{p.value}{unit||""}</text>}
-          <text x={x(i)} y={H-6} fill={C.muted} fontSize="10" textAnchor={i===0?"start":i===points.length-1?"end":"middle"}>{p.label}</text>
+          {(i===0||i===points.length-1) && <text x={x(i)} y={y(p.value)-8} fill={C.text} fontSize="11" fontWeight="700" stroke={C.surface} strokeWidth="4" style={{ paintOrder:"stroke" }} textAnchor={i===0?"start":"end"}>{p.value}{unit||""}</text>}
+          {(i===0 || i===points.length-1 || (i%every===0 && points.length-1-i>=every)) && <text x={x(i)} y={H-6} fill={C.muted} fontSize="10" textAnchor={i===0?"start":i===points.length-1?"end":"middle"}>{p.label}</text>}
         </g>
       ))}
     </svg>
@@ -1316,65 +1317,9 @@ export function TabBar({ tab, setTab }) {
 
 export const Card = ({children}) => <div style={{ background:C.surface, borderRadius:8, padding:"16px", marginTop:10 }}>{children}</div>;
 
-// 유리질감 카드
-
-// 종합 점수 같은 요약 카드
-export const GlassCard = ({children, slim}) => (
-  <div style={{ borderRadius:8, padding:slim?"10px 16px":"18px", marginTop:10, background:C.surface }}>{children}</div>
-);
-
-// 숫자 카운트업
-
-export function useCountUp(target, dur=650) {
-  const [val, setVal] = useState(target);
-  const fromRef = useRef(target);
-  const rafRef = useRef(null);
-  useEffect(()=>{
-    const from = fromRef.current, to = target, start = performance.now();
-    if (from === to) return;
-    const tick = (now)=>{
-      const t = Math.min(1, (now-start)/dur);
-      const eased = 1-Math.pow(1-t, 3);
-      setVal(from + (to-from)*eased);
-      if (t<1) rafRef.current = requestAnimationFrame(tick);
-      else fromRef.current = to;
-    };
-    rafRef.current = requestAnimationFrame(tick);
-    return ()=> cancelAnimationFrame(rafRef.current);
-  }, [target, dur]);
-  return val;
-}
-
 export const Row = ({children}) => <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>{children}</div>;
 
-export const MiniCard = ({label,value,unit,color}) => (
-  <div style={{ flex:1, minWidth:0, background:C.surface, borderRadius:8, padding:"12px", marginTop:12 }}>
-    <div style={{ fontSize:11, color:C.muted, fontWeight:600 }}>{label}</div>
-    <div style={{ ...disp, fontSize:22, color, marginTop:3, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{value}<span style={{ fontFamily:"Pretendard, sans-serif", fontSize:13, fontWeight:600, color:C.muted, marginLeft:3 }}>{unit}</span></div>
-  </div>
-);
 // 음식 카드의 영양성분 셀 (라벨 위 / 값 아래)
-
-export function Collapsible({ title, summary, accent, defaultOpen=false, openSignal=0, children }) {
-  const [open, setOpen] = useState(defaultOpen);
-  // 밖에서 "열어줘" 신호를 보내면 펼친다 (예: 수면 미기입 알림 탭)
-  useEffect(()=>{ if (openSignal) setOpen(true); }, [openSignal]);
-  return (
-    <div style={{ marginTop:10 }}>
-      <button onClick={()=>setOpen(v=>!v)} style={{ width:"100%", display:"flex", alignItems:"center",
-        justifyContent:"space-between", gap:10, padding:"13px 15px", borderRadius:8, cursor:"pointer",
-        background:C.surface, border:`1px solid ${open?tint(accent||C.text,0.35):"transparent"}`, textAlign:"left" }}>
-        <span style={{ display:"flex", alignItems:"center", gap:8, minWidth:0 }}>
-          <span style={{ fontSize:14, fontWeight:700, color:open?(accent||C.text):C.text }}>{title}</span>
-          {!open && summary && <span style={{ fontSize:12, color:C.muted, overflow:"hidden",
-            textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{summary}</span>}
-        </span>
-        <span style={{ fontSize:12, color:C.muted, flexShrink:0 }}>{open?"▴":"▾"}</span>
-      </button>
-      {open && <div style={{ marginTop:10 }}>{children}</div>}
-    </div>
-  );
-}
 
 // 지금 적용된 필터를 보여주는 태그 (탭하면 해제)
 

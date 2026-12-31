@@ -1,6 +1,11 @@
-import React, { useState, useEffect, useRef } from "react";
-import { disp, TYPES, STUDY_ACCENT, C, keyOf, todayKey, uid, tint, num, normalize, MACRO_GOALS, goalOf, goalPlan, fmtSurplusRange, formulaTDEE, adaptiveTDEE, busyStatus, MEASURE_INTERVAL, rd1, LineChart, Card, Row, MiniCard, Collapsible, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip } from "../shared.jsx";
+import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import { C, PLATE, disp, tint, todayKey, uid, num, show1, rd1, normalize, MACRO_GOALS, goalOf, goalPlan, fmtSurplusRange, formulaTDEE, adaptiveTDEE, busyStatus,
+  ConfirmX, inp, primary, ghost, stepBtn, chip } from "../shared.jsx";
 import { Icon } from "../icons.jsx";
+import { ListRows, InfoSheet } from "./ListSheet.jsx";
+import { BAR_H, COMPOSER_H } from "./TodayParts.jsx";
+import { LEAN, FAT, NOISE, buildDiscs, PlateGrid, CompareBars, BodyChart, MeasureSheet } from "./BodyParts.jsx";
 
 const ACTIVITY = [
   { k: 1.2,   label: "거의 없음" },
@@ -29,18 +34,18 @@ const weightAtBF = (lbm, targetBF) => {
 
 const BF_ZONES = {
   m: [
-    { max:8,  key:"매우 낮음", color:"#7FAEFF", advice:"벌크에 아주 유리한 구간이에요. 잉여 칼로리를 조금 더 줘도 괜찮아요." },
-    { max:15, key:"이상적",    color:"#4FC27E", advice:"린매스업에 가장 좋은 구간이에요. 지금 속도를 유지해보세요." },
-    { max:20, key:"보통",      color:"#F7C325", advice:"벌크를 이어가도 되지만, 여기서 더 오르면 컷이 길어져요. 잉여를 줄여보세요." },
-    { max:25, key:"높음",      color:"#FF9A5C", advice:"벌크보다 체지방을 먼저 줄이는 게 나아요. 유지 칼로리 근처로 낮춰보세요." },
-    { max:99, key:"매우 높음", color:"#FF7B72", advice:"먼저 감량 구간을 갖는 걸 권해요. 근육은 약간의 적자에서도 유지돼요." },
+    { max:8,  key:"매우 낮음", color:"#7FAEFF" },
+    { max:15, key:"이상적",    color:"#4FC27E" },
+    { max:20, key:"보통",      color:"#F7C325" },
+    { max:25, key:"높음",      color:"#FF9A5C" },
+    { max:99, key:"매우 높음", color:"#FF7B72" },
   ],
   f: [
-    { max:16, key:"매우 낮음", color:"#7FAEFF", advice:"벌크에 유리하지만 너무 낮으면 호르몬·컨디션에 부담이 돼요." },
-    { max:23, key:"이상적",    color:"#4FC27E", advice:"린매스업에 가장 좋은 구간이에요. 지금 속도를 유지해보세요." },
-    { max:28, key:"보통",      color:"#F7C325", advice:"벌크를 이어가도 되지만, 잉여를 조금 줄이면 더 깔끔해요." },
-    { max:33, key:"높음",      color:"#FF9A5C", advice:"체지방을 먼저 줄이는 편이 이후 벌크에 유리해요." },
-    { max:99, key:"매우 높음", color:"#FF7B72", advice:"먼저 감량 구간을 갖는 걸 권해요." },
+    { max:16, key:"매우 낮음", color:"#7FAEFF" },
+    { max:23, key:"이상적",    color:"#4FC27E" },
+    { max:28, key:"보통",      color:"#F7C325" },
+    { max:33, key:"높음",      color:"#FF9A5C" },
+    { max:99, key:"매우 높음", color:"#FF7B72" },
   ],
 };
 
@@ -89,7 +94,7 @@ const cutVerdict = (trend, weight, goalKey) => {
     if (dFat > 0.3 && dLbm <= 0.1)
       return { tone:"bad", title:"체지방만 늘고 있어요", msg:"실제로는 유지 칼로리보다 많이 먹고 있을 수 있어요. 하루 100~200kcal 줄여보세요." };
     if (dLbm < -0.3)
-      return { tone:"warn", title:"제지방(근육)이 줄었어요", msg:"단백질 목표를 채우고 있는지, 근력운동 무게가 유지되는지 먼저 점검하세요." };
+      return { tone:"warn", title:"근육이 줄었어요", msg:"단백질 목표를 채우고 있는지, 근력운동 무게가 유지되는지 먼저 점검하세요." };
     if (w && Math.abs(perWeek) > w * 0.003)
       return { tone:"warn", title:"체중이 꽤 움직이고 있어요", msg:`주 ${perWeek>0?"+":""}${perWeek}kg — 리컴프는 체중을 거의 유지하는 게 기본이에요. 섭취를 유지 칼로리 쪽으로 맞춰보세요.` };
     return { tone:"good", title:"방향은 괜찮아요", msg:"리컴프는 변화가 느려요. 4~8주 단위로 보세요." };
@@ -133,7 +138,7 @@ const bulkVerdict = (trend, weight, goalKey) => {
       msg:"잉여 칼로리를 200kcal 정도 줄이고, 단백질 섭취와 훈련 볼륨을 먼저 점검해보세요." };
   // 4) 제지방이 줄었다
   if (dLbm < -0.3)
-    return { tone:"warn", title:"제지방(근육)이 줄었어요",
+    return { tone:"warn", title:"근육이 줄었어요",
       msg:"칼로리나 단백질이 모자랄 수 있어요. 잉여를 조금 올리고 단백질을 체중×2g까지 맞춰보세요." };
   // 5) 늘긴 했지만 지방이 더 많이
   if (dLbm > 0 && dFat > dLbm)
@@ -158,501 +163,459 @@ const bulkVerdict = (trend, weight, goalKey) => {
   return { tone:"good", title:"방향은 괜찮아요", msg:"측정을 몇 번 더 쌓으면 더 정확하게 볼 수 있어요." };
 };
 
-export default function Body({ data, persist, mutate, target, latestWeight, tdee, cloud, focus, onFocusDone }) {
+const DAY = 86400000;
+const dayGap = (a, b) => Math.round((new Date(b+"T00:00:00") - new Date(a+"T00:00:00")) / DAY);
+const mdText = (k) => `${+k.slice(5,7)}월 ${+k.slice(8)}일`;
+const small = { fontSize:14, color:C.muted, lineHeight:1.55 };
+const h2 = { ...disp, margin:0, fontSize:24, lineHeight:1.25 };
 
-  // 설정 허브에서 넘어온 경우 해당 카드로 데려간다.
-  // 탭만 바꾸면 사용자가 긴 화면을 다시 훑어야 해서 통합한 의미가 없다.
-  const secRefs = useRef({});
-  const [openSig, setOpenSig] = useState({});
+export default function Body({ data, persist, mutate, latestWeight, tdee, cloud, focus, onFocusDone, onQuick }) {
+  // 열린 시트: { k:"profile"|"measure"|"history"|"backup"|"cloud"|"api", at:시트 안에서 바로 보여줄 자리, date }
+  const [open, setOpen] = useState(null);
+  // 오늘 탭의 설정에서 넘어온 경우 해당 시트를 바로 연다
   useEffect(()=>{
     if (!focus) return;
-    const el = secRefs.current[focus];
-    if (el && el.scrollIntoView) {
-      // 렌더가 끝난 뒤에 위치를 재야 정확하다
-      requestAnimationFrame(()=>el.scrollIntoView({ behavior:"smooth", block:"start" }));
-    }
-    setOpenSig((p)=>({ ...p, [focus]: (p[focus]||0) + 1 }));
+    setOpen({ k:focus });
     if (onFocusDone) onFocusDone();
   }, [focus, onFocusDone]);
-  const [m, setM] = useState({ date:todayKey(), weight:"", fat:"", muscle:"", note:"" });
+  const [showGoal, setShowGoal] = useState(false);
   const [metric, setMetric] = useState("weight");
-  const [importText, setImportText] = useState("");
-  const [importMsg, setImportMsg] = useState("");
-  const [exportOpen, setExportOpen] = useState(false);
-  const [copyMsg, setCopyMsg] = useState("");
-  const exportTaRef = React.useRef(null);
+  const [far, setFar] = useState(false);       // 비교: 지난번 / 두 달 전
   const profile = data.profile;
-
   const setProfile = (patch) => mutate((prev)=>({ ...prev, profile:{ ...prev.profile, ...patch } }));
 
-  // ----- 목표 -----
-  const goalKey = profile.macroGoal || "lean";
-  const goal = goalOf(goalKey);
-  const plan = goalPlan(goalKey, tdee, profile.surplus, latestWeight);
-  const sNow = num(profile.surplus);
-  const surplusOut = sNow < goal.surplus[0] || sNow > goal.surplus[1];
-  // 목표를 바꾸면 잉여 칼로리도 그 목표 권장 범위로 맞춘다 (이미 범위 안이면 그대로 둔다)
-  const chooseGoal = (g) => {
-    const s0 = num(profile.surplus);
-    const inRange = s0 >= g.surplus[0] && s0 <= g.surplus[1];
-    setProfile(inRange ? { macroGoal:g.key } : { macroGoal:g.key, surplus:g.surplusDefault });
-  };
-
-  const addMeasure = () => { if(!m.weight) return;
-    const entry={ id:uid(), date:m.date, weight:num(m.weight), fat:m.fat?num(m.fat):null, muscle:m.muscle?num(m.muscle):null, note:m.note };
-    persist({ ...data, measurements:[...data.measurements.filter(x=>x.date!==m.date), entry] });
-    setM({ date:todayKey(), weight:"", fat:"", muscle:"", note:"" }); };
-  const rmMeasure = (id)=> { const it=data.measurements.find(x=>x.id===id);
-    persist({ ...data, measurements:data.measurements.filter(x=>x.id!==id) }, it?`${it.date.slice(5).replace("-",".")} 측정`:"측정 기록"); };
-
   const sorted = [...data.measurements].sort((a,b)=>a.date.localeCompare(b.date));
-  const sortedDesc = [...sorted].reverse();
-  const h = num(profile.height);
-  const bmi = (h>0&&latestWeight)?(latestWeight/((h/100)**2)).toFixed(1):null;
-  const latestFat = sortedDesc.find(x=>x.fat!=null)?.fat ?? null;
-  const goalWarn = (()=>{
-    const z = bfZone(latestFat, profile.sex);
-    if (!z) return null;
-    if ((goalKey==="bulk" || goalKey==="lean") && (z.key==="높음" || z.key==="매우 높음"))
-      return `체지방 ${latestFat}%(${z.key}) — 증량보다 다이어트나 리컴프를 먼저 하면 이후 증량이 더 깔끔해요.`;
-    if (goalKey==="bulk" && z.key==="보통")
-      return `체지방 ${latestFat}%(보통) — 벌크업보다 린매스업이 체지방을 덜 붙여요.`;
-    if (goalKey==="cut" && z.key==="매우 낮음")
-      return `체지방 ${latestFat}%(매우 낮음) — 더 빼기보다 린매스업·리컴프가 컨디션에 나아요.`;
-    return null;
+  const latest = sorted[sorted.length-1] || null;
+  const goalKey = profile.macroGoal || "lean", goal = goalOf(goalKey);
+  const goalW = num(profile.goalWeight), goalBF = num(profile.goalFat);
+
+  // 체중만 잰 날이면 가장 최근 체지방률을 빌려 와 나눠 보여준다 (한 달 안에 잰 것만)
+  const lastFat = [...sorted].reverse().find(m=>num(m.fat)>0) || null;
+  const borrowed = !!(latest && !(num(latest.fat)>0) && lastFat && dayGap(lastFat.date, latest.date)<=31);
+  const cur = bodyComp(latest && borrowed ? { ...latest, fat:lastFat.fat } : latest);
+  const zone = cur ? bfZone(cur.bf, profile.sex) : null;
+
+  // ---------- 원판 그림: 무엇을 얼마나 빼거나 더할지 ----------
+  const targetW = cur && cur.lbm!=null && goalBF>0 ? weightAtBF(cur.lbm, goalBF) : null;
+  const toLose = targetW!=null ? rd1(cur.weight-targetW) : null;
+  const growing = goalKey==="lean" || goalKey==="bulk";
+  let delta = 0, headline = "", goalWeight = null;
+  if (cur) {
+    if (growing && goalW-cur.weight > 0.2) { delta = rd1(goalW-cur.weight); goalWeight = goalW; headline = `${show1(delta)}kg만 늘리면 목표`; }
+    else if (toLose > 0.2) { delta = -toLose; goalWeight = targetW; headline = `지방 ${show1(toLose)}kg만 빼면 목표`; }
+    else if (toLose!=null) headline = "체지방 목표를 채웠어요";
+    else if (goalW && Math.abs(goalW-cur.weight) > 0.2) { delta = rd1(goalW-cur.weight); goalWeight = goalW; headline = delta<0 ? `${show1(-delta)}kg만 빼면 목표` : `${show1(delta)}kg만 늘리면 목표`; }
+    else if (goalW) headline = "목표 체중에 왔어요";
+    else headline = cur.bf!=null ? `몸의 ${show1(cur.bf)}%가 지방` : `지금 ${show1(cur.weight)}kg`;
+  }
+  const goalOn = showGoal && !!delta;
+  const slots = cur ? buildDiscs({ ...cur, delta, showGoal:goalOn }) : [];
+  const fatNow = cur?.fatKg!=null ? (goalOn && delta<0 ? rd1(Math.max(0, cur.fatKg+delta)) : cur.fatKg) : null;
+  const pctNow = cur?.bf!=null ? (goalOn && delta<0 ? (goalWeight===targetW ? goalBF : rd1(fatNow/goalWeight*100)) : cur.bf) : null;
+
+  // ---------- 추세 ----------
+  const etaTo = (remain, pace) => {   // 지금 속도로 언제 닿는지. 거꾸로 가거나 거의 멈췄으면 없음
+    if (!pace || Math.abs(pace)<0.03 || Math.sign(pace)!==Math.sign(remain)) return null;
+    const days = Math.round(remain/pace*7);
+    if (days > 365) return null;   // 너무 먼 예상은 맞지 않아서 안 보여준다
+    const d = new Date(); d.setDate(d.getDate()+days);
+    return { d, days };
+  };
+  const pace = (()=>{   // 최근 42일 체중 변화 (주당)
+    if (sorted.length<2) return null;
+    let pts = sorted.filter(m=>dayGap(m.date, latest.date)<=42);
+    if (pts.length<2) pts = sorted.slice(-2);
+    const days = dayGap(pts[0].date, latest.date);
+    return days>=7 ? (latest.weight-pts[0].weight)/days*7 : null;
   })();
+  const etaMain = delta ? etaTo(delta, pace) : null;
+  const etaText = (e) => { const y = new Date().getFullYear(); return e.days<=70 ? `${e.d.getMonth()+1}월 ${e.d.getDate()}일쯤` : `${e.d.getFullYear()!==y ? (e.d.getFullYear()===y+1?"내년 ":`${e.d.getFullYear()}년 `) : ""}${e.d.getMonth()+1}월쯤`; };
 
-  const metricPts = sorted.filter(x=> metric==="weight"?true: metric==="fat"?x.fat!=null: x.muscle!=null)
-    .map(x=>({ label:x.date.slice(5).replace("-","."), value: metric==="weight"?x.weight: metric==="fat"?x.fat: x.muscle }));
-  const metricColor = metric==="weight"?C.good: metric==="fat"?C.amber: C.info;
+  // 지난번과 비교 — 체지방까지 잰 기록끼리만
+  const withFat = sorted.filter(m=>num(m.fat)>0);
+  const lastF = withFat[withFat.length-1];
+  const prevF = withFat.slice(0, -1).filter(m=>dayGap(m.date, lastF.date)>=7).pop() || null;
+  const farF = lastF ? withFat.filter(m=>{ const d = dayGap(m.date, lastF.date); return d>=42 && d<=100; }).sort((a,b)=>Math.abs(dayGap(a.date,lastF.date)-60)-Math.abs(dayGap(b.date,lastF.date)-60))[0] || null : null;
+  const hasFar = !!(farF && prevF && farF.date!==prevF.date);
+  const base = far && hasFar ? farF : prevF;
+  const trend = base ? compTrend(base, lastF) : null;
+  const verdict = trend && !trend.partial && !trend.tooShort ? (growing ? bulkVerdict(trend, lastF.weight, goalKey) : cutVerdict(trend, lastF.weight, goalKey)) : null;
+  const quiet = trend && Math.max(Math.abs(trend.dW), Math.abs(trend.dLbm||0), Math.abs(trend.dFat||0)) <= NOISE;
 
-  // 목표 진행률
-  const goalW = num(profile.goalWeight);
-  const startW = sorted.length?sorted[0].weight:null;
-  const goalPct = (goalW&&startW&&latestWeight&&goalW!==startW)? Math.max(0,Math.min(100, Math.round((latestWeight-startW)/(goalW-startW)*100))):null;
+  // ---------- 변화 그래프 ----------
+  const MET = { weight:{ l:"체중", u:"kg", of:(m)=>num(m.weight), goal:goalW }, fat:{ l:"체지방", u:"%", of:(m)=>num(m.fat), goal:goalBF }, muscle:{ l:"골격근", u:"kg", of:(m)=>num(m.muscle), goal:0 } };
+  const M = MET[metric];
+  const pts = sorted.map(m=>({ date:m.date, v:M.of(m) })).filter(p=>p.v>0);
+  const diff = pts.length>1 ? rd1(pts[pts.length-1].v-pts[0].v) : 0;
+  const old = pts.length>1 && dayGap(pts[0].date, todayKey())>330 ? `${pts[0].date.slice(2,4)}년 ` : "";
+  const chartEta = metric==="weight" && goalW && latest && Math.abs(goalW-latest.weight)>0.1 ? etaTo(goalW-latest.weight, pace) : null;
 
-  // 목표 도달 예상 (최근 42일 측정 추세 기반)
-  const goalETA = (()=>{
-    if (!goalW || !latestWeight || sorted.length<2) return null;
-    const remaining = goalW - latestWeight;
-    if (Math.abs(remaining) < 0.1) return { reached:true };
-    const lastDate = new Date(sorted[sorted.length-1].date+"T00:00:00");
-    const wStart = new Date(lastDate); wStart.setDate(wStart.getDate()-42);
-    let pts = sorted.filter(x=> new Date(x.date+"T00:00:00") >= wStart);
-    if (pts.length<2) pts = sorted.slice(-4);
-    const first = pts[0], last = pts[pts.length-1];
-    const days = (new Date(last.date+"T00:00:00") - new Date(first.date+"T00:00:00"))/86400000;
-    if (days < 3) return { tooSoon:true };
-    const ratePerWeek = (last.weight - first.weight)/days*7;
-    if (Math.abs(ratePerWeek) < 0.05) return { flat:true };
-    if (Math.sign(ratePerWeek) !== Math.sign(remaining)) return { diverging:true, ratePerWeek };
-    const weeks = remaining / ratePerWeek;
-    const eta = new Date(); eta.setDate(eta.getDate()+Math.round(weeks*7));
-    return { weeks, eta, ratePerWeek };
-  })();
-  const fmtRate = (r)=> `주 ${r>=0?"+":""}${Math.round(r*100)/100}kg`;
+  // ---------- 백업·동기화 상태 ----------
+  const sinceBackup = data.lastBackupAt ? Math.floor((Date.now()-data.lastBackupAt)/DAY) : null;
+  const worthBackup = Object.keys(data.schedule).length >= 3 || data.measurements.length >= 2;
+  const backupStale = worthBackup && (sinceBackup===null || sinceBackup>=7);
+  const synced = !!(cloud?.cfg && cloud.cfg.gistId), syncErr = synced && cloud.state.status==="error";
 
-  const markBackedUp = () => mutate((prev)=>({ ...prev, lastBackupAt: Date.now() }));
-  const exportData = () => {
-    // 모바일 웹뷰에서는 파일 다운로드가 막히는 경우가 많아서, 화면에 텍스트를 띄워 복사하는 방식을 기본으로 씀
-    setExportOpen(true);
-    setCopyMsg("");
-    try { // 가능하면 다운로드도 같이 시도 (안 되면 무시)
-      const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}); const url=URL.createObjectURL(blob);
-      const a=document.createElement("a"); a.href=url; a.download=`gym-backup-${todayKey()}.json`; a.click(); URL.revokeObjectURL(url);
-    } catch(e){}
+  // ---------- 저장 ----------
+  const saveMeasure = (entry, oldId) => {
+    persist({ ...data, measurements:[...data.measurements.filter(x=>x.date!==entry.date && x.id!==oldId), { id:uid(), ...entry }] });
+    setOpen(null); setShowGoal(false);
   };
-  // 파일로 공유 — 드라이브·파일앱·카톡 등에 그대로 저장할 수 있어 텍스트 복사보다 안전하다
-  const shareBackupFile = async () => {
-    const text = JSON.stringify(data, null, 2);
-    const name = `으쌰-백업-${todayKey()}.json`;
-    try {
-      const file = new File([text], name, { type:"application/json" });
-      if (navigator.canShare && navigator.canShare({ files:[file] })) {
-        await navigator.share({ files:[file], title:"으쌰 백업" });
-        markBackedUp(); setCopyMsg("공유한 곳에 파일이 저장됐어요. 드라이브나 파일 앱에 두면 안전해요.");
-        return;
-      }
-    } catch(e) {
-      if (e && e.name === "AbortError") return;   // 사용자가 공유를 취소한 경우
-    }
-    // 공유를 못 쓰면 다운로드로
-    try {
-      const blob = new Blob([text], { type:"application/json" });
-      const url = URL.createObjectURL(blob);
-      const a2 = document.createElement("a");
-      a2.href = url; a2.download = name; a2.click();
-      setTimeout(()=>URL.revokeObjectURL(url), 1000);
-      markBackedUp(); setCopyMsg("파일을 내려받았어요. '파일' 앱이나 다운로드 폴더에서 확인하세요.");
-    } catch(e2) {
-      setCopyMsg("파일 저장이 막혔어요. 아래 텍스트를 복사해서 보관해주세요.");
-    }
-  };
-  // 백업 파일을 골라서 그대로 복원
-  const loadBackupFile = (ev) => {
-    const f = ev.target.files && ev.target.files[0];
-    if (!f) return;
-    const r = new FileReader();
-    r.onload = () => { setImportText(String(r.result||"")); setImportMsg("파일을 읽었어요. 아래 '가져오기 적용'을 눌러주세요."); };
-    r.onerror = () => setImportMsg("파일을 읽지 못했어요.");
-    r.readAsText(f);
-    ev.target.value = "";   // 같은 파일을 다시 고를 수 있게
-  };
-  const copyBackup = async () => {
-    const text = JSON.stringify(data, null, 2);
-    const done = () => { setCopyMsg("복사됐어요! 메모장·메시지 등에 붙여넣어 보관하세요."); markBackedUp(); };
-    try { await navigator.clipboard.writeText(text); done(); return; } catch(e){}
-    try {
-      const ta = exportTaRef.current;
-      if (ta) { ta.focus(); ta.select(); const ok = document.execCommand("copy"); if(ok){ done(); } else { setCopyMsg("자동 복사가 안 돼요. 아래 텍스트를 길게 눌러 직접 선택 후 복사해주세요."); } return; }
-    } catch(e){}
-    setCopyMsg("자동 복사가 안 돼요. 아래 텍스트를 길게 눌러 직접 선택 후 복사해주세요.");
-  };
-  // 마지막 백업 경과일 + 백업할 만한 데이터가 쌓였는지
-  const daysSinceBackup = data.lastBackupAt ? Math.floor((Date.now()-data.lastBackupAt)/86400000) : null;
-  const hasMeaningfulData = Object.keys(data.schedule).length >= 3 || data.measurements.length >= 2;
-  const backupStale = hasMeaningfulData && (daysSinceBackup===null || daysSinceBackup>=7);
-  const doImport = () => { try { const parsed=normalize(JSON.parse(importText)); persist(parsed); setImportText(""); setImportMsg("가져오기 완료!"); }
-    catch(e){ setImportMsg("JSON 형식이 올바르지 않아요."); } };
+  const rmMeasure = (id) => { const it=data.measurements.find(x=>x.id===id);
+    persist({ ...data, measurements:data.measurements.filter(x=>x.id!==id) }, it?`${mdText(it.date)} 측정`:"측정 기록"); };
+
+  const seg = (on) => ({ minHeight:44, border:"none", borderRadius:6, padding:"0 14px", fontSize:15, fontWeight: on?700:600, background: on?C.accent:"none", color: on?C.ink:C.muted, cursor:"pointer", whiteSpace:"nowrap" });
+  const stat = (dot, l, v, u, note) => (
+    <div style={{ minWidth:0 }}>
+      <div style={{ display:"flex", alignItems:"center", gap:6, fontSize:14, color:"#D5D9E0", whiteSpace:"nowrap" }}>{dot && <i style={{ width:12, height:12, borderRadius:"50%", background:dot, flexShrink:0 }} />}{l}</div>
+      <div style={{ ...disp, fontSize:"min(30px, 8vw)", lineHeight:1.2, marginTop:4, whiteSpace:"nowrap" }}>{v}<span style={{ fontSize:"0.55em" }}>{u}</span></div>
+      {note && <div style={{ fontSize:13, fontWeight:600, color:note.c, marginTop:1 }}>{note.t}</div>}
+    </div>
+  );
 
   return (
-    <div style={{ padding:"22px 18px 8px" }}>
-      <div style={{ ...disp, fontSize:28 }}>내 몸 기록</div>
+    <div style={{ paddingBottom:COMPOSER_H-12 }}>
+      <header style={{ display:"flex", alignItems:"baseline", justifyContent:"space-between", padding:"24px 20px 0" }}>
+        <h1 style={{ ...disp, margin:0, fontSize:26, lineHeight:1.2 }}>내 몸</h1>
+        {latest && <span style={{ fontSize:14, color:C.muted }}>{mdText(latest.date)} 측정</span>}
+      </header>
 
-      <div style={{ display:"flex", gap:10 }}>
-        <MiniCard label="현재 체중" value={latestWeight?`${latestWeight}`:"—"} unit="kg" color={C.good} />
-        <MiniCard label="체지방" value={latestFat!=null?`${latestFat}`:"—"} unit="%" color={C.amber} />
-        <MiniCard label="BMI" value={bmi||"—"} unit="" color={C.text} />
-      </div>
-
-      {/* 프로필 (TDEE용) */}
-      <div ref={(el)=>{ secRefs.current.profile = el; }} />
-      <Card>
-        <Row><span style={lbl}>프로필</span>{tdee!=null && <span style={{ fontSize:13, color:C.muted }}>유지 칼로리 ≈ {tdee}kcal</span>}</Row>
-        {(()=>{
-          const b = busyStatus(data).active;
-          if (!b || tdee==null) return null;
-          return (
-            <div style={{ fontSize:12, color:"#B9A2FF", fontWeight:600, marginTop:4 }}>
-              바쁜 주간 중 — 오늘 탭 목표는 {tdee - num(b.kcalCut)}kcal (−{b.kcalCut}){b.zeroSurplus && num(profile.surplus)>0 ? ", 잉여 잠시 0" : ""}
-            </div>
-          );
-        })()}
-        {/* 실측 유지 칼로리 — 두 측정 사이 식단 기록과 체중 변화로 역산 */}
-        {(()=>{
-          const f = formulaTDEE(profile, latestWeight);
-          if (f == null) return null;
-          const a = adaptiveTDEE(data, f);
-          const adj = num(profile.tdeeAdjust);
-          const fmtD = (d)=> d ? d.slice(5).replace("-",".") : "";
-          const box = { marginTop:10, padding:"10px 12px", borderRadius:6, background:C.surface2, fontSize:12, lineHeight:1.6 };
-          const adjLine = adj!==0 && (
-            <div style={{ fontSize:12, color:C.muted, marginTop:4 }}>
-              공식 {f}kcal에 실측 보정 {adj>0?"+":""}{adj}kcal 적용 중 ·{" "}
-              <button onClick={()=>setProfile({ tdeeAdjust:0 })} style={{ fontSize:12, color:C.muted, background:"none", border:"none", padding:0, textDecoration:"underline", cursor:"pointer" }}>공식으로 되돌리기</button>
-            </div>
-          );
-          if (!a.ok) return (
-            <div style={box}>
-              <div style={{ fontWeight:700, color:C.text }}>실측 유지 칼로리</div>
-              <div style={{ color:C.muted }}>
-                {a.need==="measure" ? "체중을 2번 이상 재면 계산을 시작해요."
-                 : a.need==="span" ? `마지막 두 측정 간격이 ${a.days}일이에요. 2주 이상 간격으로 재면 계산돼요.`
-                 : `${fmtD(a.start.date)}~${fmtD(a.end.date)} 사이 식단 기록이 ${a.logged}일이에요. ${a.needLogged}일 이상 기록되면 계산돼요.`}
-              </div>
-              {adjLine}
-            </div>
-          );
-          const big = Math.abs(a.diff) >= 100;
-          const sugg = Math.max(-600, Math.min(600, Math.round(a.diff/50)*50));
-          return (
-            <div style={box}>
-              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline" }}>
-                <span style={{ fontWeight:700, color:C.text }}>실측 유지 칼로리</span>
-                <span style={{ fontSize:16, fontWeight:700, color:STUDY_ACCENT }}>{a.real}<span style={{ fontSize:11, color:C.muted }}>kcal</span></span>
-              </div>
-              <div style={{ color:C.muted }}>
-                {fmtD(a.start.date)}~{fmtD(a.end.date)} {a.span}일 · 식단 기록 {a.logged}일 · 하루 평균 {a.avgIn}kcal 섭취 · 체중 {a.dW>0?"+":""}{a.dW}kg
-              </div>
-              <div style={{ marginTop:4, color: big ? C.amber : C.good, fontWeight:600 }}>
-                {big
-                  ? `공식(${a.formulaTotal}kcal${a.avgOut?`, 운동 ${a.avgOut} 포함`:""})보다 ${Math.abs(a.diff)}kcal ${a.diff>0?"더 쓰고":"덜 쓰고"} 있어요`
-                  : "공식 값과 거의 같아요"}
-              </div>
-              {a.busyDays > 0 && (
-                <div style={{ fontSize:11, color:"#B9A2FF", marginTop:3 }}>
-                  이 기간에 바쁜 주간 {a.busyDays}일이 포함돼 평소보다 낮게 나올 수 있어요.
-                </div>
-              )}
-              {big && sugg !== adj && (
-                <button onClick={()=>setProfile({ tdeeAdjust:sugg })} style={{ marginTop:6, fontSize:12, fontWeight:700, padding:"6px 10px", borderRadius:6,
-                  border:`1px solid ${tint(STUDY_ACCENT,0.5)}`, background:tint(STUDY_ACCENT,0.12), color:STUDY_ACCENT, cursor:"pointer" }}>
-                  유지 칼로리에 {sugg>0?"+":""}{sugg}kcal 반영하기
-                </button>
-              )}
-              {adjLine}
-              <div style={{ fontSize:11, color:C.muted, marginTop:5, opacity:0.85 }}>
-                식단을 빠짐없이 적을수록 정확해요. 수분 변화 때문에 2주 미만 간격은 계산하지 않아요.
-              </div>
-            </div>
-          );
-        })()}
-        <div style={{ display:"flex", gap:6, marginTop:10 }}>
-          <Field label="키 cm" v={profile.height} on={(v)=>setProfile({height:v})} />
-          <Field label="나이" v={profile.age} on={(v)=>setProfile({age:v})} />
-        </div>
-        <div style={{ fontSize:12, color:C.muted, margin:"12px 0 6px" }}>성별</div>
-        <div style={{ display:"flex", gap:7 }}>
-          <button onClick={()=>setProfile({sex:"m"})} style={{...chip(profile.sex==="m",C.info), flex:1, textAlign:"center"}}>남성</button>
-          <button onClick={()=>setProfile({sex:"f"})} style={{...chip(profile.sex==="f",TYPES.lower.color), flex:1, textAlign:"center"}}>여성</button>
-        </div>
-        <div style={{ fontSize:12, color:C.muted, margin:"12px 0 6px" }}>활동량</div>
-        <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
-          {ACTIVITY.map((a)=>(<button key={a.k} onClick={()=>setProfile({activity:a.k})} style={{...chip(profile.activity===a.k,STUDY_ACCENT), flex:1, textAlign:"center", minWidth:0}}>{a.label}</button>))}
-        </div>
-        <div style={{ fontSize:12, color:C.muted, margin:"12px 0 6px" }}>목표 <span style={{ opacity:0.7 }}>(고르면 단백질·지방 목표와 권장 잉여 칼로리가 같이 바뀌어요)</span></div>
-        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:6 }}>
-          {Object.values(MACRO_GOALS).map((g)=>{
-            const on = goalKey===g.key;
-            return (
-              <button key={g.key} onClick={()=>chooseGoal(g)} style={{ minWidth:0, padding:"9px 6px", borderRadius:6, cursor:"pointer",
-                border:`1.5px solid ${on?g.color:"transparent"}`, background:on?tint(g.color,0.14):C.surface2, textAlign:"center" }}>
-                <div style={{ fontSize:13, fontWeight:700, color:on?g.color:C.text }}>{g.label}</div>
-                <div style={{ fontSize:11, color:C.muted, marginTop:2 }}>{g.desc}</div>
-                <div style={{ fontSize:11, color:on?g.color:C.muted, marginTop:3, fontWeight:600 }}>
-                  단백질 {g.proteinKg[0]}~{g.proteinKg[1]}g/kg · {fmtSurplusRange(g)}kcal
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* 체지방 구간과 목표가 엇갈릴 때 한 줄 안내 */}
-        {goalWarn && (
-          <div style={{ marginTop:8, padding:"8px 10px", borderRadius:6, fontSize:12, lineHeight:1.55,
-            background:tint(C.amber,0.10), border:`1px solid ${tint(C.amber,0.35)}`, color:C.text }}>
-            {goalWarn}
-          </div>
-        )}
-
-        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:12, padding:"10px 12px", background:C.surface2, borderRadius:6,
-          border: surplusOut ? `1px solid ${tint(C.amber,0.45)}` : "1px solid transparent" }}>
-          <div style={{ minWidth:0 }}>
-            <div style={{ fontSize:14, fontWeight:600 }}>목표 잉여/적자</div>
-            <div style={{ fontSize:12, color: surplusOut ? C.amber : C.muted }}>
-              {goal.label} 권장 {fmtSurplusRange(goal)}kcal
-              {surplusOut && (
-                <button onClick={()=>setProfile({ surplus: goal.surplusDefault })}
-                  style={{ marginLeft:6, fontSize:11, fontWeight:700, color:goal.color, background:"none", border:"none", padding:0, cursor:"pointer", textDecoration:"underline" }}>
-                  권장값({goal.surplusDefault>0?"+":""}{goal.surplusDefault})으로
-                </button>
-              )}
-            </div>
-          </div>
-          <div style={{ display:"flex", alignItems:"center", gap:8 }}>
-            <button onClick={()=>setProfile({surplus:num(profile.surplus)-50})} style={stepBtn}>–</button>
-            <span style={{ fontSize:14, fontWeight:700, minWidth:56, textAlign:"center", color: num(profile.surplus)>=0?C.good:C.danger }}>{num(profile.surplus)>=0?"+":""}{num(profile.surplus)}</span>
-            <button onClick={()=>setProfile({surplus:num(profile.surplus)+50})} style={stepBtn}>+</button>
-          </div>
-        </div>
-
-        {/* 하루 목표 — 오늘 탭의 단백질·탄수·지방·당류 목표가 이 값이에요 */}
-        {plan ? (
-          <div style={{ marginTop:10, padding:"11px 12px", borderRadius:6, background:tint(goal.color,0.07), border:`1px solid ${tint(goal.color,0.3)}` }}>
-            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline" }}>
-              <span style={{ fontSize:13, fontWeight:700, color:goal.color }}>하루 목표</span>
-              <span style={{ fontSize:16, fontWeight:700 }}>{plan.kcal}<span style={{ fontSize:12, color:C.muted }}>kcal</span></span>
-            </div>
-            <div style={{ display:"grid", gridTemplateColumns:"repeat(4, 1fr)", gap:6, marginTop:8 }}>
-              {[
-                { l:"단백질", v:`${plan.proteinLow}~${plan.proteinHigh}`, sub:`${plan.pct.protein}%`, c:C.good },
-                { l:"지방",   v:plan.fat,   sub:`${plan.pct.fat}%`,  c:"#F7C325" },
-                { l:"탄수",   v:plan.carb,  sub:`${plan.pct.carb}%`, c:"#7FAEFF" },
-                { l:"당류",   v:`≤${plan.sugar}`, sub:"상한", c:"#FF9BB8" },
-              ].map((x)=>(
-                <div key={x.l} style={{ textAlign:"center", padding:"6px 2px", borderRadius:6, background:C.surface2 }}>
-                  <div style={{ fontSize:11, color:C.muted }}>{x.l}</div>
-                  <div style={{ fontSize:14, fontWeight:700, color:x.c, marginTop:1 }}>{x.v}<span style={{ fontSize:11, color:C.muted }}>g</span></div>
-                  <div style={{ fontSize:11, color:C.muted }}>{x.sub}</div>
-                </div>
-              ))}
-            </div>
-            <div style={{ fontSize:11, color:C.muted, marginTop:8, lineHeight:1.55 }}>
-              체중 변화 목표 주 {plan.weekLo>0?"+":""}{plan.weekLo}~{plan.weekHi>0?"+":""}{plan.weekHi}kg
-              · 지방 {goal.fatKg}g/kg(총열량 20% 이상) · 탄수는 남은 칼로리
-            </div>
-          </div>
-        ) : (
-          <div style={{ fontSize:12, color:C.muted, marginTop:10 }}>키·나이·성별과 체중을 넣으면 하루 목표(g)가 계산돼요.</div>
-        )}
-      </Card>
-
-      {/* 체성분 분석 + 방향 제시 */}
-      <BodyCompCard sorted={sorted} profile={profile} />
-
-      {/* 목표 */}
-      <Card>
-        <Row><span style={lbl}>목표</span></Row>
-        <div style={{ display:"flex", gap:6, marginTop:10 }}>
-          <Field label="목표 체중 kg" v={profile.goalWeight} on={(v)=>setProfile({goalWeight:v})} />
-          <Field label="목표 체지방 %" v={profile.goalFat} on={(v)=>setProfile({goalFat:v})} />
-        </div>
-        {goalPct!=null && (<>
-          <div style={{ display:"flex", justifyContent:"space-between", fontSize:13, color:C.muted, margin:"14px 0 6px" }}>
-            <span>{startW}kg</span><span style={{ color:C.good, fontWeight:600 }}>{latestWeight}kg</span><span>{goalW}kg</span>
-          </div>
-          <div style={{ height:8, background:C.surface2, borderRadius:3, overflow:"hidden" }}>
-            <div style={{ width:`${goalPct}%`, height:"100%", background:C.good, borderRadius:3 }} /></div>
-          <div style={{ fontSize:12, color:C.muted, marginTop:6, textAlign:"right" }}>목표까지 {(goalW-latestWeight).toFixed(1)}kg</div>
-          {goalETA && (
-            <div style={{ marginTop:10, padding:"11px 12px", borderRadius:6, background:C.surface2,
-              border:`1px solid ${goalETA.eta?tint(C.good,0.4):goalETA.diverging?tint(C.danger,0.4):"transparent"}` }}>
-              {goalETA.reached ? (
-                <span style={{ fontSize:13, fontWeight:700, color:C.good }}>목표 도달! 새 목표를 세워볼까요?</span>
-              ) : goalETA.eta ? (
-                <div>
-                  <div style={{ fontSize:14, fontWeight:700, color:C.good }}>약 {Math.max(1,Math.round(goalETA.weeks))}주 후 도달 예상</div>
-                  <div style={{ fontSize:12, color:C.muted, marginTop:3 }}>{goalETA.eta.getFullYear()}.{goalETA.eta.getMonth()+1}.{goalETA.eta.getDate()} 즈음 · 최근 페이스 {fmtRate(goalETA.ratePerWeek)}</div>
-                </div>
-              ) : goalETA.diverging ? (
-                <span style={{ fontSize:13, fontWeight:600, color:C.danger }}>최근 추세({fmtRate(goalETA.ratePerWeek)})로는 목표에서 멀어지고 있어요</span>
-              ) : goalETA.flat ? (
-                <span style={{ fontSize:13, fontWeight:600, color:C.muted }}>최근 체중 변화가 거의 없어 도달 시점을 예측하기 어려워요</span>
-              ) : (
-                <span style={{ fontSize:13, fontWeight:600, color:C.muted }}>추세를 계산하려면 체중 기록이 조금 더 필요해요</span>
-              )}
+      {!cur ? (
+        <section style={{ padding:"18px 20px 0" }}>
+          <h2 style={{ ...disp, margin:0, fontSize:30, lineHeight:1.25 }}>첫 몸무게를 적어요</h2>
+          <p style={{ margin:"6px 0 18px", fontSize:15, color:C.muted, lineHeight:1.5 }}>1kg이 원판 하나로 쌓여요. 체지방도 적으면 근육과 지방이 나뉘어 보여요</p>
+          <PlateGrid slots={Array.from({ length:60 }, ()=>({ c:C.steel, solid:0, cut:1 }))} label="아직 측정 기록이 없어요" />
+        </section>
+      ) : (<>
+        <section style={{ padding:"18px 20px 0" }}>
+          <h2 style={{ ...disp, margin:0, fontSize:"min(32px, 8.400vw)", lineHeight:1.2, wordBreak:"keep-all" }}>{headline}</h2>
+          <p style={{ margin:"6px 0 0", fontSize:15, color:C.muted, lineHeight:1.5 }}>원판 하나가 1kg{etaMain ? `, 지금 속도면 ${etaText(etaMain)}` : "이에요"}</p>
+        </section>
+        <section style={{ padding:"20px 16px 0" }}>
+          <PlateGrid slots={slots} showGoal={goalOn} losing={delta<0}
+            label={cur.lbm!=null ? `몸무게 ${cur.weight}kg: 근육과 뼈 ${cur.lbm}kg, 지방 ${cur.fatKg}kg${delta ? `, 목표까지 ${Math.abs(delta)}kg` : ""}` : `몸무게 ${cur.weight}kg`} />
+          {delta!==0 && (
+            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:4, background:C.surface, borderRadius:8, padding:4, marginTop:18 }}>
+              <button onClick={()=>setShowGoal(false)} aria-pressed={!goalOn} style={seg(!goalOn)}>지금 {show1(cur.weight)}kg</button>
+              <button onClick={()=>setShowGoal(true)} aria-pressed={goalOn} style={seg(goalOn)}>목표 {show1(goalWeight)}kg</button>
             </div>
           )}
-        </>)}
-      </Card>
+        </section>
+        {cur.lbm!=null ? (
+          <section style={{ display:"grid", gridTemplateColumns:"repeat(3, minmax(0, 1fr))", gap:10, padding:"22px 20px 0" }}>
+            {stat(LEAN, "근육과 뼈", show1(cur.lbm), "kg")}
+            {stat(FAT, "지방", show1(fatNow), "kg")}
+            {goalOn && delta>0 ? stat(C.good, "늘릴 양", show1(delta), "kg") : stat(null, "체지방", show1(pctNow), "%", !goalOn && zone ? { t:zone.key, c:zone.color } : null)}
+          </section>
+        ) : <p style={{ ...small, margin:"14px 20px 0" }}>체지방도 같이 적으면 근육과 지방이 다른 색으로 나뉘어요</p>}
+        {borrowed && <p style={{ ...small, fontSize:13, margin:"8px 20px 0" }}>체지방은 {mdText(lastFat.date)}에 잰 값이에요</p>}
+        {!delta && !goalW && !goalBF && <button onClick={()=>setOpen({ k:"profile", at:"goal" })} style={{ ...ghost, display:"block", width:"calc(100% - 32px)", margin:"16px 16px 0", minHeight:48, background:C.surface }}>목표 정하기</button>}
 
-      {/* 추이 그래프 */}
-      <Card>
-        <Row><span style={lbl}>변화 추이</span></Row>
-        <div style={{ display:"flex", gap:7, marginTop:10 }}>
-          {[["weight","체중"],["fat","체지방"],["muscle","골격근"]].map(([k,label])=>(
-            <button key={k} onClick={()=>setMetric(k)} style={{...chip(metric===k, k==="weight"?C.good:k==="fat"?C.amber:C.info), flex:1, textAlign:"center"}}>{label}</button>
-          ))}
-        </div>
-        <LineChart points={metricPts} color={metricColor} unit={metric==="fat"?"%":"kg"} empty={`${metric==="weight"?"체중":metric==="fat"?"체지방":"골격근"} 측정을 2회 이상 기록하면 그래프가 나와요.`} />
-      </Card>
+        {trend && !trend.partial && !trend.tooShort && (
+          <section style={{ padding:"34px 20px 0" }}>
+            <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:10 }}>
+              <h2 style={{ ...h2, wordBreak:"keep-all" }}>{quiet ? (far && hasFar ? "두 달 전이랑 비슷해요" : "지난번이랑 비슷해요") : verdict?.title}</h2>
+              {!hasFar && <span style={{ fontSize:14, color:C.muted, flexShrink:0 }}>{trend.days}일 전보다</span>}
+            </div>
+            {hasFar && (
+              <div style={{ display:"flex", gap:6, marginTop:10 }}>
+                {[[false, `${dayGap(prevF.date, lastF.date)}일 전보다`], [true, `${dayGap(farF.date, lastF.date)}일 전보다`]].map(([v, l])=>(
+                  <button key={l} onClick={()=>setFar(v)} aria-pressed={far===v} style={{ ...seg(far===v), minHeight:40, background: far===v?C.accent:C.surface }}>{l}</button>
+                ))}
+              </div>
+            )}
+            <CompareBars rows={[{ label:"체중", v:trend.dW, unit:"kg", color:"#A9AFBA" }, { label:"근육과 뼈", v:trend.dLbm, unit:"kg", color:LEAN }, { label:"지방", v:trend.dFat, unit:"kg", color:FAT }]} />
+            {!quiet && verdict && <p style={{ margin:"12px 0 0", fontSize:15, lineHeight:1.55 }}>{verdict.msg}</p>}
+          </section>
+        )}
 
-      {/* 측정 추가 */}
-      <Card>
-        <Row><span style={lbl}>측정 기록 추가</span><span style={{ fontSize:12, color:C.muted }}>인바디 측정일에 입력</span></Row>
-        <input type="date" value={m.date} onChange={(e)=>setM({...m,date:e.target.value})} style={{...inp, width:"100%", boxSizing:"border-box", marginTop:8, colorScheme:"dark"}} />
-        <div style={{ display:"flex", gap:6, marginTop:8 }}>
-          <Field label="체중kg" v={m.weight} on={(v)=>setM({...m,weight:v})} />
-          <Field label="체지방%" v={m.fat} on={(v)=>setM({...m,fat:v})} />
-          <Field label="골격근kg" v={m.muscle} on={(v)=>setM({...m,muscle:v})} />
-        </div>
-        <input value={m.note} onChange={(e)=>setM({...m,note:e.target.value})} placeholder="메모 (선택)" style={{...inp, width:"100%", boxSizing:"border-box", marginTop:8}} />
-        <button onClick={addMeasure} style={{...primary(C.accent), width:"100%", marginTop:8}}>기록 저장</button>
-      </Card>
+        <section style={{ padding:"34px 0 0" }}>
+          <div style={{ padding:"0 20px" }}>
+            <h2 style={{ ...h2, wordBreak:"keep-all" }}>{pts.length<2 ? "변화 그래프" : Math.abs(diff)<0.05 ? `${old}${+pts[0].date.slice(5,7)}월과 같아요` : `${old}${+pts[0].date.slice(5,7)}월부터 ${metric==="weight"?"":M.l+" "}${show1(Math.abs(diff))}${M.u} ${diff<0?"줄었어요":"늘었어요"}`}</h2>
+            {chartEta && <p style={{ margin:"4px 0 0", fontSize:15, color:C.muted }}>목표 {show1(goalW)}kg은 {etaText(chartEta)}</p>}
+            <div style={{ display:"grid", gridTemplateColumns:"repeat(3, 1fr)", gap:4, background:C.surface, borderRadius:8, padding:4, marginTop:12 }}>
+              {Object.entries(MET).map(([k, x])=><button key={k} onClick={()=>setMetric(k)} aria-pressed={metric===k} style={{ ...seg(metric===k), minHeight:40, padding:0 }}>{x.l}</button>)}
+            </div>
+          </div>
+          {pts.length<2 ? <p style={{ ...small, margin:"14px 20px 0" }}>{M.l}을 두 번 넘게 재면 그래프가 나와요</p>
+            : <div style={{ marginTop:8, padding:"0 4px" }}><BodyChart points={pts} goal={M.goal || null} unit={M.u} /></div>}
+        </section>
+      </>)}
 
-      {sortedDesc.length>0 && (
-        <Card>
-          <Row><span style={lbl}>측정 이력</span></Row>
-          {sortedDesc.map((x)=>(
-            <div key={x.id} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"10px 0", borderBottom:`1px solid ${C.line}` }}>
-              <div><div style={{ fontSize:14, fontWeight:600 }}>{x.date.replace(/-/g,".")}</div>
-                <div style={{ fontSize:13, color:C.muted, marginTop:2 }}>{x.weight}kg{x.fat!=null?` · 체지방 ${x.fat}%`:""}{x.muscle!=null?` · 골격근 ${x.muscle}kg`:""}</div>
-                {x.note && <div style={{ fontSize:12, color:C.muted, marginTop:2 }}>{x.note}</div>}</div>
+      <ListRows style={{ marginTop:28 }} rows={[
+        { key:"profile", label:"프로필과 목표", value:goal.label, onClick:()=>setOpen({ k:"profile" }) },
+        { key:"kcal", label:"하루 목표", value: tdee!=null ? `${(tdee+num(profile.surplus)).toLocaleString()}kcal` : "프로필 필요", onClick:()=>setOpen({ k:"profile", at: tdee!=null?"kcal":"info" }) },
+        { key:"tdee", label:"유지 칼로리", value: tdee!=null ? `${tdee.toLocaleString()}kcal` : "프로필 필요", onClick:()=>setOpen({ k:"profile", at: tdee!=null?"tdee":"info" }) },
+        { key:"history", label:"측정 이력", value:`${sorted.length}번`, onClick:()=>setOpen({ k:"history" }) },
+        { key:"backup", label:"백업", value: backupStale ? (sinceBackup===null ? "아직 안 했어요" : `${sinceBackup}일 전`) : sinceBackup===null ? "" : sinceBackup===0 ? "오늘 했어요" : `${sinceBackup}일 전`, tone: backupStale?C.accent:null, onClick:()=>setOpen({ k:"backup" }) },
+        cloud && { key:"cloud", label:"기기 간 동기화", value: syncErr ? "오류" : synced ? "켜짐" : "꺼짐", tone: syncErr?C.danger:null, onClick:()=>setOpen({ k:"cloud" }) },
+        { key:"api", label:"AI 기능", value: profile.apiKey ? "연결됨" : "선택 사항", onClick:()=>setOpen({ k:"api" }) },
+      ]} />
+
+      <BodyDock onMeasure={()=>setOpen({ k:"measure" })} onQuick={onQuick} />
+
+      {open?.k==="measure" && <MeasureSheet key={open.date||"new"} measurements={data.measurements} date={open.date} down={growing?false:goalKey==="recomp"?null:true} onSave={saveMeasure} onClose={()=>setOpen(null)} />}
+      {open?.k==="history" && (
+        <InfoSheet title="측정 이력" onClose={()=>setOpen(null)}>
+          {!sorted.length && <p style={small}>아직 측정 기록이 없어요.</p>}
+          {[...sorted].reverse().map((x)=>(
+            <div key={x.id} style={{ display:"flex", alignItems:"center", gap:8, borderBottom:`1px solid ${C.line}` }}>
+              <button onClick={()=>setOpen({ k:"measure", date:x.date })} aria-label={`${mdText(x.date)} 측정 고치기`} style={{ flex:1, minWidth:0, minHeight:60, padding:"10px 0", border:"none", background:"none", color:C.text, textAlign:"left", cursor:"pointer" }}>
+                <span style={{ display:"block", fontSize:14, color:C.muted }}>{x.date.replace(/-/g, ".")}</span>
+                <span style={{ display:"block", fontSize:16, fontWeight:600, marginTop:2 }}>{x.weight}kg{num(x.fat)>0?`, 체지방 ${x.fat}%`:""}{num(x.muscle)>0?`, 골격근 ${x.muscle}kg`:""}</span>
+                {x.note && <span style={{ display:"block", fontSize:13, color:C.muted, marginTop:2 }}>{x.note}</span>}
+              </button>
               <ConfirmX onConfirm={()=>rmMeasure(x.id)} label="측정 삭제" />
             </div>
           ))}
-        </Card>
+          {sorted.length>0 && <p style={{ ...small, fontSize:13, marginTop:12 }}>누르면 고칠 수 있어요</p>}
+        </InfoSheet>
       )}
-
-      {/* 기기 간 동기화 — 백업보다 위에 둔다. 자동으로 돌아가면 수동 백업 부담이 줄기 때문 */}
-      <div ref={(el)=>{ secRefs.current.cloud = el; }} />
-      <CloudSyncCard cloud={cloud} openSignal={openSig.cloud} />
-
-      {/* 백업 */}
-      <div ref={(el)=>{ secRefs.current.backup = el; }} />
-      <Card>
-        <Row><span style={lbl}>데이터 백업</span>
-          <span style={{ fontSize:12, color: backupStale?C.amber:C.muted, fontWeight:backupStale?800:600 }}>
-            {daysSinceBackup===null ? "백업 기록 없음" : daysSinceBackup===0 ? "오늘 백업함 ✓" : `${daysSinceBackup}일 전 백업`}
-          </span>
-        </Row>
-        {backupStale && (
-          <div style={{ marginTop:10, padding:"11px 12px", background:tint(C.amber,0.1), border:`1px solid ${tint(C.amber,0.4)}`, borderRadius:6, display:"flex", gap:9, alignItems:"flex-start" }}>
-            <Icon name="warn" size={18} style={{ color:C.amber }} />
-            <span style={{ fontSize:12, color:C.amber, fontWeight:600, lineHeight:1.55 }}>
-              {daysSinceBackup===null ? "아직 백업한 적이 없어요. 기기·브라우저 데이터가 지워지면 기록이 사라질 수 있으니 지금 한 번 백업해두세요." : "백업한 지 오래됐어요. 최근 기록을 잃지 않으려면 다시 백업해두는 게 좋아요."}
-            </span>
-          </div>
-        )}
-        {/* 파일로 저장이 가장 안전 — 드라이브·파일앱에 두면 폰이 바뀌어도 살아남는다 */}
-        <button onClick={shareBackupFile} style={{...primary(backupStale?C.amber:C.good), width:"100%", marginTop:10, color:"#1D1F24"}}>
-          백업 파일 저장 · 공유
-        </button>
-        <div style={{ fontSize:11, color:C.muted, marginTop:7, lineHeight:1.5 }}>
-          드라이브·파일 앱·나에게 보내기 등에 저장하면 폰이 바뀌어도 기록을 되살릴 수 있어요.
-        </div>
-        {copyMsg && <div style={{ fontSize:12, color: copyMsg.includes("막혔")?C.amber:C.good, marginTop:8, lineHeight:1.55 }}>{copyMsg}</div>}
-
-        <button onClick={exportData} style={{...ghost, width:"100%", marginTop:9, fontSize:13}}>텍스트로 복사하기</button>
-        {exportOpen && (
-          <div style={{ marginTop:10 }}>
-            <textarea ref={exportTaRef} readOnly value={JSON.stringify(data,null,2)} rows={4}
-              onFocus={(e)=>e.target.select()}
-              style={{...inp, width:"100%", boxSizing:"border-box", resize:"none", fontFamily:"monospace", fontSize:12, lineHeight:1.4}} />
-            <button onClick={copyBackup} style={{...primary(C.accent), width:"100%", marginTop:8}}>복사하기</button>
-          </div>
-        )}
-
-        <div style={{ height:1, background:C.line, margin:"16px 0 14px" }} />
-
-        <div style={{ fontSize:12, color:C.muted, marginBottom:8 }}>복원하기</div>
-        <label style={{...ghost, width:"100%", marginBottom:8, display:"block", textAlign:"center",
-          boxSizing:"border-box", cursor:"pointer"}}>
-          백업 파일 불러오기
-          <input type="file" accept=".json,application/json,text/plain" onChange={loadBackupFile}
-            style={{ display:"none" }} />
-        </label>
-        <textarea value={importText} onChange={(e)=>setImportText(e.target.value)} rows={2} placeholder='또는 백업 텍스트를 붙여넣기'
-          style={{...inp, width:"100%", boxSizing:"border-box", resize:"none", fontFamily:"monospace", fontSize:13}} />
-        <button onClick={doImport} style={{...ghost, width:"100%", marginTop:8}}>가져오기 적용</button>
-        {importMsg && <div style={{ fontSize:13, color: importMsg.includes("완료")?C.good:C.danger, marginTop:8, lineHeight:1.55 }}>{importMsg}</div>}
-      </Card>
-
-      {/* API 키 — 없어도 대부분 쓸 수 있으니 맨 아래에 접어둔다 */}
-      <div ref={(el)=>{ secRefs.current.api = el; }} />
-      <Collapsible title="AI 기능 · API 키" accent={C.accent} openSignal={openSig.api}
-        summary={profile.apiKey ? "연결됨" : "선택 사항"}>
-        <Card>
-          <div style={{ fontSize:12, color:C.muted, lineHeight:1.6 }}>
-            자주 먹는 음식·유명 프랜차이즈는 <b style={{color:C.text}}>키 없이도 무료로 즉시</b> 계산돼요.
-            목록에 없는 음식을 자동으로 채우거나, 단어장 AI 채우기를 쓰려면 본인의 Anthropic API 키를 넣으면 돼요.
-            <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer" style={{ color:C.accent, marginLeft:4 }}>여기서 발급</a>
-          </div>
-          <ApiKeyInput value={profile.apiKey} onSave={(v)=>setProfile({apiKey:v})} />
-          <div style={{ fontSize:11, color:C.muted, marginTop:8, lineHeight:1.5 }}>
-            키는 이 브라우저에만 저장되고, 쓴 만큼만 요금이 나가요.
-          </div>
-        </Card>
-      </Collapsible>
+      {open?.k==="profile" && <ProfileSheet at={open.at} data={data} setProfile={setProfile} tdee={tdee} weight={latestWeight} lbm={cur?.lbm} fat={cur?.bf} onClose={()=>setOpen(null)} />}
+      {open?.k==="backup" && <BackupSheet data={data} persist={persist} mutate={mutate} since={sinceBackup} stale={backupStale} onClose={()=>setOpen(null)} />}
+      {open?.k==="cloud" && cloud && <InfoSheet title="기기 간 동기화" onClose={()=>setOpen(null)}><CloudSync cloud={cloud} /></InfoSheet>}
+      {open?.k==="api" && (
+        <InfoSheet title="AI 기능" onClose={()=>setOpen(null)}>
+          <p style={{ ...small, margin:"8px 0 0" }}>없어도 음식 계산은 다 돼요. 목록에 없는 음식을 자동으로 채우거나 단어장을 AI로 채우고 싶을 때만 본인의 Anthropic API 키를 넣어요.</p>
+          <ApiKeyInput value={profile.apiKey} onSave={(v)=>setProfile({ apiKey:v })} />
+          <p style={{ ...small, fontSize:13 }}><a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer" style={{ color:C.accent }}>키 발급받기</a><br/>키는 이 브라우저에만 저장되고, 쓴 만큼 요금이 나가요.</p>
+        </InfoSheet>
+      )}
     </div>
   );
 }
 
-// ================= 회복 · 주간 운동 목표 =================
-// 벌크 중엔 "더 많이"보다 "회복되는 만큼"이 중요해서, 경고와 목표를 함께 둔다.
+// 오늘 탭의 입력칸과 같은 자리에 둔다
+function BodyDock({ onMeasure, onQuick }) {
+  return createPortal(
+    <div style={{ position:"fixed", left:0, right:0, bottom:`calc(${BAR_H}px + env(safe-area-inset-bottom))`, maxWidth:460, margin:"0 auto", height:COMPOSER_H, boxSizing:"border-box", padding:"10px 16px", display:"flex", gap:8, background:C.bg, zIndex:40 }}>
+      <button onClick={onMeasure} style={{ flex:1, minWidth:0, height:50, border:"none", borderRadius:6, background:"#FFFFFF", color:C.ink, fontSize:16, fontWeight:700, cursor:"pointer" }}>측정 기록하기</button>
+      <button onClick={onQuick} aria-label="빠른 기록" style={{ width:50, height:50, flexShrink:0, border:"none", borderRadius:6, background:C.accent, color:C.ink, display:"grid", placeItems:"center", cursor:"pointer" }}><Icon name="plus" size={24} /></button>
+    </div>,
+    document.body
+  );
+}
+
+// ================= 프로필과 목표 =================
+function ProfileSheet({ at, data, setProfile, tdee, weight, lbm, fat, onClose }) {
+  const profile = data.profile;
+  const box = useRef(null), refs = useRef({});
+  // "유지 칼로리"처럼 특정 줄을 눌러 들어오면 그 자리부터 보여준다
+  useEffect(()=>{ const el = refs.current[at]; if (el && box.current) box.current.scrollTop = Math.max(0, el.offsetTop-12); }, [at]);
+  const spot = (k) => (el) => { refs.current[k] = el; };
+  const goalKey = profile.macroGoal || "lean", goal = goalOf(goalKey), sNow = num(profile.surplus);
+  const plan = goalPlan(goalKey, tdee, sNow, weight);
+  const out = sNow < goal.surplus[0] || sNow > goal.surplus[1];
+  // 목표를 바꾸면 잉여 칼로리도 그 목표 권장 범위로 맞춘다 (이미 범위 안이면 그대로 둔다)
+  const choose = (g) => setProfile(sNow >= g.surplus[0] && sNow <= g.surplus[1] ? { macroGoal:g.key } : { macroGoal:g.key, surplus:g.surplusDefault });
+  const zone = bfZone(fat, profile.sex);
+  const warn = !zone ? null
+    : (goalKey==="bulk" || goalKey==="lean") && (zone.key==="높음" || zone.key==="매우 높음") ? `체지방이 ${show1(fat)}%라 다이어트나 리컴프를 먼저 하는 게 좋아요`
+    : goalKey==="bulk" && zone.key==="보통" ? `체지방이 ${show1(fat)}%라 벌크업보다 린매스업이 지방이 덜 붙어요`
+    : goalKey==="cut" && zone.key==="매우 낮음" ? `체지방이 이미 ${show1(fat)}%로 낮아요. 린매스업이나 리컴프가 나아요` : null;
+  // 목표 체중과 목표 체지방이 서로 안 맞을 때 (근육을 유지한다고 볼 때)
+  const gW = num(profile.goalWeight), gF = num(profile.goalFat);
+  const fatAtGoal = lbm && gW>lbm ? rd1((1-lbm/gW)*100) : null, fitW = lbm && gF ? weightAtBF(lbm, gF) : null;
+  const clash = (goalKey==="cut" || goalKey==="recomp") && fatAtGoal!=null && gF>0 && fitW && Math.abs(fatAtGoal-gF) >= 0.5;
+  const busy = busyStatus(data).active;
+  const h = num(profile.height), bmi = h>0 && weight ? rd1(weight/((h/100)**2)) : null;
+  const step = { width:48, height:48, border:"none", borderRadius:8, background:C.surface2, color:C.text, fontSize:24, fontWeight:600, cursor:"pointer", padding:0 };
+  const macro = (c, n, v) => <div><div style={{ display:"flex", alignItems:"center", gap:6, fontSize:14, color:"#D5D9E0" }}><i style={{ width:12, height:12, borderRadius:3, background:c }} />{n}</div><div style={{ fontSize:16, fontWeight:700, marginTop:3, whiteSpace:"nowrap" }}>{v}</div></div>;
+  return (
+    <InfoSheet title="프로필과 목표" onClose={onClose} scrollRef={box}>
+      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, marginTop:8 }}>
+        {Object.values(MACRO_GOALS).map((g)=>{
+          const on = goalKey===g.key;
+          return (
+            <button key={g.key} onClick={()=>choose(g)} aria-pressed={on} style={{ minWidth:0, textAlign:"left", padding:"13px 14px", border:"none", borderRadius:8, background: on?C.accent:C.surface2, color: on?C.ink:C.text, cursor:"pointer" }}>
+              <span style={{ display:"block", fontSize:17, fontWeight:700 }}>{g.label}</span>
+              <span style={{ display:"block", fontSize:14, marginTop:3, color: on?C.ink:C.muted, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{g.desc}</span>
+            </button>
+          );
+        })}
+      </div>
+      {warn && <p style={{ margin:"10px 0 0", fontSize:14, lineHeight:1.5, color:C.accent }}>{warn}</p>}
+
+      <div ref={spot("goal")} style={{ display:"flex", gap:8, marginTop:18 }}>
+        <Field label="목표 체중" unit="kg" v={profile.goalWeight} on={(v)=>setProfile({ goalWeight:v })} />
+        <Field label="목표 체지방" unit="%" v={profile.goalFat} on={(v)=>setProfile({ goalFat:v })} />
+      </div>
+      {clash && (
+        <div style={{ marginTop:10, fontSize:14, lineHeight:1.55, color:C.muted }}>
+          근육을 지키면서 {show1(gW)}kg이 되면 체지방은 {show1(fatAtGoal)}%쯤이에요. {show1(gF)}%는 {show1(fitW)}kg에서 돼요.
+          <button onClick={()=>setProfile({ goalWeight:String(fitW) })} style={{ ...ghost, display:"block", width:"100%", minHeight:44, marginTop:8 }}>목표 체중을 {show1(fitW)}kg으로 맞추기</button>
+        </div>
+      )}
+
+      {plan ? (
+        <div ref={spot("kcal")} style={{ marginTop:24 }}>
+          <div style={{ fontSize:15, color:"#D5D9E0" }}>하루 목표</div>
+          <div style={{ ...disp, fontSize:44, lineHeight:1.1, marginTop:2 }}>{plan.kcal.toLocaleString()}<span style={{ fontSize:22 }}>kcal</span></div>
+          <div role="img" aria-label={`칼로리 비율: 단백질 ${plan.pct.protein}%, 탄수 ${plan.pct.carb}%, 지방 ${plan.pct.fat}%`} style={{ display:"flex", gap:2, height:22, marginTop:12, borderRadius:4, overflow:"hidden" }}>
+            {[[plan.pct.protein, PLATE.red], [plan.pct.carb, PLATE.blue], [plan.pct.fat, PLATE.yellow]].map(([p, c])=><i key={c} style={{ width:`${p}%`, background:c }} />)}
+          </div>
+          <div style={{ display:"grid", gridTemplateColumns:"1.300fr 1fr 1fr", gap:8, marginTop:12 }}>
+            {macro(PLATE.red, "단백질", `${plan.proteinLow}~${plan.proteinHigh}g`)}{macro(PLATE.blue, "탄수", `${plan.carb}g`)}{macro(PLATE.yellow, "지방", `${plan.fat}g`)}
+          </div>
+          <div style={{ fontSize:14, color:C.muted, marginTop:10 }}>당류는 {plan.sugar}g까지</div>
+          {busy && <div style={{ fontSize:14, color:C.muted, marginTop:6, lineHeight:1.5 }}>바쁜 주간이라 오늘 탭 목표는 {num(busy.kcalCut)}kcal 낮춰서 보여줘요{busy.zeroSurplus && sNow>0 ? ". 늘리던 칼로리도 잠시 0이에요" : ""}</div>}
+          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:10, marginTop:20 }}>
+            <div style={{ minWidth:0 }}>
+              <div style={{ fontSize:16, fontWeight:700 }}>{sNow===0 ? "유지 칼로리만큼" : `유지보다 ${Math.abs(sNow)} ${sNow>0?"많게":"적게"}`}</div>
+              <div style={{ fontSize:14, color: out?C.accent:C.muted, marginTop:3 }}>{goal.label} 권장 {fmtSurplusRange(goal)}</div>
+            </div>
+            <div style={{ display:"flex", gap:8, flexShrink:0 }}>
+              <button aria-label="50 줄이기" onClick={()=>setProfile({ surplus:sNow-50 })} style={step}>−</button>
+              <button aria-label="50 늘리기" onClick={()=>setProfile({ surplus:sNow+50 })} style={step}>+</button>
+            </div>
+          </div>
+          {out && <button onClick={()=>setProfile({ surplus:goal.surplusDefault })} style={{ ...ghost, width:"100%", minHeight:44, marginTop:10 }}>권장값({goal.surplusDefault>0?"+":""}{goal.surplusDefault})으로 바꾸기</button>}
+        </div>
+      ) : <p style={{ ...small, marginTop:18 }}>키, 나이, 성별과 몸무게가 있으면 하루 목표가 나와요</p>}
+
+      <div ref={spot("tdee")}><RealTdee data={data} setProfile={setProfile} weight={weight} /></div>
+
+      <div ref={spot("info")} style={{ display:"flex", gap:8, marginTop:26 }}>
+        <Field label="키" unit="cm" v={profile.height} on={(v)=>setProfile({ height:v })} />
+        <Field label="나이" unit="살" v={profile.age} on={(v)=>setProfile({ age:v })} />
+      </div>
+      <div style={{ fontSize:14, color:C.muted, margin:"14px 0 6px" }}>성별</div>
+      <div style={{ display:"flex", gap:8 }}>
+        {[["m","남성"],["f","여성"]].map(([k, l])=><button key={k} onClick={()=>setProfile({ sex:k })} aria-pressed={profile.sex===k} style={{ ...chip(profile.sex===k, C.accent), flex:1, minHeight:44, fontSize:15 }}>{l}</button>)}
+      </div>
+      <div style={{ fontSize:14, color:C.muted, margin:"14px 0 6px" }}>활동량</div>
+      <div style={{ display:"flex", gap:6 }}>
+        {ACTIVITY.map((a)=><button key={a.k} onClick={()=>setProfile({ activity:a.k })} aria-pressed={profile.activity===a.k} style={{ ...chip(profile.activity===a.k, C.accent), flex:1, minWidth:0, minHeight:44, padding:0, fontSize:14, whiteSpace:"nowrap" }}>{a.label}</button>)}
+      </div>
+      {bmi && <div style={{ fontSize:14, color:C.muted, marginTop:14 }}>BMI {show1(bmi)}</div>}
+    </InfoSheet>
+  );
+}
+
+// 실제로 쓰는 유지 칼로리 — 두 측정 사이 식단 기록과 체중 변화로 거꾸로 계산한다
+function RealTdee({ data, setProfile, weight }) {
+  const f = formulaTDEE(data.profile, weight);
+  if (f == null) return null;
+  const a = adaptiveTDEE(data, f), adj = num(data.profile.tdeeAdjust);
+  const undo = adj!==0 && <div style={{ ...small, marginTop:8 }}>공식에 {adj>0?"+":""}{adj}kcal을 더해서 쓰고 있어요. <button onClick={()=>setProfile({ tdeeAdjust:0 })} style={{ border:"none", background:"none", padding:0, minHeight:32, color:C.text, fontSize:14, textDecoration:"underline", cursor:"pointer" }}>공식으로 되돌리기</button></div>;
+  if (!a.ok) return (
+    <div style={{ marginTop:28 }}>
+      <div style={{ ...disp, fontSize:22 }}>유지 칼로리 {f.toLocaleString()}</div>
+      <div style={{ ...small, marginTop:4 }}>{a.need==="measure" ? "몸무게를 두 번 넘게 재면 네 기록으로 다시 계산해 줘요"
+        : a.need==="span" ? `지난 두 측정이 ${a.days}일 간격이에요. 2주 넘게 벌어지면 네 기록으로 계산해 줘요`
+        : `${mdText(a.start.date)}부터 식단 기록이 ${a.logged}일이에요. ${a.needLogged}일이 넘으면 네 기록으로 계산해 줘요`}</div>
+      {undo}
+    </div>
+  );
+  const big = Math.abs(a.diff) >= 100, sugg = Math.max(-600, Math.min(600, Math.round(a.diff/50)*50));
+  const top = Math.max(a.formulaTotal, a.real) * 1.06;
+  const bar = (n, v, c) => (
+    <div key={n} style={{ display:"grid", gridTemplateColumns:"56px minmax(0, 1fr) 54px", alignItems:"center", gap:10, height:38 }}>
+      <span style={{ fontSize:15 }}>{n}</span>
+      <span style={{ height:18, borderRadius:4, background:C.surface2, overflow:"hidden" }}><span style={{ display:"block", height:18, width:`${v/top*100}%`, background:c }} /></span>
+      <b style={{ fontSize:16, fontWeight:700, textAlign:"right" }}>{v.toLocaleString()}</b>
+    </div>
+  );
+  return (
+    <div style={{ marginTop:28 }}>
+      <div style={{ ...disp, fontSize:22, marginBottom:6 }}>{big ? `공식보다 ${Math.abs(a.diff)} ${a.diff>0?"더":"덜"} 써요` : "유지 칼로리가 딱 맞아요"}</div>
+      {bar("공식", a.formulaTotal, "#A9AFBA")}{bar("내 기록", a.real, C.accent)}
+      <div style={{ ...small, fontSize:13, marginTop:6 }}>{mdText(a.start.date)}부터 {a.span}일 동안 하루 {a.avgIn.toLocaleString()}kcal 먹고 {a.dW===0 ? "체중은 그대로였어요" : `${Math.abs(a.dW)}kg ${a.dW>0?"늘었어요":"줄었어요"}`}{a.busyDays>0 ? `. 바쁜 주간 ${a.busyDays}일이 들어 있어 평소보다 낮을 수 있어요` : ""}</div>
+      {big && sugg!==adj && <button onClick={()=>setProfile({ tdeeAdjust:sugg })} style={{ ...primary(C.accent), width:"100%", minHeight:46, marginTop:10 }}>유지 칼로리에 {sugg>0?"+":""}{sugg}kcal 반영하기</button>}
+      {undo}
+    </div>
+  );
+}
+
+// ================= 백업 =================
+function BackupSheet({ data, persist, mutate, since, stale, onClose }) {
+  const [importText, setImportText] = useState("");
+  const [importMsg, setImportMsg] = useState("");
+  const [textOpen, setTextOpen] = useState(false);
+  const [msg, setMsg] = useState("");
+  const ta = useRef(null);
+  // 파일 안에도 백업한 때를 적어 둔다. 안 그러면 되돌린 뒤 "백업한 적 없음"으로 보인다
+  const done = (t) => { mutate((prev)=>({ ...prev, lastBackupAt: Date.now() })); setMsg(t); };
+  // 파일로 공유 — 드라이브·파일앱·카톡 등에 그대로 저장할 수 있어 텍스트 복사보다 안전하다
+  const share = async () => {
+    const text = JSON.stringify({ ...data, lastBackupAt:Date.now() }, null, 2), name = `으쌰-백업-${todayKey()}.json`;
+    try {
+      const file = new File([text], name, { type:"application/json" });
+      if (navigator.canShare && navigator.canShare({ files:[file] })) {
+        await navigator.share({ files:[file], title:"으쌰 백업" });
+        done("저장했어요. 드라이브나 파일 앱에 두면 안전해요.");
+        return;
+      }
+    } catch(e) { if (e && e.name === "AbortError") return; }   // 공유를 취소한 경우
+    try {   // 공유를 못 쓰면 다운로드로
+      const url = URL.createObjectURL(new Blob([text], { type:"application/json" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(()=>URL.revokeObjectURL(url), 1000);
+      done("파일을 내려받았어요. 다운로드 폴더에서 볼 수 있어요.");
+    } catch { setMsg("파일 저장이 막혔어요. 아래에서 텍스트로 복사해 주세요."); setTextOpen(true); }
+  };
+  const copy = async () => {
+    const ok = "복사했어요. 메모장이나 나에게 보내기에 붙여넣어 두세요.";
+    try { await navigator.clipboard.writeText(JSON.stringify(data, null, 2)); done(ok); return; } catch { /* 아래 방법으로 */ }
+    ta.current?.focus(); ta.current?.select();
+    try { if (document.execCommand("copy")) { done(ok); return; } } catch { /* 직접 복사 안내 */ }
+    setMsg("자동 복사가 안 돼요. 아래 글을 길게 눌러 직접 복사해 주세요.");
+  };
+  const load = (ev) => {
+    const f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { setImportText(String(r.result||"")); setImportMsg("파일을 읽었어요. '이 백업으로 되돌리기'를 눌러 주세요."); };
+    r.onerror = () => setImportMsg("파일을 읽지 못했어요.");
+    r.readAsText(f);
+    ev.target.value = "";   // 같은 파일을 다시 고를 수 있게
+  };
+  const restore = () => { try { persist(normalize(JSON.parse(importText))); setImportText(""); setImportMsg("되돌리기 완료!"); } catch { setImportMsg("백업 내용이 올바르지 않아요."); } };
+  return (
+    <InfoSheet title="백업" onClose={onClose}>
+      <p style={{ margin:"8px 0 14px", fontSize:15, lineHeight:1.5, color: stale?C.accent:C.muted }}>
+        {since===null ? "아직 백업한 적이 없어요. 브라우저 데이터가 지워지면 기록도 사라져요." : stale ? `${since}일 전에 했어요. 다시 한 번 해 두는 게 좋아요.` : since===0 ? "오늘 백업했어요." : `${since}일 전에 했어요.`}
+      </p>
+      <button onClick={share} style={{ ...primary("#FFFFFF"), width:"100%", minHeight:54, fontSize:16 }}>백업 파일 저장</button>
+      {msg && <div style={{ fontSize:14, color: /막혔|안 돼요/.test(msg)?C.accent:C.good, marginTop:10, lineHeight:1.5 }}>{msg}</div>}
+      <button onClick={()=>setTextOpen(v=>!v)} style={{ ...ghost, width:"100%", minHeight:46, marginTop:8 }}>{textOpen ? "텍스트 닫기" : "텍스트로 복사하기"}</button>
+      {textOpen && (<>
+        <textarea ref={ta} readOnly aria-label="백업 텍스트" value={JSON.stringify(data, null, 2)} rows={4} onFocus={(e)=>e.target.select()} style={{ ...inp, width:"100%", boxSizing:"border-box", marginTop:8, resize:"none", fontFamily:"monospace", fontSize:12, lineHeight:1.4 }} />
+        <button onClick={copy} style={{ ...primary(C.accent), width:"100%", minHeight:46, marginTop:6 }}>복사하기</button>
+      </>)}
+      <div style={{ ...disp, fontSize:22, margin:"30px 0 10px" }}>되돌리기</div>
+      <label style={{ ...ghost, display:"grid", placeItems:"center", minHeight:46, boxSizing:"border-box" }}>백업 파일 불러오기
+        <input type="file" accept=".json,application/json,text/plain" onChange={load} style={{ display:"none" }} />
+      </label>
+      <textarea aria-label="백업 텍스트 붙여넣기" value={importText} onChange={(e)=>setImportText(e.target.value)} rows={2} placeholder="또는 백업 텍스트 붙여넣기" style={{ ...inp, width:"100%", boxSizing:"border-box", marginTop:8, resize:"none", fontFamily:"monospace", fontSize:13 }} />
+      <button onClick={restore} disabled={!importText.trim()} style={{ ...primary(C.accent), width:"100%", minHeight:46, marginTop:6, opacity:importText.trim()?1:0.4 }}>이 백업으로 되돌리기</button>
+      <p style={{ ...small, fontSize:13, margin:"8px 0 0" }}>지금 기록은 백업 내용으로 바뀌어요.</p>
+      {importMsg && <div style={{ fontSize:14, color: /완료|읽었어요/.test(importMsg)?C.good:C.danger, marginTop:8, lineHeight:1.5 }}>{importMsg}</div>}
+    </InfoSheet>
+  );
+}
+
+const Field = ({ label, unit, v, on }) => (
+  <label style={{ flex:1, minWidth:0, display:"block" }}>
+    <span style={{ display:"block", fontSize:14, color:C.muted, marginBottom:6 }}>{label}</span>
+    <span style={{ ...inp, display:"flex", alignItems:"center", gap:6, padding:"0 14px", minHeight:48, boxSizing:"border-box" }}>
+      <input value={v ?? ""} onChange={(e)=>on(e.target.value)} inputMode="decimal" style={{ flex:1, minWidth:0, width:"100%", border:"none", background:"none", color:C.text, fontSize:17, fontWeight:700, outline:"none", padding:0, height:46, fontFamily:"inherit" }} />
+      <span style={{ fontSize:15, color:C.muted }}>{unit}</span>
+    </span>
+  </label>
+);
 
 // ================= 기기 간 동기화 =================
 // 서버 없이 폰↔PC를 맞추려고 GitHub의 비공개 Gist를 저장소로 빌려 쓴다.
 // 토큰은 앱 데이터와 분리해서 보관하므로 백업 JSON에는 절대 안 섞인다.
 const CLOUD = "#6FB9F2";
 
-function CloudSyncCard({ cloud, openSignal }) {
+function CloudSync({ cloud }) {
   const [token, setToken] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmOff, setConfirmOff] = useState(false);
-  if (!cloud) return null;
-
   const { cfg, state } = cloud;
   const connected = !!(cfg && cfg.gistId);
 
@@ -679,8 +642,7 @@ function CloudSyncCard({ cloud, openSignal }) {
 
   if (!connected) {
     return (
-      <Collapsible title="기기 간 동기화" accent={CLOUD} summary="꺼짐" openSignal={openSignal}>
-        <Card>
+      <div style={{ marginTop:8 }}>
           <div style={{ fontSize:12, color:C.muted, lineHeight:1.65 }}>
             지금 기록은 <b style={{color:C.text}}>이 브라우저 안에만</b> 있어요. 폰과 PC가 따로 놀고, 폰을 바꾸면 사라져요.
             GitHub의 <b style={{color:C.text}}>비공개 Gist</b>를 저장소로 쓰면 기기끼리 자동으로 맞춰져요. 서버도 요금도 필요 없어요.
@@ -693,7 +655,7 @@ function CloudSyncCard({ cloud, openSignal }) {
               3. 권한은 <b style={{color:C.text}}>gist 하나만</b> 체크<br/>
               4. 만들어진 <b style={{color:C.text}}>ghp_… 토큰</b>을 복사해서 아래에 붙여넣기
             </div>
-            <a href="https://github.com/settings/tokens/new?scopes=gist&description=%EB%A6%B0%EB%A9%94%EC%8A%A4%EC%97%85%20%ED%8A%B8%EB%9E%98%EC%BB%A4"
+            <a href="https://github.com/settings/tokens/new?scopes=gist&description=%EC%9C%BC%EC%8C%B0"
               target="_blank" rel="noreferrer"
               style={{ display:"block", marginTop:9, fontSize:13, fontWeight:700, color:CLOUD, textDecoration:"none" }}>
               → GitHub에서 토큰 만들기
@@ -713,17 +675,13 @@ function CloudSyncCard({ cloud, openSignal }) {
           <div style={{ fontSize:11, color:C.muted, marginTop:9, lineHeight:1.55 }}>
             토큰은 이 브라우저에만 저장되고, 백업 파일에는 포함되지 않아요. gist 권한만 줬으면 다른 저장소는 건드릴 수 없어요.
           </div>
-        </Card>
-      </Collapsible>
+      </div>
     );
   }
 
   return (
-    <Card>
-      <Row>
-        <span style={lbl}>기기 간 동기화</span>
-        <span style={{ fontSize:12, color:st.color, fontWeight: state.status==="error"?800:600 }}>{st.text}</span>
-      </Row>
+    <div>
+      <div style={{ fontSize:16, fontWeight:700, marginTop:8, color: state.status==="error"?C.danger:C.text }}>{st.text}</div>
 
       <div style={{ fontSize:12, color:C.muted, marginTop:8, lineHeight:1.55 }}>
         {cfg.login ? `${cfg.login} 계정의 비공개 Gist에 저장 중` : "비공개 Gist에 저장 중"}
@@ -781,185 +739,9 @@ function CloudSyncCard({ cloud, openSignal }) {
               textDecoration:"underline" }}>연결 해제</button>
         )}
       </div>
-    </Card>
+    </div>
   );
 }
-
-function BodyCompCard({ sorted, profile }) {
-  const [range, setRange] = useState(8); // 비교 기간(주)
-  const withBf = sorted.filter(m => num(m.fat) > 0);
-  const latest = sorted.length ? sorted[sorted.length-1] : null;
-  const cur = bodyComp(latest);
-
-  if (!cur) return null;
-  const zone = bfZone(cur.bf, profile.sex);
-  const goalBF = num(profile.goalFat);
-  const targetW = (cur.lbm!=null && goalBF>0) ? weightAtBF(cur.lbm, goalBF) : null;
-  const toLose = targetW!=null ? rd1(cur.weight - targetW) : null;
-
-  // 선택한 기간 안에서 가장 오래된 체지방 측정과 최신을 비교
-  const cutoff = (()=>{ const d=new Date(); d.setDate(d.getDate()-range*7); return keyOf(d.getFullYear(),d.getMonth(),d.getDate()); })();
-  const inRange = withBf.filter(m => m.date >= cutoff);
-  const base = inRange.length>=2 ? inRange[0] : (withBf.length>=2 ? withBf[withBf.length-2] : null);
-  const trend = (base && withBf.length>=2) ? compTrend(base, withBf[withBf.length-1]) : null;
-  const goalKey = profile.macroGoal || "lean";
-  const goal = goalOf(goalKey);
-  const verdict = (goalKey==="cut" || goalKey==="recomp")
-    ? cutVerdict(trend, cur.weight, goalKey) : bulkVerdict(trend, cur.weight, goalKey);
-  // 목표 체지방까지 — 지금 감량 페이스가 있으면 그걸로, 없으면 다이어트 권장 속도 가운데값으로
-  const cutRate = goalOf("cut").rate;
-  const recPace = rd1(cur.weight * Math.abs(cutRate.lo + cutRate.hi) / 2 / 100);
-  const curPace = (trend && !trend.tooShort && trend.perWeek < -0.05) ? Math.abs(trend.perWeek) : null;
-  const pace = curPace || recPace;
-  const etaWeeks = (toLose!=null && toLose>0.2) ? Math.ceil(toLose / pace) : null;
-  const etaDate = etaWeeks ? (()=>{ const d=new Date(); d.setDate(d.getDate()+etaWeeks*7); return `${d.getFullYear()}.${d.getMonth()+1}`; })() : null;
-  const toneColor = { good:C.good, warn:C.amber, bad:C.danger };
-
-  return (
-    <Card>
-      <Row><span style={lbl}>체성분 분석</span>
-        {cur.bf!=null && zone && (
-          <span style={{ fontSize:12, fontWeight:700, color:zone.color, background:tint(zone.color,0.14),
-            border:`1px solid ${tint(zone.color,0.4)}`, borderRadius:6, padding:"3px 10px" }}>{zone.key}</span>
-        )}
-      </Row>
-
-      {cur.bf==null ? (
-        <div style={{ fontSize:13, color:C.muted, marginTop:10, lineHeight:1.7 }}>
-          체중만 있으면 늘어난 게 <b style={{color:C.text}}>근육인지 체지방인지</b> 알 수 없어요.
-          아래 측정 추가에서 <b style={{color:C.text}}>체지방률</b>을 같이 넣으면 방향까지 알려드려요.
-          <div style={{ fontSize:12, marginTop:7 }}>인바디·가정용 체성분계 값이면 충분해요.</div>
-        </div>
-      ) : (<>
-        {/* 현재 구성 */}
-        <div style={{ display:"flex", gap:6, marginTop:12 }}>
-          {[["체중", `${cur.weight}`, "kg", C.text],
-            ["체지방", `${cur.bf}`, "%", zone?zone.color:C.muted],
-            ["체지방량", `${cur.fatKg}`, "kg", "#FF9A5C"],
-            ["제지방량", `${cur.lbm}`, "kg", C.good]].map(([label,v,unit,col])=>(
-            <div key={label} style={{ flex:1, minWidth:0, background:C.surface2, borderRadius:6, padding:"9px 6px", textAlign:"center" }}>
-              <div style={{ fontSize:11, color:C.muted, fontWeight:600 }}>{label}</div>
-              <div style={{ fontSize:16, fontWeight:700, color:col, marginTop:2 }}>{v}<span style={{ fontSize:10, color:C.muted }}>{unit}</span></div>
-            </div>
-          ))}
-        </div>
-        {/* 체지방 : 제지방 비율 막대 */}
-        <div style={{ display:"flex", height:9, borderRadius:3, overflow:"hidden", marginTop:9 }}>
-          <div style={{ width:`${100-cur.bf}%`, background:C.good }} />
-          <div style={{ width:`${cur.bf}%`, background:"#FF9A5C" }} />
-        </div>
-        <div style={{ display:"flex", justifyContent:"space-between", marginTop:5 }}>
-          <span style={{ fontSize:11, color:C.good, fontWeight:600 }}>제지방 {100-cur.bf}%</span>
-          <span style={{ fontSize:11, color:"#FF9A5C", fontWeight:600 }}>체지방 {cur.bf}%</span>
-        </div>
-        {cur.muscle!=null && (
-          <div style={{ fontSize:11, color:C.muted, marginTop:7 }}>입력한 골격근량 {cur.muscle}kg · 제지방량에는 뼈·수분도 포함돼요</div>
-        )}
-
-        {/* 구간 조언 */}
-        {zone && (
-          <div style={{ marginTop:12, padding:"11px 12px", borderRadius:6,
-            background:tint(zone.color,0.09), border:`1px solid ${tint(zone.color,0.32)}` }}>
-            <div style={{ fontSize:13, fontWeight:700, color:zone.color }}>
-              체지방 {cur.bf}% · {zone.key} 구간
-            </div>
-            <div style={{ fontSize:12, color:C.muted, marginTop:4, lineHeight:1.6 }}>{zone.advice}</div>
-          </div>
-        )}
-
-        {/* 목표 체지방률까지 */}
-        {targetW!=null ? (
-          <div style={{ marginTop:10, padding:"11px 12px", borderRadius:6, background:C.surface2 }}>
-            <div style={{ fontSize:12, color:C.muted, fontWeight:600, marginBottom:6 }}>목표 체지방 {goalBF}%까지</div>
-            {toLose > 0.2 ? (
-              <div style={{ fontSize:13, lineHeight:1.7 }}>
-                지금 근육을 <b style={{color:C.text}}>그대로 유지</b>하면서 체지방만 줄이면
-                <b style={{color:"#FF9A5C"}}> {Math.abs(toLose)}kg 감량</b> → 약 <b style={{color:C.text}}>{targetW}kg</b>에서 목표에 닿아요.
-                <div style={{ fontSize:12, color:C.muted, marginTop:5, lineHeight:1.6 }}>
-                  {curPace ? "지금 페이스" : "권장 속도"}(주 {pace}kg)로 약 <b style={{color:C.text}}>{etaWeeks}주</b> · {etaDate}월 즈음 도달해요.
-                  {curPace && curPace > Math.abs(rd1(cur.weight*cutRate.lo/100)) ? " 다만 지금 속도는 근손실 위험이 있어요." : ""}
-                  <div>근육을 지키는 속도는 주 {Math.abs(rd1(cur.weight*cutRate.hi/100))}~{Math.abs(rd1(cur.weight*cutRate.lo/100))}kg이에요.</div>
-                </div>
-              </div>
-            ) : toLose < -0.2 ? (
-              <div style={{ fontSize:13, lineHeight:1.7 }}>
-                목표보다 이미 <b style={{color:C.good}}>{Math.abs(toLose)}kg 여유</b>가 있어요.
-                제지방을 유지하며 <b style={{color:C.text}}>{targetW}kg</b>까지는 늘려도 목표 체지방률 안이에요.
-              </div>
-            ) : (
-              <div style={{ fontSize:13, color:C.good, fontWeight:600 }}>목표 체지방률에 도달했어요</div>
-            )}
-          </div>
-        ) : (
-          <div style={{ fontSize:12, color:C.muted, marginTop:10, lineHeight:1.55 }}>
-            위 목표 칸에 <b style={{color:C.text}}>목표 체지방 %</b>를 넣으면, 근육을 지키면서 몇 kg까지 빼면 되는지 계산해드려요.
-          </div>
-        )}
-
-        {/* 추세 + 방향 */}
-        <div style={{ height:1, background:C.line, margin:"14px 0 12px" }} />
-        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:9 }}>
-          <span style={{ fontSize:12, color:C.muted, fontWeight:600 }}>변화 추세</span>
-          <div style={{ display:"flex", gap:5 }}>
-            {[[4,"4주"],[8,"8주"],[12,"12주"]].map(([v,label])=>(
-              <button key={v} onClick={()=>setRange(v)} style={{...chip(range===v, C.accent), padding:"4px 10px", fontSize:12}}>{label}</button>
-            ))}
-          </div>
-        </div>
-
-        {!trend ? (
-          <div style={{ fontSize:13, color:C.muted, lineHeight:1.6 }}>
-            체지방률을 포함한 측정이 <b style={{color:C.text}}>2회 이상</b> 있어야 근육·지방 변화를 나눠 볼 수 있어요.
-          </div>
-        ) : trend.tooShort ? (
-          <div style={{ fontSize:13, color:C.muted, lineHeight:1.6 }}>측정 간격이 {trend.days}일이라 아직 추세로 보기 어려워요. 2주쯤 뒤에 다시 재보세요.</div>
-        ) : (<>
-          <div style={{ display:"flex", gap:6 }}>
-            {[["체중", trend.dW, "kg", C.text],
-              ["제지방", trend.dLbm, "kg", C.good],
-              ["체지방", trend.dFat, "kg", "#FF9A5C"]].map(([label,v,unit,col])=>(
-              <div key={label} style={{ flex:1, background:C.surface2, borderRadius:6, padding:"9px 6px", textAlign:"center" }}>
-                <div style={{ fontSize:11, color:C.muted, fontWeight:600 }}>{label}</div>
-                <div style={{ fontSize:16, fontWeight:700, marginTop:2,
-                  color: label==="체지방" ? (v>0?C.danger:C.good) : (v>0?col:C.danger) }}>
-                  {v>0?"+":""}{v}<span style={{ fontSize:10, color:C.muted }}>{unit}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div style={{ fontSize:11, color:C.muted, marginTop:7, lineHeight:1.55 }}>
-            {trend.days}일 동안 · 주 평균 {trend.perWeek>0?"+":""}{trend.perWeek}kg
-            {` (${goal.label} 권장 주 ${goal.rate.lo>0?"+":""}${rd1(cur.weight*goal.rate.lo/100)}~${goal.rate.hi>0?"+":""}${rd1(cur.weight*goal.rate.hi/100)}kg)`}
-          </div>
-
-          {verdict && (
-            <div style={{ marginTop:11, padding:"12px 13px", borderRadius:6,
-              background:tint(toneColor[verdict.tone],0.1), border:`1px solid ${tint(toneColor[verdict.tone],0.38)}` }}>
-              <div style={{ fontSize:13, fontWeight:700, color:toneColor[verdict.tone] }}>
-                {verdict.tone==="good"?"✓ ":verdict.tone==="bad"?"":""}{verdict.title}
-              </div>
-              <div style={{ fontSize:12, color:C.muted, marginTop:5, lineHeight:1.65 }}>{verdict.msg}</div>
-            </div>
-          )}
-        </>)}
-
-        <div style={{ fontSize:11, color:C.muted, marginTop:11, lineHeight:1.5, opacity:0.8 }}>
-          체성분계 값은 측정마다 오차가 있어요. 같은 시간·같은 조건에서 2~3주에 한 번 재고, 하루 값보다 몇 주 흐름을 보세요.
-        </div>
-      </>)}
-    </Card>
-  );
-}
-
-// ================= 탄단지 비율 =================
-// 실제 섭취 비율(칼로리 기준)을 권장 비율과 나란히 비교
-
-const Field = ({label,v,on}) => (
-  <div style={{ flex:1, minWidth:0 }}>
-    <div style={{ fontSize:11, color:C.muted, marginBottom:4 }}>{label}</div>
-    <input value={v} onChange={(e)=>on(e.target.value)} inputMode="decimal" style={{...inp, width:"100%", boxSizing:"border-box"}} />
-  </div>
-);
 
 function ApiKeyInput({ value, onSave }) {
   const [draft, setDraft] = useState(value || "");

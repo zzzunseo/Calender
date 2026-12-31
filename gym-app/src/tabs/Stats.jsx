@@ -1,6 +1,9 @@
 import { useState, useMemo } from "react";
-import { disp, TYPES, PARTS, CARDIO, isMastered, isOftenWrong, isStudying, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, tint, num, fmtMin, lastNDays, didWorkout, burnedKcal, rd1, macroTargets, LineChart, Card, GlassCard, useCountUp, Row, lbl, chip, cardioInfo, inp, ghost, primary, ConfirmX, weekStreak, weekGoalFor, mondayOf, addDaysKey, busyUsage, busyStatus, proteinRangeKg } from "../shared.jsx";
-import { Ico, Icon } from "../icons.jsx";
+import { C, disp, TYPES, PARTS, PART_GROUPS, partBreakdown, CARDIO, cardioInfo, WEEKDAYS, dowOf, MOODS, STUDY_ACCENT, isMastered, isOftenWrong, isStudying, keyOf, todayKey, num, show1, rd1, fmtMin,
+  lastNDays, didWorkout, burnedKcal, macroTargets, proteinRangeKg, weekStreak, weekGoalFor, mondayOf, addDaysKey, busyUsage, busyStatus, LineChart, lbl, chip, inp, ghost, primary, ConfirmX } from "../shared.jsx";
+import { Ico } from "../icons.jsx";
+import { ListRows, InfoSheet } from "./ListSheet.jsx";
+import { MetricPicker, MetricPanel, BodyMap } from "./StatsParts.jsx";
 import { coachReport } from "../coach.js";
 import { findPatterns } from "../patterns.js";
 
@@ -46,8 +49,6 @@ const prevRangeDays = (range) => {
   return [...Array(n)].map((_,i)=>{ const d=new Date(); d.setDate(d.getDate()-(2*n-1-i)); return keyOf(d.getFullYear(),d.getMonth(),d.getDate()); });
 };
 
-const compareLabel = (range) => range==="day" ? "어제 대비" : range==="week" ? "지난주 대비" : "지난달 대비";
-
 const est1RM = (w, r) => {
   const W = num(w), R = num(r);
   if (W<=0 || R<=0) return null;
@@ -90,7 +91,8 @@ const liftStats = (schedule) => {
   }).sort((a,b)=> a.daysAgo - b.daysAgo || b.count - a.count);
 };
 
-function LiftProgressCard({ schedule, mutate }) {
+// 시트 안에 들어가는 내용
+function LiftProgress({ schedule, mutate }) {
   const stats = liftStats(schedule);
   const [pick, setPick] = useState(null);
   const [renaming, setRenaming] = useState(false);
@@ -135,37 +137,17 @@ function LiftProgressCard({ schedule, mutate }) {
     setPick(null);        // 첫 종목으로 돌아가기
     setRenaming(false);
   };
-  if (stats.length === 0) {
-    return (
-      <Card>
-        <Row><span style={lbl}>중량 성장</span></Row>
-        <div style={{ fontSize:13, color:C.muted, marginTop:10, lineHeight:1.7 }}>
-          오늘 탭 <b style={{color:C.text}}>운동 기록</b>의 "오늘의 대표운동"에 종목·무게·횟수를 남기면
-          여기서 <b style={{color:C.text}}>중량 추이와 최고 기록</b>을 볼 수 있어요.
-          <div style={{ fontSize:12, marginTop:6 }}>체중이 늘 때 근육이 늘고 있는지 판단하는 가장 확실한 근거예요.</div>
-        </div>
-      </Card>
-    );
-  }
+  if (stats.length === 0) return <div style={{ fontSize:14, color:C.muted, marginTop:12, lineHeight:1.6 }}>오늘 탭 운동 기록의 "오늘의 대표운동"에 종목, 무게, 횟수를 남기면 무게가 늘어나는 그래프가 나와요.</div>;
   const sel = stats.find(x=>x.name===pick) || stats[0];
   const hist = sel.sessions.slice(-10).map(x=>({ label:x.date.slice(5).replace("-","."), value:x.w }));
   const prs = stats.filter(x=>x.isPR && x.daysAgo<=14);
 
   return (
-    <Card>
-      <Row><span style={lbl}>중량 성장</span>
-        <span style={{ fontSize:12, color:C.muted }}>{stats.length}개 종목</span>
-      </Row>
-
+    <div>
       {/* 최근 최고 기록 갱신 */}
       {prs.length>0 && (
-        <div style={{ marginTop:11, padding:"11px 12px", borderRadius:6,
-          background:tint(C.good,0.1), border:`1px solid ${tint(C.good,0.4)}` }}>
-          <div style={{ fontSize:13, fontWeight:700, color:C.good }}>최근 최고 기록</div>
-          <div style={{ fontSize:12, color:C.muted, marginTop:4, lineHeight:1.6 }}>
-            {prs.slice(0,3).map(x=>`${x.name} ${x.bestW.w}kg`).join(" · ")}
-            {prs.length>3?` 외 ${prs.length-3}개`:""}
-          </div>
+        <div style={{ marginTop:12, fontSize:15, fontWeight:700, color:C.good, lineHeight:1.5 }}>
+          최근 최고 기록 {prs.slice(0,3).map(x=>`${x.name} ${x.bestW.w}kg`).join(", ")}{prs.length>3?` 외 ${prs.length-3}개`:""}
         </div>
       )}
 
@@ -299,846 +281,391 @@ function LiftProgressCard({ schedule, mutate }) {
         </div>
       )}
 
-      <div style={{ fontSize:11, color:C.muted, marginTop:10, lineHeight:1.5, opacity:0.8 }}>
-        추정 1RM은 Epley 공식(무게×(1+횟수÷30))이에요. 8회 이하에서 비교적 정확해요.
-      </div>
-    </Card>
+      <div style={{ fontSize:12, color:C.muted, marginTop:12, lineHeight:1.5 }}>추정 1RM은 한 번에 들 수 있는 최대 무게예요. 8회 이하로 한 기록일 때 잘 맞아요.</div>
+    </div>
   );
 }
 
-// ================= 체성분 분석 =================
-// 체중만 보면 근육이 늘었는지 알 수 없어서, 체지방률과 함께 분해해 방향을 제시한다.
+// ================= 주간 코칭 (시트) =================
+// 통계는 "무슨 일이 있었나"까지만 보여준다. 여기는 "그래서 다음 주에 뭘 바꿀까"를 숫자로 준다.
+// 기간 전환과 무관하게 항상 최근 7일 대 그 전 7일로 본다 — 조정 주기가 주 단위라서.
+const block = { background:C.surface2, borderRadius:8, padding:"14px", marginTop:8 };
+const small = { fontSize:14, color:C.muted, lineHeight:1.55 };
 
-// ================= 주간 자동 코칭 =================
-// 통계는 "무슨 일이 있었나"까지만 보여준다. 이 카드는 "그래서 다음 주에 뭘 바꿀까"를 숫자로 준다.
-// 기간 토글(일간/주간/월간)과 무관하게 항상 최근 7일 대 그 전 7일로 본다 — 조정 주기가 주 단위라서.
-function CoachCard({ data, tdee, weight, target, mutate }) {
-  const rep = useMemo(() => coachReport(data, { tdee, weight, target }), [data, tdee, weight, target]);
-  const [showAll, setShowAll] = useState(false);
+function CoachSheet({ data, rep, mutate }) {
   const [applied, setApplied] = useState(false);
-
-  const LV = {
-    bad:  { color: C.danger,          tag: "지금 고치기" },
-    warn: { color: C.amber,           tag: "손보면 좋음" },
-    good: { color: C.good,  tag: "" },
-    info: { color: SLEEP_ACCENT,      tag: "참고" },
-  };
-
-  if (!rep.ok) {
-    return (
-      <Card>
-        <Row><span style={lbl}>이번 주 코칭</span></Row>
-        <div style={{ fontSize:13, color:C.muted, marginTop:10, lineHeight:1.6 }}>{rep.reason}</div>
-      </Card>
-    );
-  }
-
-  const shown = showAll ? rep.actions : rep.actions.slice(0, 3);
-  const hidden = rep.actions.length - shown.length;
-  const headColor = rep.actions.length === 0 ? C.good
-    : rep.actions[0].level === "bad" ? C.danger : C.amber;
-
-  return (
-    <Card>
-      <Row>
-        <span style={lbl}>이번 주 코칭</span>
-        <span style={{ fontSize:12, fontWeight:700, color:rep.goal.color,
-          background:tint(rep.goal.color,0.15), padding:"3px 9px", borderRadius:6 }}>{rep.goal.label}</span>
-      </Row>
-
-      <div style={{ fontSize:14, fontWeight:700, color:headColor, marginTop:11, lineHeight:1.5 }}>
-        {rep.headline}
+  if (!rep.ok) return <div style={{ ...small, marginTop:12 }}>{rep.reason}</div>;
+  const u = busyUsage(data), b = busyStatus(data);
+  const showBusy = u.busy || b.active || b.recovery;
+  return (<>
+    {rep.actions.length===0 && <div style={{ ...block, fontSize:16, fontWeight:700, color:C.good }}>이번 주는 고칠 게 없어요</div>}
+    {rep.actions.map((it)=>(
+      <div key={it.key} style={block}>
+        <div style={{ display:"flex", alignItems:"center", gap:8, fontSize:16, fontWeight:700 }}>
+          <Ico e={it.icon} size={18} style={{ color: it.level==="bad"?C.danger:C.accent }} />{it.title}
+        </div>
+        {it.action && <div style={{ fontSize:15, lineHeight:1.5, marginTop:6 }}>{it.action}</div>}
+        <div style={{ ...small, marginTop:4 }}>{it.detail}</div>
+        {/* 제안을 프로필 목표에 바로 반영 — 계산을 손으로 옮겨 적는 수고를 없앤다 */}
+        {it.newSurplus != null && (
+          <button disabled={applied} onClick={()=>{ mutate((prev)=>({ ...prev, profile:{ ...prev.profile, surplus: it.newSurplus } })); setApplied(true); }}
+            style={{ ...primary(applied ? C.muted : C.accent), width:"100%", minHeight:44, marginTop:10, cursor: applied ? "default" : "pointer" }}>
+            {applied ? "목표에 반영됨 ✓" : `목표를 유지 ${it.newSurplus >= 0 ? "+" : ""}${it.newSurplus}kcal로 바꾸기`}
+          </button>
+        )}
       </div>
-
-      {/* 바쁜 주간 사용 현황 — 자주 쓰면 실제 평균을 숨기지 않고 보여준다 */}
-      {(()=>{
-        const u = busyUsage(data), b = busyStatus(data);
-        if (!u.busy && !b.active && !b.recovery) return null;
-        const warn = u.busy >= 3;
-        return (
-          <div style={{ fontSize:12, marginTop:8, padding:"8px 11px", borderRadius:6, lineHeight:1.55,
-            background:tint(warn?C.amber:"#B9A2FF",0.1), color:warn?C.amber:"#B9A2FF", fontWeight:600 }}>
-            {b.active ? "바쁜 주간 진행 중 · " : b.recovery ? "복귀 주간 · " : ""}최근 8주 중 {u.busy}주가 바쁜 주간 · 실제 평균 주 {u.avg}회
-            {warn && <div style={{ fontWeight:600, fontSize:11, marginTop:2 }}>자주 쓰고 있어요. 이게 평소 페이스라면 주간 목표 자체를 현실에 맞게 낮추는 게 나아요.</div>}
-          </div>
-        );
-      })()}
-
-      {/* 체중 추세 — 조정의 근거가 되는 숫자라 항상 위에 고정 */}
-      {rep.trend && !rep.trend.tooShort && rep.weight && (
-        <div style={{ display:"flex", alignItems:"baseline", gap:8, marginTop:10, padding:"9px 11px",
-          background:C.surface2, borderRadius:6 }}>
-          <span style={{ fontSize:12, color:C.muted, fontWeight:600, whiteSpace:"nowrap", flexShrink:0 }}>체중 추세</span>
-          <span style={{ fontSize:16, fontWeight:700, letterSpacing:-0.5, whiteSpace:"nowrap", flexShrink:0,
-            color: rep.trend.perWeek >= 0 ? C.good : SLEEP_ACCENT }}>
-            주 {rep.trend.perWeek >= 0 ? "+" : ""}{Math.round(rep.trend.perWeek*100)/100}kg
-          </span>
-          <span style={{ fontSize:11, color:C.muted }}>
-            권장 {rep.band.text} · 최근 {Math.round(rep.trend.spanDays)}일 {rep.trend.n}회 측정
-          </span>
-        </div>
-      )}
-
-      {/* 조치 목록 */}
-      {shown.map((it) => (
-        <div key={it.key} style={{ marginTop:11, padding:"12px 13px", borderRadius:8,
-          background:tint(LV[it.level].color, 0.07), border:`1px solid ${tint(LV[it.level].color,0.3)}` }}>
-          <div style={{ display:"flex", alignItems:"center", gap:7 }}>
-            <span style={{ fontSize:14 }}><Ico e={it.icon} /></span>
-            <span style={{ fontSize:14, fontWeight:700, color:LV[it.level].color, flex:1, minWidth:0 }}>{it.title}</span>
-            {LV[it.level].tag && (
-              <span style={{ fontSize:11, fontWeight:700, color:LV[it.level].color, opacity:0.8,
-                border:`1px solid ${tint(LV[it.level].color,0.45)}`, borderRadius:6, padding:"2px 7px", flexShrink:0 }}>
-                {LV[it.level].tag}
-              </span>
-            )}
-          </div>
-          <div style={{ fontSize:12, color:C.muted, marginTop:6, lineHeight:1.55 }}>{it.detail}</div>
-          {it.action && (
-            <div style={{ fontSize:13, color:C.text, marginTop:7, lineHeight:1.55, fontWeight:600 }}>
-              → {it.action}
-            </div>
-          )}
-          {/* 제안을 프로필 목표에 바로 반영 — 계산을 손으로 옮겨 적는 수고를 없앤다 */}
-          {it.newSurplus != null && (
-            <button
-              onClick={() => { mutate((prev)=>({ ...prev, profile:{ ...prev.profile, surplus: it.newSurplus } })); setApplied(true); }}
-              disabled={applied}
-              style={{ ...primary(applied ? C.muted : LV[it.level].color), width:"100%", marginTop:10, fontSize:13,
-                cursor: applied ? "default" : "pointer" }}>
-              {applied ? "목표에 반영됨 ✓" : `목표 잉여를 ${it.newSurplus >= 0 ? "+" : ""}${it.newSurplus}kcal로 바꾸기`}
-            </button>
-          )}
-        </div>
-      ))}
-
-      {hidden > 0 && (
-        <button onClick={()=>setShowAll(true)} style={{...ghost, width:"100%", marginTop:10, fontSize:13}}>
-          {hidden}개 더 보기
-        </button>
-      )}
-
-      {/* 잘 되고 있는 것 — 고칠 것만 나열하면 기록할 맛이 안 난다 */}
-      {rep.goods.length > 0 && (
-        <div style={{ marginTop:13, paddingTop:12, borderTop:`1px solid ${C.line}` }}>
-          <div style={{ fontSize:12, color:C.muted, fontWeight:600, marginBottom:8 }}>잘 되고 있어요</div>
-          <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
-            {rep.goods.map((g)=>(
-              <span key={g.key} style={{ fontSize:12, fontWeight:600, color:C.good,
-                background:tint(C.good,0.12), borderRadius:6, padding:"5px 10px" }}>
-                <Ico e={g.icon} /> {g.title}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {rep.infos.length > 0 && showAll && (
-        <div style={{ marginTop:12, paddingTop:11, borderTop:`1px solid ${C.line}` }}>
-          {rep.infos.map((i)=>(
-            <div key={i.key} style={{ fontSize:12, color:C.muted, lineHeight:1.6, marginTop:4 }}>
-              <Ico e={i.icon} /> <b style={{ color:C.text }}>{i.title}</b> — {i.detail}{i.action ? ` ${i.action}` : ""}
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div style={{ fontSize:11, color:C.muted, marginTop:12, lineHeight:1.5 }}>
-        최근 7일과 그 전 7일을 비교해 계산했어요. 조정은 2주 정도 지켜본 뒤 다시 바꾸는 게 좋아요.
+    ))}
+    {rep.goods.length>0 && (<>
+      <div style={{ ...lbl, marginTop:22 }}>잘 되고 있어요</div>
+      <div style={{ display:"flex", flexWrap:"wrap", gap:6, marginTop:10 }}>
+        {rep.goods.map((g)=><span key={g.key} style={{ display:"inline-flex", alignItems:"center", gap:6, fontSize:14, fontWeight:600, color:C.good, background:C.surface2, borderRadius:6, padding:"8px 11px" }}><Ico e={g.icon} />{g.title}</span>)}
       </div>
-    </Card>
-  );
+    </>)}
+    {(rep.infos.length>0 || showBusy) && (<>
+      <div style={{ ...lbl, marginTop:22 }}>참고</div>
+      {showBusy ? <div style={{ ...small, marginTop:8 }}>{b.active ? "바쁜 주간 중이에요. " : b.recovery ? "복귀 주간이에요. " : ""}최근 8주 중 {u.busy}주가 바쁜 주간이었고, 실제로는 주 {u.avg}회 했어요.{u.busy>=3 ? " 이게 평소라면 주간 목표를 낮추는 게 나아요." : ""}</div> : null}
+      {rep.infos.map((i)=><div key={i.key} style={{ ...small, marginTop:8 }}><b style={{ color:C.text }}>{i.title}</b><br/>{i.detail}{i.action ? ` ${i.action}` : ""}</div>)}
+    </>)}
+  </>);
 }
 
-// ================= 내 패턴 찾기 =================
-// 코칭 카드가 "정해둔 기준에 내 기록을 맞춰보는" 것이라면, 이 카드는 그 반대다.
-// 기준 없이 내 기록끼리 짝지어 실제로 같이 움직이는 것만 골라낸다.
-function PatternCard({ data }) {
-  const rep = useMemo(()=>findPatterns(data), [data]);
-  const [showAll, setShowAll] = useState(false);
-
+// ================= 내 패턴 (시트) =================
+// 코칭이 "정해둔 기준에 내 기록을 맞춰보는" 것이라면, 여기는 기준 없이 내 기록끼리 짝지어 실제로 같이 움직이는 것만 골라낸다.
+function PatternSheet({ rep }) {
   if (!rep.ok) {
     const pct = Math.min(100, Math.round(rep.recorded / (rep.recorded + rep.need) * 100));
-    return (
-      <Card>
-        <Row><span style={lbl}>내 패턴 찾기</span></Row>
-        <div style={{ fontSize:13, color:C.muted, marginTop:9, lineHeight:1.6 }}>
-          기록이 <b style={{color:C.text}}>{rep.recorded}일</b> 모였어요. <b style={{color:C.text}}>{rep.need}일</b> 더 쌓이면
-          수면·식사·운동·컨디션 사이에 실제로 어떤 관계가 있는지 찾아드릴게요.
-        </div>
-        <div style={{ height:6, background:C.surface2, borderRadius:3, overflow:"hidden", marginTop:11 }}>
-          <div style={{ width:`${pct}%`, height:"100%", background:SLEEP_ACCENT, borderRadius:3 }} />
-        </div>
-      </Card>
-    );
+    return (<>
+      <div style={{ fontSize:16, fontWeight:600, marginTop:12 }}>{rep.need}일 더 기록하면 나와요</div>
+      <div style={{ height:12, background:C.surface2, borderRadius:4, overflow:"hidden", marginTop:12 }}><div style={{ width:`${pct}%`, height:"100%", background:C.accent }} /></div>
+      <div style={{ ...small, marginTop:8 }}>지금까지 {rep.recorded}일 모였어요. 수면, 식사, 운동, 컨디션이 서로 어떻게 움직이는지 찾아줘요.</div>
+    </>);
   }
-
-  const shown = showAll ? rep.findings : rep.findings.slice(0, 3);
-  const hidden = rep.findings.length - shown.length;
-
-  return (
-    <Card>
-      <Row>
-        <span style={lbl}>내 패턴 찾기</span>
-        <span style={{ fontSize:12, color:C.muted }}>{rep.recorded}일 기록 분석</span>
-      </Row>
-
-      {rep.findings.length === 0 ? (
-        <div style={{ fontSize:13, color:C.muted, marginTop:10, lineHeight:1.6 }}>
-          {rep.tested}가지를 살펴봤는데 뚜렷한 관계는 안 보였어요.
-          우연을 패턴으로 착각하지 않으려고 기준을 깐깐하게 잡아둔 탓도 있어요 — 기록이 더 쌓이면 다시 확인해볼게요.
-        </div>
-      ) : (
-        <>
-          <div style={{ fontSize:13, color:C.muted, marginTop:9, lineHeight:1.55 }}>
-            {rep.tested}가지를 살펴봐서 <b style={{color:C.text}}>{rep.findings.length}가지</b> 관계를 찾았어요.
-          </div>
-
-          {shown.map((f)=>{
-            const col = f.good ? C.good : C.amber;
-            return (
-              <div key={f.key} style={{ marginTop:11, padding:"12px 13px", borderRadius:8,
-                background:tint(col,0.07), border:`1px solid ${tint(col,0.28)}` }}>
-                <div style={{ fontSize:14, fontWeight:700, color:col, lineHeight:1.45 }}>{f.title}</div>
-                <div style={{ fontSize:12, color:C.text, marginTop:6, lineHeight:1.55 }}>{f.detail}</div>
-                <div style={{ fontSize:11, color:C.muted, marginTop:5 }}>{f.note}</div>
-              </div>
-            );
-          })}
-
-          {hidden > 0 && (
-            <button onClick={()=>setShowAll(true)} style={{...ghost, width:"100%", marginTop:10, fontSize:13}}>
-              {hidden}개 더 보기
-            </button>
-          )}
-        </>
-      )}
-
-      <div style={{ fontSize:11, color:C.muted, marginTop:12, lineHeight:1.55 }}>
-        같이 움직였다는 뜻이지 원인이라는 뜻은 아니에요. 표본이 적으면 우연일 수 있으니 일수를 함께 보세요.
+  if (rep.findings.length===0) return <div style={{ ...small, marginTop:12 }}>{rep.tested}가지를 살펴봤는데 뚜렷한 관계는 아직 없어요. 기록이 더 쌓이면 다시 찾아볼게요.</div>;
+  return (<>
+    {rep.findings.map((f)=>(
+      <div key={f.key} style={block}>
+        <div style={{ fontSize:16, fontWeight:700, lineHeight:1.4, color: f.good ? C.good : C.accent }}>{f.title}</div>
+        <div style={{ fontSize:14, lineHeight:1.55, marginTop:5 }}>{f.detail}</div>
+        <div style={{ ...small, fontSize:13, marginTop:3 }}>{f.note.split(" · ")[0]}</div>
       </div>
-    </Card>
-  );
+    ))}
+    <div style={{ ...small, fontSize:13, marginTop:12 }}>같이 움직였다는 뜻이지, 원인이라는 뜻은 아니에요.</div>
+  </>);
 }
 
-export default function Stats({ data, target, tdee, weight, mutate }) {
+// ================= 말 다듬기 =================
+const hasBatchim = (w) => { const c = w.charCodeAt(w.length-1) - 0xAC00; return c>=0 && c<11172 && c%28>0; };
+const comma = (n) => Math.round(n).toLocaleString();
+const to10 = (n) => Math.max(10, Math.round(n/10)*10);
+const chickenG = (g) => Math.ceil(g/0.23/5)*5;   // 닭가슴살 100g = 단백질 23g
+
+// 안 한 부위를 큰 이름으로 묶어 한 문장으로 만든다 (이두+삼두 → 팔)
+const emptyTitle = (missed) => {
+  const has = (p)=>missed.includes(p), out = [];
+  const push = (n)=>{ if (!out.includes(n)) out.push(n); };
+  for (const p of missed) {
+    if (p==="이두" || p==="삼두") push(has("이두") && has("삼두") ? "팔" : p);
+    else if (p==="가슴안쪽" && has("가슴")) push("가슴");
+    else push(p);
+  }
+  if (out.length===1) return `${out[0]}${hasBatchim(out[0])?"이":"가"} 비었어요`;
+  if (out.length===2) return `${out[0]}${hasBatchim(out[0])?"과":"와"} ${out[1]}${hasBatchim(out[1])?"이":"가"} 비었어요`;
+  return `${out.length}곳이 비었어요`;
+};
+
+const FIRST = { protein:"protein", kcal:"net", sleep:"sleep", water:"water", freq:"workout", volume:"workout", balance:"workout" };
+
+export default function Stats({ data, target, tdee, weight, mutate, goToTab }) {
   const [range, setRange] = useState("week");
-  const [expanded, setExpanded] = useState(null);
+  const [open, setOpen] = useState(null);      // 열린 시트
+  const [part, setPart] = useState(null);      // 몸 그림에서 고른 부위
+  const coach = useMemo(()=>coachReport(data, { tdee, weight, target }), [data, tdee, weight, target?.low]);
+  const patterns = useMemo(()=>findPatterns(data), [data]);
+  // 처음 열면 제일 급한 항목부터 보여준다
+  const [sel, setSel] = useState(()=> FIRST[(coach.actions||[]).find(a=>FIRST[a.key])?.key] || "protein");
+
   const days = rangeDays(range);
   const nDays = days.length;
+  const weeks = nDays/7;
   const surplus = num(data.profile.surplus);
   const studying = isStudying(data);
   const mt = macroTargets(tdee, surplus, weight, target?target.high:null, data.profile.macroGoal || "lean", proteinRangeKg(data.profile));
+  const today = todayKey();
 
   // 하루별 지표 뽑기
-  const perDay = days.map((dk) => {
+  const dayRow = (dk) => {
     const e = data.schedule[dk] || {};
     const foods = e.foods || [];
-    const protein = foods.reduce((s,f)=>s+num(f.protein),0);
-    const carbs = foods.reduce((s,f)=>s+num(f.carbs),0);
-    const sugar = foods.reduce((s,f)=>s+num(f.sugar),0);
-    const fat = foods.reduce((s,f)=>s+num(f.fat),0);
     const kcalIn = foods.reduce((s,f)=>s+num(f.kcal),0);
     const kcalOut = burnedKcal(e, weight);
-    const net = tdee!=null ? kcalIn - tdee - kcalOut : null;
-    const studyMin = (data.study||[]).filter((s)=>s.date===dk).reduce((a,s)=>a+s.minutes,0);
-    const sleep = num(e.sleep?.hours);
-    const water = num(e.water);
-    const hasFood = foods.length>0;
-    const worked = didWorkout(e);
-    const partSets = e.partSets || {};
-    const mood = num(e.mood);
-    const cardioMin = e.cardio ? num(e.cardio.min) : 0;
-    const cardioType = e.cardio ? e.cardio.type : null;
-    return { dk, protein, carbs, sugar, fat, kcalIn, kcalOut, net, studyMin, sleep, water, hasFood, worked, partSets, mood, cardioMin, cardioType, steps:num(e.steps) };
-  });
-
-  // 평균/합계 (식단 기록이 있는 날 기준 평균이 공정함)
-  const foodDays = perDay.filter((d)=>d.hasFood);
-  const avg = (arr, sel) => arr.length ? arr.reduce((s,x)=>s+sel(x),0)/arr.length : 0;
-  const sum = (sel) => perDay.reduce((s,x)=>s+sel(x),0);
-
-  const avgProtein = Math.round(avg(foodDays, d=>d.protein));
-  const avgCarbs = Math.round(avg(foodDays, d=>d.carbs));
-  const avgSugar = Math.round(avg(foodDays, d=>d.sugar));
-  const avgFat = Math.round(avg(foodDays, d=>d.fat));
-  const netDays = perDay.filter(d=>d.net!=null && d.hasFood);
-  const avgNet = netDays.length ? Math.round(avg(netDays, d=>d.net)) : null;
-  const sleepDays = perDay.filter(d=>d.sleep>0);
-  const avgSleep = sleepDays.length ? (avg(sleepDays, d=>d.sleep)).toFixed(1) : null;
-  const totalStudy = sum(d=>d.studyMin);
-  const avgStudy = Math.round(totalStudy/nDays);
-  const avgWater = (avg(perDay, d=>d.water)).toFixed(1);
-  const workoutCount = perDay.filter(d=>d.worked).length;
-
-  // 직전 동일 기간 요약 — "지난주/지난달 대비" 비교용
-  const summarize = (dayKeys) => {
-    const pd = dayKeys.map((dk)=>{
-      const e = data.schedule[dk] || {};
-      const foods = e.foods || [];
-      const kcalIn = foods.reduce((s,f)=>s+num(f.kcal),0);
-      const kcalOut = burnedKcal(e, weight);
-      return {
-        protein: foods.reduce((s,f)=>s+num(f.protein),0),
-        net: tdee!=null ? kcalIn - tdee - kcalOut : null,
-        studyMin: (data.study||[]).filter((s)=>s.date===dk).reduce((a,s)=>a+s.minutes,0),
-        sleep: num(e.sleep?.hours), water: num(e.water),
-        hasFood: foods.length>0, worked: didWorkout(e),
-      };
-    });
-    const fd = pd.filter(d=>d.hasFood);
-    const sd = pd.filter(d=>d.sleep>0);
-    const nd = pd.filter(d=>d.net!=null && d.hasFood);
-    const a = (arr,sel)=> arr.length ? arr.reduce((s,x)=>s+sel(x),0)/arr.length : 0;
     return {
-      avgProtein: Math.round(a(fd,d=>d.protein)),
-      avgNet: nd.length ? Math.round(a(nd,d=>d.net)) : null,
-      avgSleep: sd.length ? a(sd,d=>d.sleep) : null,
-      avgWater: a(pd,d=>d.water),
-      totalStudy: pd.reduce((s,d)=>s+d.studyMin,0),
-      workoutCount: pd.filter(d=>d.worked).length,
-      hasData: fd.length>0 || pd.some(d=>d.worked||d.sleep>0||d.studyMin>0),
+      dk, kcalIn, kcalOut, net: tdee!=null ? kcalIn - tdee - kcalOut : null,
+      protein: foods.reduce((s,f)=>s+num(f.protein),0), sugar: foods.reduce((s,f)=>s+num(f.sugar),0),
+      studyMin: (data.study||[]).filter((s)=>s.date===dk).reduce((a,s)=>a+s.minutes,0),
+      sleep: num(e.sleep?.hours), water: num(e.water), hasFood: foods.length>0, worked: didWorkout(e), type:e.type, partSets: e.partSets || {},
+      mood: num(e.mood), cardioMin: e.cardio ? num(e.cardio.min) : 0, cardioType: e.cardio ? e.cardio.type : null,
+      habits: data.habits.filter(h=>(e.habitLog||{})[h.id]).length,
     };
   };
-  const prevDays = prevRangeDays(range);
-  const prev = summarize(prevDays);
+  const perDay = days.map(dayRow);
+  // 일간은 숫자만 오늘 것이고, 막대는 흐름이 보이게 최근 7일을 그린다
+  const chart = range==="day" ? lastNDays(7).map(dayRow) : perDay;
 
+  // 평균/합계 (식단 기록이 있는 날 기준 평균이 공정함)
+  const avg = (arr, f) => arr.length ? arr.reduce((s,x)=>s+f(x),0)/arr.length : 0;
+  const foodDays = perDay.filter(d=>d.hasFood);
+  const avgProtein = Math.round(avg(foodDays, d=>d.protein));
+  const avgSugar = Math.round(avg(foodDays, d=>d.sugar));
+  const avgIn = Math.round(avg(foodDays, d=>d.kcalIn));
+  const avgNet = tdee!=null && foodDays.length ? Math.round(avg(foodDays, d=>d.net)) : null;
+  const sleepDays = perDay.filter(d=>d.sleep>0);
+  const avgSleep = sleepDays.length ? rd1(avg(sleepDays, d=>d.sleep)) : null;
+  const avgWater = rd1(avg(perDay, d=>d.water));
+  const totalStudy = perDay.reduce((s,d)=>s+d.studyMin,0);
+  const workoutCount = perDay.filter(d=>d.worked).length;
+
+  // 직전 같은 길이 기간 — "지난주/지난달과 비교"용
+  const prevDays = prevRangeDays(range).map(dayRow);
+  const prevFood = prevDays.filter(d=>d.hasFood), prevSleepDays = prevDays.filter(d=>d.sleep>0);
+  const prev = {
+    protein: Math.round(avg(prevFood, d=>d.protein)),
+    net: tdee!=null && prevFood.length ? Math.round(avg(prevFood, d=>d.net)) : null,
+    sleep: prevSleepDays.length ? rd1(avg(prevSleepDays, d=>d.sleep)) : null,
+    water: rd1(avg(prevDays, d=>d.water)),
+    study: prevDays.reduce((s,d)=>s+d.studyMin,0),
+    workouts: prevDays.filter(d=>d.worked).length,
+    hasData: prevDays.some(d=>d.hasFood||d.worked||d.sleep>0||d.studyMin>0),
+  };
   // 체중 변화: 각 기간 끝 시점 기준 가장 최근 측정값 비교
   const measuresAsc = [...data.measurements].sort((a,b)=>a.date.localeCompare(b.date));
   const weightAt = (dateKey) => { let w=null; for(const x of measuresAsc){ if(x.date<=dateKey) w=x.weight; else break; } return w; };
-  const curW = weightAt(days[days.length-1]);
-  const prevW = weightAt(prevDays[prevDays.length-1]);
-  const weightDelta = (curW!=null && prevW!=null) ? Math.round((curW-prevW)*10)/10 : null;
+  const curW = weightAt(days[days.length-1]), prevW = weightAt(prevDays[prevDays.length-1].dk);
 
-  // 비교 항목 (현재값, 증감, 좋아지는 방향)
-  const cmpItems = [
-    { icon:"🥩", label:"평균 단백질", cur:`${avgProtein}g`, delta: avgProtein - prev.avgProtein, unit:"g", better:"up" },
-    { icon:"💪", label:"운동 횟수", cur:`${workoutCount}회`, delta: workoutCount - prev.workoutCount, unit:"회", better:"up" },
-    (avgNet!=null && prev.avgNet!=null) ? { icon:"🔥", label:"칼로리 밸런스", cur:`${avgNet>=0?"+":""}${avgNet}`, delta: avgNet - prev.avgNet, unit:"", better:"near", curV:avgNet, prevV:prev.avgNet } : null,
-    (avgSleep!=null && prev.avgSleep!=null) ? { icon:"😴", label:"평균 수면", cur:`${avgSleep}h`, delta: Math.round((num(avgSleep)-prev.avgSleep)*10)/10, unit:"h", better:"up" } : null,
-    { icon:"💧", label:"평균 물", cur:`${avgWater}잔`, delta: Math.round((num(avgWater)-prev.avgWater)*10)/10, unit:"잔", better:"up" },
-    (totalStudy>0 || prev.totalStudy>0) ? { icon:"📚", label:"총 공부", cur:fmtMin(totalStudy), delta: totalStudy - prev.totalStudy, unit:"분", better:"up", isTime:true } : null,
-    weightDelta!=null ? { icon:"⚖️", label:"체중", cur:`${curW}kg`, delta: weightDelta, unit:"kg", better:"neutral" } : null,
+  const cmp = [
+    foodDays.length && prevFood.length ? { label:"단백질", cur:`${avgProtein}g`, d:avgProtein-prev.protein, unit:"g", good:(d)=>d>0 } : null,
+    avgNet!=null && prev.net!=null ? { label:"칼로리", cur:`${comma(avgIn)}`, d:avgNet-prev.net, unit:"kcal", good:()=>Math.abs(avgNet-surplus) < Math.abs(prev.net-surplus) } : null,
+    { label:"운동", cur:`${workoutCount}회`, d:workoutCount-prev.workouts, unit:"회", good:(d)=>d>0 },
+    avgSleep!=null && prev.sleep!=null ? { label:"수면", cur:`${avgSleep}시간`, d:rd1(avgSleep-prev.sleep), unit:"시간", good:(d)=>d>0 } : null,
+    { label:"물", cur:`${avgWater}잔`, d:rd1(avgWater-prev.water), unit:"잔", good:(d)=>d>0 },
+    totalStudy>0 || prev.study>0 ? { label:"공부", cur:fmtMin(totalStudy), d:totalStudy-prev.study, time:true, good:(d)=>d>0 } : null,
+    curW!=null && prevW!=null ? { label:"체중", cur:`${curW}kg`, d:rd1(curW-prevW), unit:"kg", good:null } : null,
   ].filter(Boolean);
-  const deltaView = (it) => {
-    const d = it.delta;
-    if (d===0 || d==null) return { text:"변화 없음", color:C.muted };
-    const up = d>0;
-    let good = null;
-    if (it.better==="up") good = up;
-    else if (it.better==="down") good = !up;
-    else if (it.better==="near") good = Math.abs(it.curV-surplus) < Math.abs(it.prevV-surplus);
-    // neutral(체중 등)은 좋고 나쁨 판정 없이 회색 화살표만
-    const color = good===null ? C.text : good ? C.good : C.danger;
-    const mag = it.isTime ? fmtMin(Math.abs(d)) : `${Math.abs(d)}${it.unit}`;
-    return { text:`${up?"▲":"▼"} ${mag}`, color };
+  const better = cmp.filter(c=>c.d && c.good && c.good(c.d)).length;
+
+  // 부위별 세트 — 월간은 주 평균으로 바꿔 같은 기준(주 10세트)으로 본다
+  const total = {};
+  perDay.forEach((d)=>{ for (const [p,s] of Object.entries(d.partSets)) total[p]=(total[p]||0)+num(s); });
+  const sets = Object.fromEntries(PARTS.map(p=>[p, range==="month" ? rd1((total[p]||0)/weeks) : (total[p]||0)]));
+  const full = range==="day" ? 1 : 10;
+  const totalSets = PARTS.reduce((s,p)=>s+(total[p]||0),0);
+  // 한 번이라도 한 적 있는 부위만 "비었다"고 말한다. 원래 안 하는 부위까지 잔소리하면 소음이 된다.
+  const ever = useMemo(()=>{ const s = new Set(); for (const e of Object.values(data.schedule||{})) for (const [p,v] of Object.entries(e?.partSets||{})) if (num(v)>0) s.add(p); return s; }, [data.schedule]);
+  const missed = PARTS.filter(p=>ever.has(p) && !total[p]);
+  const groupSets = (k) => PART_GROUPS.find(g=>g.key===k).parts.reduce((s,p)=>s+(total[p]||0),0);
+  const pushV = groupSets("밀기"), pullV = groupSets("당기기");
+  const lean = pushV>0 && pullV>0 && Math.max(pushV,pullV)/Math.min(pushV,pullV) > 1.5
+    ? (pushV>pullV ? `미는 운동이 당기는 운동보다 많아요 (${pushV}:${pullV})` : `당기는 운동이 미는 운동보다 많아요 (${pullV}:${pushV})`) : null;
+
+  // 유산소
+  const cardioMin = perDay.reduce((s,d)=>s+d.cardioMin,0);
+  const cardioSessions = perDay.filter(d=>d.cardioMin>0).length;
+  const cardioWeek = Math.round(cardioMin/nDays*7);
+  const cardioTypes = Object.keys(CARDIO).map(k=>[cardioInfo(k).label, perDay.filter(d=>d.cardioType===k).reduce((s,d)=>s+d.cardioMin,0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+  const burned = perDay.reduce((s,d)=>s+d.kcalOut,0);
+
+  // ---------- 항목 ----------
+  const names = (list) => list.map(d=>WEEKDAYS[dowOf(d.dk)]).join(", ");
+  const lead = range==="day" ? "오늘" : "하루";
+  const scopeAvg = range==="day" ? "오늘" : range==="week" ? "최근 7일, 하루 평균" : "최근 30일, 하루 평균";
+  const scopeSum = range==="day" ? "오늘" : range==="week" ? "최근 7일" : "최근 30일, 일주일 평균";
+  // 막대 하나: 오늘은 아직 채우는 중이라 모자라도 노란색으로 다그치지 않는다
+  const bars = (val, color, text, label=text) => chart.map((d)=>{
+    const v = val(d), isToday = d.dk===today;
+    return { dk:d.dk, v, color:color(d, v, isToday), text: v>0 ? text(v, d) : "", label: v>0 ? label(v, d) : "", today:isToday, dim: range==="day" && !isToday,
+      day: isToday ? "오늘" : WEEKDAYS[dowOf(d.dk)], short:`${+d.dk.slice(5,7)}.${+d.dk.slice(8)}`, full:`${+d.dk.slice(5,7)}월 ${+d.dk.slice(8)}일` };
+  });
+  const min = (goal) => (d, v, isToday) => v>=goal ? C.good : isToday ? C.steel : C.accent;
+  const none = { s:"none", pct:0, v:"0", gap:"기록 없음" };
+  // 넘친 날이 며칠에 몰려 있으면 그 요일을 짚어 준다
+  const overTip = (list, over, unit, verb) => {
+    const days = list.filter(d=>over(d)>0);
+    const avgOver = days.length ? days.reduce((s,d)=>s+over(d),0)/days.length : 0;
+    return range==="week" && days.length>0 && days.length<=3 ? `${names(days)}에 ${to10(avgOver)}${unit}씩 ${verb}` : null;
   };
 
-  // 부위별 볼륨 (기간 내 총 세트수) — 퀵 기록(partSets) 기준
-  const volumeByPart = {};
-  perDay.forEach((d)=>{ for (const [p,s] of Object.entries(d.partSets)) volumeByPart[p]=(volumeByPart[p]||0)+num(s); });
-  const volumeEntries = PARTS.map((p)=>[p, volumeByPart[p]||0]);
-  const maxVol = Math.max(1, ...volumeEntries.map(([,v])=>v));
-  const hasAnyVolume = volumeEntries.some(([,v])=>v>0);
-  const missedParts = hasAnyVolume ? volumeEntries.filter(([,v])=>v===0).map(([p])=>p) : [];
+  const metrics = [];
+  {
+    const lo = target?.low, base = { key:"protein", icon:"meat", name:"단백질", u:"g", scope:scopeAvg, goal: lo?`목표 ${lo}g`:"", goalV:lo, bars:bars(d=>d.protein, min(lo||1), v=>`${Math.round(v)}g`, v=>Math.round(v)) };
+    const need = lo ? lo-avgProtein : 0;
+    metrics.push(!lo ? { ...base, ...none, gap:"몸무게가 필요해요", tip:"몸 탭에서 몸무게를 적으면 목표가 나와요" }
+      : !foodDays.length ? { ...base, ...none, tip:"먹은 걸 적으면 여기에 쌓여요" }
+      : need<=0 ? { ...base, s:"good", pct:1, v:avgProtein, gap:"채웠어요", tip:"지금처럼만 먹으면 돼요" }
+      : { ...base, s:"warn", pct:avgProtein/lo, v:avgProtein, gap:`${need}g 모자라요`, tip: chickenG(need)<=200 ? `${lead} 닭가슴살 ${chickenG(need)}g만 더 먹기` : `${lead} 단백질 ${need}g 더 먹기` });
+  }
+  {
+    const avgOut = foodDays.length ? avg(foodDays, d=>d.kcalOut) : 0;
+    const goal = tdee!=null ? Math.round(tdee + surplus + avgOut) : null;
+    const diffOf = (d)=> d.net - surplus;
+    const base = { key:"net", icon:"flame", name:"칼로리", u:"", scope:scopeAvg, goal: goal?`목표 ${comma(goal)}`:"", goalV:goal||0,
+      bars:bars(d=>d.kcalIn, (d, v, isToday)=> tdee==null ? C.steel : diffOf(d)>150 ? C.danger : diffOf(d)<-150 ? (isToday?C.steel:C.accent) : C.good, v=>`${comma(v)}kcal`, v=>comma(v)) };
+    const diff = avgNet!=null ? avgNet - surplus : null;
+    metrics.push(tdee==null ? { ...base, ...none, v: foodDays.length?comma(avgIn):"0", gap:"키와 나이가 필요해요", tip:"몸 탭 프로필을 채우면 목표가 나와요" }
+      : !foodDays.length ? { ...base, ...none, tip:"먹은 걸 적으면 여기에 쌓여요" }
+      : Math.abs(diff)<=150 ? { ...base, s:"good", pct:1, v:comma(avgIn), gap:"잘 맞아요", tip:"지금 먹는 양 그대로 유지하기" }
+      : diff>0 ? { ...base, s:"bad", pct:1, v:comma(avgIn), gap:`${comma(diff)} 넘쳐요`, tip: overTip(foodDays, d=>diffOf(d)>150?diffOf(d):0, "kcal", "덜 먹기") || `${lead} ${to10(diff)}kcal 덜 먹기` }
+      : { ...base, s:"warn", pct:avgIn/goal, v:comma(avgIn), gap:`${comma(-diff)} 모자라요`, tip:`${lead} ${to10(-diff)}kcal 더 먹기` });
+  }
+  {
+    const cap = mt?.sugar, base = { key:"sugar", icon:"cube", name:"당류", u:"g", scope:scopeAvg, goal: cap?`${cap}g까지`:"", goalV:cap||0,
+      bars:bars(d=>d.sugar, (d, v)=> cap && v>cap ? C.danger : C.good, v=>`${Math.round(v)}g`, v=>Math.round(v)) };
+    // 당류를 가장 많이 준 음식 — 무엇을 줄일지 바로 알 수 있게
+    const by = {}; days.forEach(dk=>(data.schedule[dk]?.foods||[]).forEach(f=>{ by[f.name]=(by[f.name]||0)+num(f.sugar); }));
+    const topFood = Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
+    const extra = topFood && topFood[1]>=5 ? [["제일 많은 음식", `${topFood[0]} ${Math.round(topFood[1])}g`]] : [];
+    metrics.push(!foodDays.length ? { ...base, ...none, tip:"먹은 걸 적으면 여기에 쌓여요" }
+      : !cap ? { ...base, ...none, v:avgSugar, gap:"키와 나이가 필요해요", tip:"몸 탭 프로필을 채우면 상한이 나와요", extra }
+      : avgSugar<=cap ? { ...base, s:"good", pct:1, v:avgSugar, gap:"상한 안이에요", tip:"지금처럼만 먹으면 돼요", extra }
+      : { ...base, s:"bad", pct:1, v:avgSugar, gap:`${avgSugar-cap}g 넘쳐요`, tip: overTip(foodDays, d=>d.sugar-cap, "g", "줄이기") || `${lead} ${avgSugar-cap}g 줄이기`, extra });
+  }
+  {
+    const base = { key:"water", icon:"drop", name:"물", u:"잔", scope:scopeAvg, goal:"목표 6잔", goalV:6, bars:bars(d=>d.water, min(6), v=>`${show1(v)}잔`, v=>show1(v)) };
+    const need = rd1(6-avgWater);
+    metrics.push(!avgWater ? { ...base, ...none, tip:"물을 마실 때마다 눌러 보세요" }
+      : need<=0 ? { ...base, s:"good", pct:1, v:show1(avgWater), gap:"충분해요", tip:"지금처럼만 마시면 돼요" }
+      : { ...base, s:"warn", pct:avgWater/6, v:show1(avgWater), gap:`${show1(need)}잔 모자라요`, tip:`${lead} ${Math.ceil(need)}잔 더 마시기` });
+  }
+  {
+    const base = { key:"sleep", icon:"moon", name:"수면", u:"시간", scope:scopeAvg, goal:"목표 7시간", goalV:7, bars:bars(d=>d.sleep, (d, v)=>v>=7?C.good:C.accent, v=>`${show1(v)}시간`, v=>show1(v)) };
+    metrics.push(avgSleep==null ? { ...base, ...none, tip:"오늘 탭에서 수면을 남겨 보세요" }
+      : avgSleep>=7 ? { ...base, s:"good", pct:1, v:show1(avgSleep), gap:"충분해요", tip:"지금처럼만 자면 돼요" }
+      : { ...base, s:"warn", pct:avgSleep/7, v:show1(avgSleep), gap:`${show1(rd1(7-avgSleep))}시간 모자라요`, tip:`${lead} ${to10((7-avgSleep)*60)}분만 더 자기` });
+  }
+  {
+    // 목표 횟수는 오늘 탭에서 정한 주간 목표(바쁜 주간이면 낮춘 목표)를 그대로 쓴다
+    const goal = weekGoalFor(data, mondayOf(today)).goal;
+    const per = range==="month" ? rd1(workoutCount/weeks) : workoutCount;
+    const kind = (d) => { const g = [...partBreakdown(d.partSets).groups].sort((a,b)=>b.sets-a.sets)[0]; return g ? g.key : d.type && d.type!=="custom" && TYPES[d.type] ? TYPES[d.type].label : "운동"; };
+    const base = { key:"workout", icon:"barbell", name:"운동", u:"회", scope:scopeSum, goal:`주 ${goal}회 목표`, goalV:0, bars:bars(d=>d.worked?1:0, ()=>C.good, (v, d)=>kind(d), (v, d)=>kind(d)) };
+    const more = Math.ceil(goal-per);
+    metrics.push(range==="day"
+      ? (workoutCount ? { ...base, s:"good", pct:1, v:"완료", u:"", gap:"오늘 했어요", tip:"푹 쉬고 잘 먹기" } : { ...base, ...none, v:"아직", u:"", gap:"오늘 기록 없음", tip: missed.length ? `${missed.slice(0,2).join(", ")} 하기 좋은 날이에요` : "쉬는 날도 괜찮아요" })
+      : per>=goal ? { ...base, s:"good", pct:1, v:show1(per), gap:"채웠어요", tip:"지금 횟수 그대로 유지하기" }
+      : { ...base, s:"warn", pct:per/goal, v:show1(per), gap:`${more}번 모자라요`, tip: range==="week" && more===1 && missed.length ? `${missed.slice(0,2).join(", ")} 하는 날 하루 추가하기` : `일주일에 ${more}번 더 하기` });
+  }
+  {
+    const base = { key:"cardio", icon:"steps", name:"유산소", u:"분", scope:scopeSum, goal:"주 150분 권장", goalV:0, bars:bars(d=>d.cardioMin, ()=> cardioWeek>=150?C.good:C.accent, v=>fmtMin(v), v=>Math.round(v)),
+      extra: cardioSessions ? [...cardioTypes.map(([l, v])=>[l, fmtMin(v)]), burned>0 ? ["태운 칼로리", `${comma(burned)}kcal`] : null].filter(Boolean) : [] };
+    const left = 150-cardioWeek;
+    metrics.push(!cardioSessions ? { ...base, ...none, tip:"캘린더에서 유산소를 남기면 여기에 쌓여요" }
+      : range==="day" ? { ...base, s:"good", pct:1, v:cardioMin, gap:"오늘 했어요", tip:"물 한 잔 더 마시기" }
+      : left<=0 ? { ...base, s:"good", pct:1, v:cardioWeek, gap:"채웠어요", tip:"지금만큼만 하면 돼요" }
+      : { ...base, s:"warn", pct:cardioWeek/150, v:cardioWeek, gap:`${left}분 모자라요`, tip: left>30 ? `일주일에 30분씩 ${Math.ceil(left/30)}번 더 하기` : `일주일에 ${left}분만 더 하기` });
+  }
+  // 공부를 쉬는 중이면 뺀다
+  if (studying) {
+    const per = totalStudy/nDays/60, h = (v)=>show1(v/60);
+    const base = { key:"study", icon:"book", name:"공부", u:"시간", scope:scopeAvg, goal:"", goalV:0, bars:bars(d=>d.studyMin, ()=>STUDY_ACCENT, v=>fmtMin(v), v=>h(v)) };
+    metrics.push(totalStudy ? { ...base, s:"good", pct:1, v:show1(per), gap:`모두 ${fmtMin(totalStudy)}`, tip: range==="day" ? "오늘도 했어요" : `${nDays}일 중 ${perDay.filter(d=>d.studyMin>0).length}일 했어요` } : { ...base, ...none, tip:"공부 탭에서 시간을 재면 쌓여요" });
+  }
+  const moodDays = perDay.filter(d=>d.mood>0);
+  if (moodDays.length) {
+    const m = avg(moodDays, d=>d.mood), word = (v)=>MOODS.find(x=>x.v===Math.round(v))?.label || "";
+    metrics.push({ key:"mood", icon:"smile", name:"기분", u:"", scope:scopeAvg, goal:"5점 만점", goalV:0, bars:bars(d=>d.mood, (d, v)=>v>=4?C.good:v>=3?C.accent:"#FF9A5C", v=>word(v), v=>v), s: m>=3.5?"good":"warn", pct:m/5, v:word(m), gap:`${m.toFixed(1)}점`,
+      tip: m>=3.5 ? "대체로 좋은 편이에요" : m>=2.5 ? "보통이에요" : "가라앉은 날이 많았어요" });
+  }
+  if (data.habits.length) {
+    const n = data.habits.length, rate = Math.round(perDay.reduce((s,d)=>s+d.habits,0)/(n*nDays)*100);
+    metrics.push({ key:"habits", icon:"target", name:"습관", u:"%", scope:scopeAvg, goal:`습관 ${n}개`, goalV:n, bars:bars(d=>d.habits, min(n), v=>`${n}개 중 ${v}개`, v=>v), s: rate>=80?"good":"warn", pct:rate/100, v:rate,
+      gap: rate>=80 ? "잘 지켰어요" : rate>=50 ? "절반쯤 했어요" : "많이 빠졌어요", tip: rate>=80 ? "지금처럼만 하면 돼요" : "제일 쉬운 것 하나부터 챙기기" });
+  }
+  const cur = metrics.find(m=>m.key===sel) || metrics[0];
 
-  // 밀기·당기기·하체 밸런스
-  const GROUPS = [
-    { key:"밀기", color:C.accent, parts:["가슴","가슴안쪽","어깨","삼두"] },
-    { key:"당기기", color:C.info, parts:["등","후면어깨","이두"] },
-    { key:"하체", color:C.good, parts:["하체","둔근"] },
-    { key:"코어", color:C.amber, parts:["복근"] },
-  ];
-  const groupVol = GROUPS.map(g=>({ ...g, sets: g.parts.reduce((s,p)=>s+(volumeByPart[p]||0),0) }));
-  const maxGroup = Math.max(1, ...groupVol.map(g=>g.sets));
-  const pushV = groupVol[0].sets, pullV = groupVol[1].sets;
-  const balanceWarn = (pushV>0 && pullV>0 && (pushV/pullV>1.5 || pullV/pushV>1.5))
-    ? (pushV>pullV ? `밀기가 당기기보다 많아요 (${pushV}:${pullV}). 자세·어깨 균형을 위해 당기기(등·이두)를 늘려보세요.`
-                   : `당기기가 밀기보다 많아요 (${pushV}:${pullV}). 밀기(가슴·어깨·삼두)를 조금 더 채워보세요.`)
-    : null;
-
-  // 연속 기록 (현재 + 역대 최고)
-  // e.creatine은 지금은 안 쓰는 옛 필드다. 판정에서 빼면 예전에 크레아틴만 체크한 날이
-  // "기록 없는 날"로 바뀌어 연속 기록이 끊겨 보이므로 그대로 둔다.
+  // ---------- 아래 목록 ----------
+  // e.creatine은 지금은 안 쓰는 옛 필드다. 빼면 예전에 크레아틴만 체크한 날이 "기록 없는 날"로 바뀌어 연속 기록이 끊겨 보이므로 그대로 둔다.
   const hasLog = (e)=> !!(e && ((e.foods&&e.foods.length)||didWorkout(e)||e.sleep||e.water||e.creatine||e.mood||e.diary));
   const streaks = [
-    { key:"기록", icon:"📝", color:C.accent, ...streakInfo(data.schedule, (kk)=>hasLog(data.schedule[kk])) },
-    { key:"단백질 목표", icon:"🥩", color:C.good, ...(target ? streakInfo(data.schedule, (kk)=>(data.schedule[kk]?.foods||[]).reduce((s,f)=>s+num(f.protein),0) >= target.low) : {current:0,best:0}) },
-    { key:"주간 운동 목표", icon:"💪", color:C.info, unit:"주", ...weekStreakInfo(data) },
+    { key:"매일 기록", unit:"일", ...streakInfo(data.schedule, (kk)=>hasLog(data.schedule[kk])) },
+    { key:"단백질 목표", unit:"일", ...(target ? streakInfo(data.schedule, (kk)=>(data.schedule[kk]?.foods||[]).reduce((s,f)=>s+num(f.protein),0) >= target.low) : {current:0,best:0}) },
+    { key:"주간 운동 목표", unit:"주", ...weekStreakInfo(data) },
   ];
-  const anyStreak = streaks.some(s=>s.best>0);
-
-  // 유산소 집계 (기간 내 세션·시간·소모 kcal + 종류별)
-  const cardioDays = perDay.filter(d=>d.cardioMin>0 || d.kcalOut>0);
-  const cardioSessions = cardioDays.length;
-  const cardioMinTotal = perDay.reduce((s,d)=>s+d.cardioMin,0);
-  const cardioKcalTotal = perDay.reduce((s,d)=>s+d.kcalOut,0);
-  const cardioAvgMin = cardioSessions ? Math.round(cardioMinTotal/cardioSessions) : 0;
-  const cardioByType = Object.keys(CARDIO).map((k)=>{
-    const ds = perDay.filter(d=>d.cardioType===k);
-    return { k, ...cardioInfo(k), sessions:ds.length, min:ds.reduce((s,d)=>s+d.cardioMin,0), kcal:ds.reduce((s,d)=>s+d.kcalOut,0) };
-  }).filter(t=>t.sessions>0).sort((a,b)=>b.min-a.min);
-  const maxCardioType = Math.max(1, ...cardioByType.map(t=>t.min));
-  const cardioMaxDay = Math.max(1, ...perDay.map(d=>d.cardioMin));
-  // 주당 유산소 시간 (WHO 권장 주 150분 대비)
-  const cardioPerWeek = nDays>0 ? Math.round(cardioMinTotal/nDays*7) : 0;
-
-  // 상태 판정: good(초록)/warn(노랑)/bad(빨강)/none(회색)
-  const S = { good:C.good, warn:C.amber, bad:C.danger, none:C.muted };
-  // 목표 대비 달성 여부 → 상태 + 코멘트
-  const proteinStat = () => {
-    if (!target) return { s:"none", msg:"몸무게 입력 필요" };
-    if (avgProtein >= target.low) return { s:"good", msg:`목표 ${target.low}g 이상 달성` };
-    if (avgProtein >= target.low*0.8) return { s:"warn", msg:`목표보다 ${target.low-avgProtein}g 부족` };
-    return { s:"bad", msg:`목표보다 ${target.low-avgProtein}g 많이 부족` };
-  };
-  const netStat = () => {
-    if (avgNet==null) return { s:"none", msg:"프로필 입력 필요" };
-    const diff = avgNet - surplus;
-    if (Math.abs(diff) <= 150) return { s:"good", msg:`목표(${surplus>=0?"+":""}${surplus}) 근처 유지` };
-    if (avgNet > surplus) return { s:"warn", msg:`목표보다 +${diff}kcal 초과 섭취` };
-    return { s:"warn", msg:`목표보다 ${diff}kcal 적게 섭취` };
-  };
-  const sugarStat = () => {
-    if (!mt) return { s:"none", msg:"프로필 입력 필요" };
-    if (avgSugar <= mt.sugar) return { s:"good", msg:`상한 ${mt.sugar}g 이내` };
-    return { s:"bad", msg:`상한보다 ${avgSugar-mt.sugar}g 초과` };
-  };
-  const sleepStat = () => {
-    if (avgSleep==null) return { s:"none", msg:"기록 없음" };
-    if (avgSleep >= 7) return { s:"good", msg:"충분한 수면" };
-    if (avgSleep >= 6) return { s:"warn", msg:"조금 부족" };
-    return { s:"bad", msg:"수면 부족" };
-  };
-  const workoutStat = () => {
-    const perWeek = workoutCount / (nDays/7);
-    if (perWeek >= 4.5) return { s:"good", msg:`주 ${(perWeek).toFixed(1)}회 페이스` };
-    if (perWeek >= 3) return { s:"warn", msg:`주 ${(perWeek).toFixed(1)}회 페이스` };
-    return { s:"bad", msg:`주 ${(perWeek).toFixed(1)}회 페이스` };
-  };
-  const cardioStat = () => {
-    if (cardioSessions===0) return { s:"none", msg:"기록 없음" };
-    if (cardioPerWeek >= 150) return { s:"good", msg:`주 ${cardioPerWeek}분 · 권장량 달성` };
-    if (cardioPerWeek >= 75) return { s:"warn", msg:`주 ${cardioPerWeek}분 · 권장 150분` };
-    return { s:"bad", msg:`주 ${cardioPerWeek}분 · 조금 더 늘려보세요` };
-  };
-  const studyStat = () => {
-    if (totalStudy===0) return { s:"none", msg:"기록 없음" };
-    return { s:"good", msg:`총 ${fmtMin(totalStudy)}` };
-  };
-  const waterStat = () => {
-    if (num(avgWater)===0) return { s:"none", msg:"기록 없음" };
-    if (num(avgWater) >= 6) return { s:"good", msg:"충분" };
-    return { s:"warn", msg:"조금 더 마셔요" };
-  };
-
-  const dayLabels = perDay.map((d)=> range==="month" ? d.dk.slice(8) : d.dk.slice(5).replace("-","/"));
+  const lifts = liftStats(data.schedule), prs = lifts.filter(x=>x.isPR && x.daysAgo<=14).length;
+  const vocab = data.vocab||[], mastered = vocab.filter(isMastered).length;
+  const cmpTitle = range==="day" ? "어제와 비교" : range==="week" ? "지난주와 비교" : "지난달과 비교";
+  const rate = coach.trend && !coach.trend.tooShort ? Math.round(coach.trend.perWeek*100)/100 : null;
+  const nAct = (coach.actions||[]).length;
   const rows = [
-    { key:"protein", icon:"🥩", label:"단백질", value:`${avgProtein}g`, sub: range==="day"?"오늘":"하루 평균", stat:proteinStat(),
-      series: perDay.map(d=>d.protein), goal: target?target.low:null, goalType:"min", unit:"g", color:C.good },
-    { key:"net", icon:"🔥", label:"칼로리 밸런스", value: avgNet!=null?`${avgNet>=0?"+":""}${avgNet}`:"—", sub:"하루 평균 (소모 반영)", stat:netStat(),
-      series: perDay.map(d=> d.hasFood&&d.net!=null ? d.kcalIn : 0), goal: tdee!=null?tdee+surplus:null, goalType:"cap", unit:"kcal 섭취", color:C.amber },
-    { key:"sugar", icon:"🍬", label:"당류", value:`${avgSugar}g`, sub:"하루 평균", stat:sugarStat(),
-      series: perDay.map(d=>d.sugar), goal: mt?mt.sugar:null, goalType:"cap", unit:"g", color:"#FF9BB8" },
-    { key:"workout", icon:"💪", label:"운동", value:`${workoutCount}회`, sub: range==="day"?"오늘":`${nDays}일 중`, stat:workoutStat(),
-      series: perDay.map(d=>d.worked?1:0), goal:null, unit:"", color:C.accent },
-    { key:"cardio", icon:"🏃", label:"유산소", value: fmtMin(cardioMinTotal), sub: range==="day"?"오늘":`${cardioSessions}회 · ${nDays}일 중`, stat:cardioStat(),
-      series: perDay.map(d=>d.cardioMin), goal:null, unit:"분", color:C.amber },
-    { key:"sleep", icon:"😴", label:"수면", value: avgSleep!=null?`${avgSleep}h`:"—", sub:"하루 평균", stat:sleepStat(),
-      series: perDay.map(d=>d.sleep), goal:7, goalType:"min", unit:"시간", color:SLEEP_ACCENT },
-    // 공부를 쉬는 중이면 공부 줄은 빼서 종합 점수에도 넣지 않는다
-    studying ? { key:"study", icon:"📚", label:"공부", value: fmtMin(avgStudy), sub:"하루 평균", stat:studyStat(),
-      series: perDay.map(d=>d.studyMin), goal:null, unit:"분", color:STUDY_ACCENT } : null,
-    { key:"water", icon:"💧", label:"물", value:`${avgWater}잔`, sub:"하루 평균", stat:waterStat(),
-      series: perDay.map(d=>d.water), goal:6, goalType:"min", unit:"잔", color:"#6FB9F2" },
-  ].filter(Boolean);
-
-  // 기분 평균 (기록된 날만)
-  const moodDays = perDay.filter(d=>d.mood>0);
-  const avgMood = moodDays.length ? (moodDays.reduce((s,d)=>s+d.mood,0)/moodDays.length) : null;
-  if (avgMood!=null) {
-    rows.push({ key:"mood", icon:"🙂", label:"기분", value: MOODS.find(m=>m.v===Math.round(avgMood))?.emoji||`${avgMood.toFixed(1)}`, sub:"평균",
-      stat: avgMood>=3.5?{s:"good",msg:"대체로 좋은 편"}:avgMood>=2.5?{s:"warn",msg:"보통"}:{s:"bad",msg:"가라앉은 날이 많아요"},
-      series: perDay.map(d=>d.mood), goal:null, unit:"", color:"#F7C325" });
-  }
-
-  // 습관 이행률
-  if (data.habits.length>0) {
-    const habitTotals = days.map((dk)=>{
-      const lg = data.schedule[dk]?.habitLog||{};
-      return data.habits.filter(h=>lg[h.id]).length;
-    });
-    const totalDone = habitTotals.reduce((a,b)=>a+b,0);
-    const totalPossible = data.habits.length * nDays;
-    const rate = totalPossible ? Math.round(totalDone/totalPossible*100) : 0;
-    rows.push({ key:"habits", icon:"✅", label:"습관 이행률", value:`${rate}%`, sub:`${data.habits.length}개 습관`,
-      stat: rate>=80?{s:"good",msg:"잘 지키고 있어요"}:rate>=50?{s:"warn",msg:"절반 정도"}:{s:"bad",msg:"더 챙겨봐요"},
-      series: habitTotals, goal:null, unit:"개", color:C.good });
-  }
-
-  // 종합 점수: 판정 가능한 지표 중 good 비율
-  const judged = rows.filter(r=>r.stat.s!=="none");
-  const goodCount = judged.filter(r=>r.stat.s==="good").length;
-  const scorePct = judged.length ? Math.round(goodCount/judged.length*100) : 0;
-  const scoreColor = scorePct>=70 ? S.good : scorePct>=40 ? S.warn : S.bad;
-  const badItems = judged.filter(r=>r.stat.s==="bad" || r.stat.s==="warn").map(r=>r.label);
+    { key:"coach", label:"이번 주 코칭", value: !coach.ok ? "기록 필요" : nAct ? `고칠 것 ${nAct}개` : "잘하고 있어요" },
+    { key:"cmp", label:cmpTitle, value: !prev.hasData ? "기록 없음" : better ? `${better}개 좋아짐` : "좋아진 것 없음" },
+    { key:"weight", label:"체중 추세", value: rate==null ? "측정 필요" : Math.abs(rate)<0.005 ? "그대로" : `주 ${Math.abs(rate)}kg ${rate>0?"증가":"감소"}`, onClick:()=>goToTab("body") },
+    { key:"streak", label:"연속 기록", value: streaks[0].current>0 ? `${streaks[0].current}일째` : "0일" },
+    { key:"lift", label:"중량 성장", value: prs ? `최고 기록 ${prs}개` : lifts.length ? `${lifts.length}종목` : "기록 없음" },
+    { key:"pattern", label:"내 패턴", value: patterns.ok ? (patterns.findings.length ? `${patterns.findings.length}개 찾음` : "아직 없음") : `${patterns.need}일 더 필요` },
+    studying && vocab.length ? { key:"vocab", label:"단어장 진도", value:`${Math.round(mastered/vocab.length*100)}%` } : null,
+  ].filter(Boolean).map(r=>({ onClick:()=>setOpen(r.key), ...r }));
+  const title = rows.find(r=>r.key===open)?.label;
 
   return (
-    <div style={{ padding:"22px 18px 8px" }}>
-      <div style={{ ...disp, fontSize:28 }}>통계</div>
-
-      {/* 기간 전환 */}
-      <div style={{ display:"flex", gap:6, marginTop:14, background:C.surface2, padding:4, borderRadius:8 }}>
-        {[["day","일간"],["week","주간"],["month","월간"]].map(([k,label])=>(
-          <button key={k} onClick={()=>setRange(k)} style={{
-            flex:1, padding:"10px 0", borderRadius:6, border:"none", cursor:"pointer", fontSize:14, fontWeight:700,
-            background: range===k ? C.surface : "transparent",
-            color: range===k ? C.accent : C.muted,
-          }}>{label}</button>
-        ))}
-      </div>
-
-      {/* 종합 카드 */}
-      <GlassCard glow={scoreColor}>
-        <Row><span style={lbl}>종합 · {rangeLabel(range)}</span></Row>
-        <div style={{ display:"flex", alignItems:"center", gap:16, marginTop:12 }}>
-          <GaugeRing pct={scorePct} color={scoreColor} size={92} stroke={10} label="점" />
-          <div style={{ flex:1, minWidth:0 }}>
-            <div style={{ fontSize:16, fontWeight:700, color:scoreColor }}>
-              {scorePct>=70?"아주 잘 지켰어요":scorePct>=40?"무난했어요":"조금 아쉬워요"}
-            </div>
-            <div style={{ fontSize:13, color:C.muted, marginTop:4, lineHeight:1.5 }}>
-              {judged.length===0 ? "기록을 쌓으면 분석이 나와요" :
-                badItems.length===0 ? "모든 지표가 목표를 잘 지켰어요" :
-                `보완하면 좋을 것: ${badItems.join(", ")}`}
-            </div>
-          </div>
+    <div style={{ paddingBottom:76 }}>{/* 떠 있는 + 버튼이 마지막 줄을 가리지 않게 */}
+      <header style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"18px 16px 0 20px" }}>
+        <h1 style={{ ...disp, margin:0, fontSize:26, lineHeight:1.2 }}>통계</h1>
+        <div style={{ display:"flex", background:C.surface, borderRadius:8 }}>
+          {[["day","일간"],["week","주간"],["month","월간"]].map(([k,label])=>(
+            <button key={k} onClick={()=>{ setRange(k); setPart(null); }} aria-pressed={range===k} style={{ width:50, height:44, border:"none", borderRadius:8, cursor:"pointer", fontSize:14, padding:0,
+              fontWeight: range===k?700:400, background: range===k?C.accent:"none", color: range===k?C.ink:C.muted }}>{label}</button>
+          ))}
         </div>
-      </GlassCard>
+      </header>
 
-      <CoachCard data={data} tdee={tdee} weight={weight} target={target} mutate={mutate} />
+      <MetricPicker metrics={metrics} sel={cur.key} onSel={setSel} />
+      <MetricPanel m={cur} many={range==="month"} />
 
-      <PatternCard data={data} />
+      <section style={{ padding:"32px 20px 0" }}>
+        <h2 style={{ ...disp, margin:0, fontSize:24, lineHeight:1.25 }}>
+          {part ? `${part} ${sets[part]}세트` : !totalSets ? (range==="day" ? "오늘은 아직이에요" : "운동 기록이 없어요") : range!=="day" && missed.length ? emptyTitle(missed) : range==="day" ? `오늘 ${totalSets}세트 했어요` : "골고루 했어요"}
+        </h2>
+        <p style={{ margin:"4px 0 0", fontSize:15, color:C.muted, lineHeight:1.5 }}>
+          {part ? (range==="day" ? (sets[part] ? "오늘 한 부위예요" : "오늘은 안 했어요") : sets[part]>=10 ? "충분히 했어요" : `${show1(rd1(10-sets[part]))}세트 더 하면 꽉 차요`)
+            : !totalSets ? "오늘 탭 운동 기록에서 부위를 누르면 색이 채워져요"
+            : lean || `${range==="day"?"오늘":range==="week"?"최근 7일":"최근 30일"} ${totalSets}세트, 부위를 누르면 자세히`}
+        </p>
+        <BodyMap sets={sets} full={full} pick={part} onPick={(k)=>setPart(part===k?null:k)} parts={PARTS} missed={range==="day"?[]:missed} unit={range==="month"?"주 평균":"주"} />
+      </section>
 
-      {/* 단어장 진도 — 공부 탭에만 있으면 성과가 안 보여서 (13번) */}
-      {(data.vocab||[]).length>0 && studying && (()=>{
-        const v = data.vocab;
-        const mastered = v.filter(isMastered).length;
-        const pct = Math.round(mastered/v.length*100);
-        const starred = v.filter(x=>x.starred).length;
-        const wrongN = v.filter(isOftenWrong).length;
-        const reviewedToday = v.filter(x=>x.lastReview===todayKey()).length;
-        // 기간 안에 복습한 단어 수
-        const reviewedInRange = v.filter(x=>x.lastReview && days.includes(x.lastReview)).length;
-        return (
-          <Card>
-            <Row><span style={lbl}>단어장 진도</span>
-              <span style={{ fontSize:12, color:C.muted }}>{v.length}개 등록</span>
-            </Row>
-            <div style={{ display:"flex", alignItems:"baseline", gap:8, marginTop:12 }}>
-              <span style={{ fontSize:28, fontWeight:700, color:STUDY_ACCENT, letterSpacing:-1 }}>{mastered}</span>
-              <span style={{ fontSize:14, color:C.muted }}>개 외움 ({pct}%)</span>
-            </div>
-            <div style={{ height:8, background:C.surface2, borderRadius:3, overflow:"hidden", marginTop:9 }}>
-              <div style={{ width:`${pct}%`, height:"100%", borderRadius:3,
-                background:STUDY_ACCENT }} />
-            </div>
-            <div style={{ display:"flex", gap:6, marginTop:11 }}>
-              {[["기간 내 복습", `${reviewedInRange}개`, STUDY_ACCENT],
-                ["오늘 복습", `${reviewedToday}개`, reviewedToday>0?C.good:C.muted],
-                ["★ 별표", `${starred}개`, "#F7C325"],
-                ["자주 틀림", `${wrongN}개`, wrongN>0?C.danger:C.muted]].map(([label,val,col])=>(
-                <div key={label} style={{ flex:1, minWidth:0, background:C.surface2, borderRadius:6, padding:"9px 5px", textAlign:"center" }}>
-                  <div style={{ fontSize:10, color:C.muted, fontWeight:600 }}>{label}</div>
-                  <div style={{ fontSize:14, fontWeight:700, color:col, marginTop:2 }}>{val}</div>
-                </div>
-              ))}
-            </div>
-            {reviewedInRange===0 && (
-              <div style={{ fontSize:12, color:C.amber, marginTop:9, fontWeight:600 }}>
-                {rangeLabel(range)} 동안 복습한 단어가 없어요. 공부 탭에서 퀴즈를 풀어보세요.
+      <ListRows rows={rows} style={{ marginTop:34 }} />
+
+      {open && title && (
+        <InfoSheet title={title} onClose={()=>setOpen(null)}>
+          {open==="coach" && <CoachSheet data={data} rep={coach} mutate={mutate} />}
+          {open==="pattern" && <PatternSheet rep={patterns} />}
+          {open==="lift" && <LiftProgress schedule={data.schedule} mutate={mutate} />}
+          {open==="cmp" && (!prev.hasData ? <div style={{ ...small, marginTop:12 }}>비교할 지난 기록이 아직 없어요.</div> : cmp.map((c)=>{
+            const good = !c.d || !c.good ? null : c.good(c.d);
+            return (
+              <div key={c.label} style={{ display:"flex", alignItems:"center", minHeight:54, borderBottom:`1px solid ${C.line}`, fontSize:16 }}>
+                <span style={{ flex:1, fontWeight:600 }}>{c.label}</span>
+                <span style={{ ...disp, fontSize:20 }}>{c.cur}</span>
+                <span style={{ width:112, textAlign:"right", fontSize:15, fontWeight:700, color: good===null?C.muted:good?C.good:"#FF9A5C" }}>{!c.d ? "그대로" : `${c.d>0?"▲":"▼"} ${c.time ? fmtMin(Math.abs(c.d)) : `${comma1(Math.abs(c.d))}${c.unit}`}`}</span>
               </div>
-            )}
-          </Card>
-        );
-      })()}
-
-      {/* 연속 기록 (스트릭) */}
-      {anyStreak && (
-        <Card>
-          <Row><span style={lbl}>연속 기록</span><span style={{ fontSize:12, color:C.muted }}>현재 · 최고</span></Row>
-          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, marginTop:12 }}>
-            {streaks.map((s)=>{
-              const active = s.current>0;
-              return (
-                <div key={s.key} style={{ background:C.surface2, borderRadius:6, padding:"11px 12px",
-                  border:`1px solid ${active?tint(s.color,0.4):"transparent"}` }}>
-                  <div style={{ fontSize:12, color:C.muted, fontWeight:600 }}><Ico e={s.icon} /> {s.key}</div>
-                  <div style={{ display:"flex", alignItems:"baseline", gap:5, marginTop:4 }}>
-                    <span style={{ fontSize:22, fontWeight:700, color: active?s.color:C.muted }}>{s.current}</span>
-                    <span style={{ fontSize:12, color:C.muted }}>{s.unit||"일"}</span>
-                  </div>
-                  <div style={{ fontSize:11, color:C.muted, marginTop:2 }}>최고 {s.best}{s.unit||"일"}</div>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-      )}
-
-      {/* 지난 기간 대비 */}
-      <Card>
-        <Row><span style={lbl}>{compareLabel(range)}</span></Row>
-        {!prev.hasData ? (
-          <div style={{ color:C.muted, fontSize:13, marginTop:10, lineHeight:1.6 }}>
-            비교할 이전 {range==="day"?"날":"기간"} 기록이 아직 없어요. 꾸준히 기록하면 {compareLabel(range)} 변화가 여기 나타나요.
-          </div>
-        ) : (
-          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, marginTop:12 }}>
-            {cmpItems.map((it)=>{
-              const dv = deltaView(it);
-              return (
-                <div key={it.label} style={{ background:C.surface2, borderRadius:6, padding:"11px 12px" }}>
-                  <div style={{ fontSize:12, color:C.muted, fontWeight:600 }}><Ico e={it.icon} /> {it.label}</div>
-                  <div style={{ fontSize:18, fontWeight:700, marginTop:4 }}>{it.cur}</div>
-                  <div style={{ fontSize:12, fontWeight:700, color:dv.color, marginTop:3 }}>{dv.text}</div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Card>
-
-      {/* 중량 성장 */}
-      <LiftProgressCard schedule={data.schedule} mutate={mutate} />
-
-      {/* 부위별 볼륨 */}
-      <Card>
-        <Row><span style={lbl}>부위별 볼륨 · {rangeLabel(range)}</span>
-          {hasAnyVolume && <span style={{ fontSize:12, color:C.muted }}>총 {volumeEntries.reduce((s,[,v])=>s+v,0)}세트</span>}
-        </Row>
-        {!hasAnyVolume ? (
-          <div style={{ color:C.muted, fontSize:13, marginTop:10, lineHeight:1.6 }}>
-            아직 부위 기록이 없어요. 오늘 탭의 <b style={{color:C.text}}>운동 기록</b>에서 부위별 세트수를 남기면 여기에 분석이 떠요.
-          </div>
-        ) : (
-          <>
-            <div style={{ display:"flex", gap:6, marginTop:12 }}>
-              {groupVol.filter(g=>g.sets>0).map((g)=>(
-                <div key={g.key} style={{ flex:1, minWidth:0, background:C.surface2, borderRadius:6, padding:"9px 8px", textAlign:"center" }}>
-                  <div style={{ fontSize:11, color:C.muted, fontWeight:600 }}>{g.key}</div>
-                  <div style={{ fontSize:18, fontWeight:700, color:g.color, marginTop:2 }}>{g.sets}</div>
-                  <div style={{ height:4, background:C.line, borderRadius:3, marginTop:6, overflow:"hidden" }}>
-                    <div style={{ width:`${Math.round(g.sets/maxGroup*100)}%`, height:"100%", background:g.color, borderRadius:3 }} />
-                  </div>
-                </div>
-              ))}
+            );
+          }))}
+          {open==="streak" && streaks.map((s)=>(
+            <div key={s.key} style={{ display:"flex", alignItems:"center", minHeight:64, borderBottom:`1px solid ${C.line}` }}>
+              <span style={{ flex:1, fontSize:16, fontWeight:600 }}>{s.key}</span>
+              <span style={{ ...disp, fontSize:30, color: s.current>0?C.accent:C.muted }}>{s.current}<span style={{ fontSize:16 }}>{s.unit}</span></span>
+              <span style={{ width:92, textAlign:"right", fontSize:14, color:C.muted }}>최고 {s.best}{s.unit}</span>
             </div>
-            {balanceWarn && (
-              <div style={{ marginTop:9, padding:"9px 12px", background:tint(C.amber,0.1), border:`1px solid ${tint(C.amber,0.35)}`, borderRadius:6 }}>
-                <span style={{ fontSize:12, color:C.amber, fontWeight:600 }}>{balanceWarn}</span>
-              </div>
-            )}
-            <div style={{ height:1, background:C.line, margin:"14px 0 2px" }} />
-            <div style={{ marginTop:12 }}>
-              {volumeEntries.filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([p,v])=>(
-                <div key={p} style={{ display:"flex", alignItems:"center", gap:10, marginBottom:8 }}>
-                  <span style={{ fontSize:13, fontWeight:600, width:58, flexShrink:0 }}>{p}</span>
-                  <div style={{ flex:1, height:16, background:C.surface2, borderRadius:3, overflow:"hidden" }}>
-                    <div style={{ width:`${Math.round(v/maxVol*100)}%`, height:"100%", borderRadius:3,
-                      background:C.accent, transition:"width .3s" }} />
-                  </div>
-                  <span style={{ fontSize:13, fontWeight:700, color:C.accent, width:48, textAlign:"right", flexShrink:0 }}>{v}세트</span>
-                </div>
-              ))}
-            </div>
-            {missedParts.length>0 && (
-              <div style={{ marginTop:10, padding:"9px 12px", background:tint(C.amber,0.1), border:`1px solid ${tint(C.amber,0.35)}`, borderRadius:6 }}>
-                <span style={{ fontSize:12, color:C.amber, fontWeight:600 }}>{rangeLabel(range)} 안 한 부위: {missedParts.join(" · ")}</span>
-              </div>
-            )}
-          </>
-        )}
-      </Card>
-
-      {/* 유산소 */}
-      <Card>
-        <Row><span style={lbl}>유산소 · {rangeLabel(range)}</span>
-          {cardioSessions>0 && <span style={{ fontSize:12, color:C.muted }}>{cardioSessions}회 · {fmtMin(cardioMinTotal)}</span>}
-        </Row>
-        {cardioSessions===0 ? (
-          <div style={{ color:C.muted, fontSize:13, marginTop:10, lineHeight:1.6 }}>
-            아직 유산소 기록이 없어요. 캘린더에서 날짜를 열고 <b style={{color:C.text}}>유산소</b>에 종류·시간을 남기면 여기에 분석이 떠요.
-          </div>
-        ) : (
-          <>
-            <div style={{ display:"flex", gap:6, marginTop:12 }}>
-              {[["총 시간", fmtMin(cardioMinTotal), C.amber],
-                ["소모 kcal", cardioKcalTotal>0?`${cardioKcalTotal}`:"—", "#FF9A5C"],
-                ["회당 평균", `${cardioAvgMin}분`, "#4FC27E"]].map(([label,val,col])=>(
-                <div key={label} style={{ flex:1, minWidth:0, background:C.surface2, borderRadius:6, padding:"10px 8px", textAlign:"center" }}>
-                  <div style={{ fontSize:11, color:C.muted, fontWeight:600 }}>{label}</div>
-                  <div style={{ fontSize:18, fontWeight:700, color:col, marginTop:3 }}>{val}</div>
-                </div>
-              ))}
-            </div>
-
-            {/* 일별 시간 그래프 */}
-            {range!=="day" && (<>
-              <div style={{ fontSize:12, color:C.muted, margin:"16px 0 6px" }}>일별 유산소 시간</div>
-              <div style={{ display:"flex", alignItems:"flex-end", gap:3, height:80 }}>
-                {perDay.map((d,i)=>(
-                  <div key={d.dk} style={{ flex:1, minWidth:0, display:"flex", flexDirection:"column", alignItems:"center", gap:3 }}>
-                    <div style={{ flex:1, width:"100%", display:"flex", alignItems:"flex-end" }}>
-                      <div title={`${d.cardioMin}분`} style={{ width:"100%", height:`${d.cardioMin>0?Math.max(6,Math.round(d.cardioMin/cardioMaxDay*100)):0}%`,
-                        background: d.cardioType?cardioInfo(d.cardioType).color:C.line, borderRadius:"4px 4px 2px 2px", transition:"height .3s" }} />
-                    </div>
-                    {range==="week" && <span style={{ fontSize:10, color:C.muted, whiteSpace:"nowrap" }}>{d.dk.slice(8)}</span>}
-                  </div>
-                ))}
-              </div>
-            </>)}
-
-            {/* 종류별 */}
-            <div style={{ fontSize:12, color:C.muted, margin:"16px 0 8px" }}>종류별</div>
-            {cardioByType.map((t)=>(
-              <div key={t.k} style={{ display:"flex", alignItems:"center", gap:10, marginBottom:8 }}>
-                <span style={{ fontSize:12, fontWeight:600, width:66, flexShrink:0, color:t.color }}>{t.label}</span>
-                <div style={{ flex:1, height:14, background:C.surface2, borderRadius:3, overflow:"hidden" }}>
-                  <div style={{ width:`${Math.round(t.min/maxCardioType*100)}%`, height:"100%", borderRadius:3,
-                    background:t.color, transition:"width .3s" }} />
-                </div>
-                <span style={{ fontSize:12, fontWeight:700, color:t.color, width:70, textAlign:"right", flexShrink:0 }}>
-                  {fmtMin(t.min)} · {t.sessions}회
-                </span>
-              </div>
+          ))}
+          {open==="vocab" && (<>
+            <div style={{ ...disp, fontSize:44, marginTop:12 }}>{mastered}<span style={{ fontSize:20 }}>개 외움</span></div>
+            <div style={{ height:14, background:C.surface2, borderRadius:4, overflow:"hidden", marginTop:12 }}><div style={{ width:`${mastered/vocab.length*100}%`, height:"100%", background:STUDY_ACCENT }} /></div>
+            {[["모두", vocab.length], ["오늘 복습", vocab.filter(x=>x.lastReview===today).length], [`${rangeLabel(range)} 복습`, vocab.filter(x=>x.lastReview && days.includes(x.lastReview)).length], ["별표", vocab.filter(x=>x.starred).length], ["자주 틀림", vocab.filter(isOftenWrong).length]]
+              .filter((r, i)=>!(i===2 && range==="day")).map(([l, v])=>(
+              <div key={l} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", minHeight:48, borderBottom:`1px solid ${C.line}`, fontSize:16 }}><span>{l}</span><b style={{ fontWeight:700 }}>{v}개</b></div>
             ))}
-
-            {/* 주당 페이스 */}
-            {range!=="day" && (
-              <div style={{ marginTop:12, padding:"10px 12px", borderRadius:6,
-                background: cardioPerWeek>=150?tint(C.good,0.1):C.surface2,
-                border:`1px solid ${cardioPerWeek>=150?tint(C.good,0.4):"transparent"}` }}>
-                <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
-                  <span style={{ fontSize:12, fontWeight:600, color: cardioPerWeek>=150?C.good:C.text }}>
-                    주당 {cardioPerWeek}분 페이스
-                  </span>
-                  <span style={{ fontSize:11, color:C.muted }}>권장 150분</span>
-                </div>
-                <div style={{ height:6, background:C.line, borderRadius:3, overflow:"hidden" }}>
-                  <div style={{ width:`${Math.min(100,Math.round(cardioPerWeek/150*100))}%`, height:"100%", borderRadius:3,
-                    background: cardioPerWeek>=150?C.good:C.amber }} />
-                </div>
-                <div style={{ fontSize:11, color:C.muted, marginTop:6, lineHeight:1.5 }}>
-                  {cardioPerWeek>=150 ? "유산소 권장량을 채우고 있어요"
-                    : `권장까지 주 ${150-cardioPerWeek}분 더 — 벌크 중이면 이 정도가 심폐·체지방 관리에 적당해요`}
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </Card>
-
-      {/* 지표별 카드 */}
-      {rows.map((r)=>{
-        const open = expanded===r.key && range!=="day";
-        return (
-        <div key={r.key} onClick={()=> range!=="day" && setExpanded(open?null:r.key)}
-          style={{ background:C.surface, border:`1px solid ${open?tint(r.color||"#fff",0.5):"transparent"}`, borderRadius:8, padding:"13px 14px", marginTop:8,
-          cursor: range!=="day"?"pointer":"default", transition:"border-color .25s", boxShadow:"0 2px 10px rgba(0,0,0,0.18)" }}>
-          <div style={{ display:"flex", alignItems:"center", gap:12 }}>
-            <div style={{ width:4, alignSelf:"stretch", borderRadius:3, background:S[r.stat.s] }} />
-            <Ico e={r.icon} size={20} />
-            <div style={{ flex:1, minWidth:0 }}>
-              <div style={{ fontSize:14, fontWeight:700 }}>{r.label}</div>
-              <div style={{ fontSize:12, color: r.stat.s==="none"?C.muted:S[r.stat.s], marginTop:2, fontWeight:600 }}>{r.stat.msg}</div>
-            </div>
-            <div style={{ textAlign:"right", flexShrink:0 }}>
-              <div style={{ fontSize:18, fontWeight:700, color: r.stat.s==="none"?C.muted:C.text }}>{r.value}</div>
-              <div style={{ fontSize:11, color:C.muted, marginTop:1 }}>{r.sub}</div>
-            </div>
-            {range!=="day" && <span style={{ fontSize:12, color:C.muted, transform:open?"rotate(180deg)":"none", transition:"transform .25s" }}>▾</span>}
-          </div>
-          {open && (
-            <div className="fade-up">
-              <TrendBars values={r.series} labels={dayLabels} color={r.color||C.accent} goal={r.goal} goalType={r.goalType} unit={r.unit} />
-            </div>
-          )}
-        </div>
-        );
-      })}
-
-      <div style={{ fontSize:11, color:C.muted, textAlign:"center", margin:"16px 0 4px", lineHeight:1.5 }}>
-        {range!=="day" && <>카드를 탭하면 일별 추이 그래프가 펼쳐져요.<br/></>}
-        평균은 식단·수면 등 기록이 있는 날 기준이에요.<br/>
-        <span style={{ color:S.good }}>초록</span> 달성 · <span style={{ color:S.warn }}>노랑</span> 주의 · <span style={{ color:S.bad }}>빨강</span> 부족
-      </div>
-    </div>
-  );
-}
-
-// 기간 추이 막대 그래프 (목표선/상한선 표시 지원)
-
-function TrendBars({ values, labels, color, goal, goalType, unit }) {
-  const max = Math.max(1, ...values, goal||0);
-  const goalPct = goal!=null ? Math.min(100, goal/max*100) : null;
-  const many = values.length > 10; // 월간이면 라벨 간소화
-  return (
-    <div style={{ marginTop:10 }}>
-      <div style={{ position:"relative", display:"flex", alignItems:"flex-end", gap:many?1.5:3, height:64 }}>
-        {goalPct!=null && (
-          <div style={{ position:"absolute", left:0, right:0, bottom:`${goalPct}%`, borderTop:`1.5px dashed ${goalType==="cap"?C.danger:tint(color,0.7)}`, zIndex:1 }} />
-        )}
-        {values.map((v,i)=>{
-          const met = goal==null ? v>0 : (goalType==="cap" ? v<=goal : v>=goal);
-          const h = Math.max(v>0?4:0, Math.round(v/max*100));
-          return (
-            <div key={i} style={{ flex:1, height:"100%", display:"flex", alignItems:"flex-end" }}>
-              <div className="grow-bar" style={{ width:"100%", height:`${h}%`, borderRadius:many?2:4,
-                background: v===0 ? C.surface2 : met ? color : tint(color,0.35),
-                minHeight: v>0?4:2 }} />
-            </div>
-          );
-        })}
-      </div>
-      <div style={{ display:"flex", gap:many?1.5:3, marginTop:4 }}>
-        {values.map((_,i)=>(
-          <div key={i} style={{ flex:1, textAlign:"center", fontSize:10, color:C.muted }}>
-            {many ? (i%5===0 ? labels[i] : "") : labels[i]}
-          </div>
-        ))}
-      </div>
-      {goal!=null && (
-        <div style={{ fontSize:11, color:C.muted, marginTop:6 }}>
-          점선 = {goalType==="cap"?"상한":"목표"} {goal}{unit||""} · 진한 막대 = 달성일
-        </div>
+          </>)}
+        </InfoSheet>
       )}
     </div>
   );
 }
-
-// 원형 점수 링 (SVG)
-
-function GaugeRing({ pct, color, size=88, stroke=9, label, value }) {
-  const animPct = useCountUp(pct, 800);
-  const r = (size-stroke)/2, c = 2*Math.PI*r, off = c*(1-Math.min(100,animPct)/100);
-  const gid = "grad"+color.replace("#","");
-  return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ flexShrink:0 }}>
-      <defs>
-        <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={tint(color,0.6)} />
-          <stop offset="100%" stopColor={color} />
-        </linearGradient>
-      </defs>
-      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={C.surface2} strokeWidth={stroke} />
-      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={`url(#${gid})`} strokeWidth={stroke} strokeLinecap="round"
-        strokeDasharray={c} strokeDashoffset={off} transform={`rotate(-90 ${size/2} ${size/2})`}
-        style={{ filter:`drop-shadow(0 0 5px ${tint(color,0.5)})` }} />
-      <text x={size/2} y={size/2-3} textAnchor="middle" dominantBaseline="central" fill={color} fontSize={size*0.24} fontWeight="800">{value!=null?value:Math.round(animPct)}</text>
-      {label && <text x={size/2} y={size/2+size*0.18} textAnchor="middle" fill={C.muted} fontSize={size*0.1}>{label}</text>}
-    </svg>
-  );
-}
-
-// 캐릭터 마스코트
+const comma1 = (v) => Number.isInteger(v) ? v.toLocaleString() : v;

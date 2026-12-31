@@ -26,7 +26,7 @@ export default function App() {
   // 설정 항목이 몸 탭 여기저기에 흩어져 있어서, 어디서 바꾸는지 매번 헤매게 된다.
   // 탭만 옮기면 사용자가 다시 찾아 내려가야 하므로 "어느 카드로 갈지"를 함께 넘긴다.
   const [tabFocus, setTabFocus] = useState(null);
-  const [quickOpen, setQuickOpen] = useState(false);   // 빠른 기록 메뉴 (오늘 탭은 입력칸 옆 + 로 연다)
+  const [quickOpen, setQuickOpen] = useState(false);   // 빠른 기록 메뉴 (오늘·몸 탭은 아래 고정 버튼 옆 + 로 연다)
   const [foodSheet, setFoodSheet] = useState(false);   // 오늘 탭 음식 기록 시트
   const goToTab = (t, focus=null) => { setTab(t); setTabFocus(focus); setQuickOpen(false); window.scrollTo(0, 0); };
   const [data, setData] = useState(normalize({}));
@@ -351,15 +351,15 @@ export default function App() {
           {tab==="calendar" && <Calendar data={data} persist={persist} updateDay={updateDay} favProps={favProps} apiKey={data.profile.apiKey} customFoods={data.customFoods} routines={data.routines} mutate={mutate} />}
           {tab==="foods" && <Foods addFoodsToday={addFoodsToday} apiKey={data.profile.apiKey} customFoods={data.customFoods} mutate={mutate} schedule={data.schedule} favorites={data.favorites} mealSets={data.mealSets} target={proteinTarget()} tdee={tdeeNow()} surplus={surplusNow} addFavorite={addFavorite} removeFavorite={removeFavorite} barcodes={data.barcodes} foodPrefs={data.foodPrefs||{}} focus={tabFocus} onFocusDone={()=>setTabFocus(null)} />}
           {tab==="study" && <Study data={data} persist={persist} mutate={mutate} />}
-          {tab==="stats" && <Stats data={viewData} target={proteinTarget()} tdee={tdeeNow()} weight={latestWeight()} mutate={mutate} />}
-          {tab==="body" && <Body data={data} persist={persist} mutate={mutate} target={proteinTarget()} latestWeight={latestWeight()} tdee={computeTDEE(data.profile, latestWeight())} cloud={cloud} focus={tabFocus} onFocusDone={()=>setTabFocus(null)} />}
+          {tab==="stats" && <Stats data={viewData} target={proteinTarget()} tdee={tdeeNow()} weight={latestWeight()} mutate={mutate} goToTab={goToTab} />}
+          {tab==="body" && <Body data={data} persist={persist} mutate={mutate} target={proteinTarget()} latestWeight={latestWeight()} tdee={computeTDEE(data.profile, latestWeight())} cloud={cloud} focus={tabFocus} onFocusDone={()=>setTabFocus(null)} onQuick={()=>setQuickOpen(true)} />}
         </Suspense>
       </div>
       <CloudIncomingBanner incoming={incoming} onApply={applyIncoming} onDismiss={()=>setIncoming(null)} />
       <SaveBadge status={saveStatus} onRetry={flushWrite} />
-      <UndoToast lift={tab==="today"?66:0} state={undoState} onUndo={runUndo} onClose={()=>setUndoState(null)} />
+      <UndoToast lift={tab==="today"||tab==="body"?66:0} state={undoState} onUndo={runUndo} onClose={()=>setUndoState(null)} />
       <QuickAdd day={data.schedule[todayKey()] || emptyDay()} updateToday={(patch)=>updateDay(todayKey(), patch)}
-        weight={latestWeight()} open={quickOpen} setOpen={setQuickOpen} docked={tab==="today"}
+        weight={latestWeight()} open={quickOpen} setOpen={setQuickOpen} docked={tab==="today"||tab==="body"}
         onGoToday={()=>{ setTab("today"); setFoodSheet(true); }}
         onAddVocab={({term, meaning})=>mutate((prev)=>{
           const exists = (prev.vocab||[]).some(v=>String(v.term).trim().toLowerCase()===term.toLowerCase());
