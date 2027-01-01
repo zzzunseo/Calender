@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, Fragment } from "react";
 import { searchAll, searchFmtDate } from "../search.js";
-import { disp, TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, stepsToKcal, burnedKcal, MACRO_GOALS, MEASURE_INTERVAL, isStudying, rd1, macroTargets, planDate, QuickWorkoutBlock, CardioBlock, cardioKcal, didCardio, cardioGoalOf, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, Row, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList, busyStatus, weekStreak, normalSessions, busyKcalCut, sessionKcal, busyUsage, mondayOf, addDaysKey, BUSY_MAX_WEEKS, proteinRangeKg, busyPeriodOn, sortPlans, upcomingExams, activeDues, dDayLabel, planCat, planTimeLabel } from "../shared.jsx";
+import { disp, TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, changeFoodAmount, stepsToKcal, burnedKcal, MACRO_GOALS, MEASURE_INTERVAL, isStudying, rd1, macroTargets, planDate, QuickWorkoutBlock, CardioBlock, cardioKcal, didCardio, cardioGoalOf, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, Row, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList, busyStatus, weekStreak, normalSessions, busyKcalCut, sessionKcal, busyUsage, mondayOf, addDaysKey, BUSY_MAX_WEEKS, proteinRangeKg, busyPeriodOn, sortPlans, upcomingExams, activeDues, dDayLabel, planCat, planTimeLabel } from "../shared.jsx";
 import { Icon, Ico } from "../icons.jsx";
 import { Barbell, FoodPlateList, EnergyPanel, TodoRow, Tiles, Composer, COMPOSER_H, FoodSheet } from "./TodayParts.jsx";
 
@@ -662,7 +662,8 @@ export default function Today({ synced, data, updateDay, addFoodsToday, target, 
       </Fragment>);
     else if (key==="food") { if (day.foods.length) nodes.push(
       <FoodPlateList key="food" foods={day.foods} openId={openFood} setOpenId={setOpenFood} removeFood={removeFoodHere}
-        updateFood={(id,patch)=>updateDay(k,{foods:day.foods.map(f=>f.id===id?{...f,...patch}:f)})} {...favProps} />); }
+        updateFood={(id,patch)=>updateDay(k,{foods:day.foods.map(f=>f.id===id?{...f,...patch}:f)})}
+        changeAmount={(id, next)=>updateDay(k, changeFoodAmount(day, id, next))} customFoods={customFoods} kcalGoal={tdee!=null ? Math.round(tdee + surplus + kcalOut) : null} proteinGoal={target ? target.low : null} {...favProps} />); }
     else if (key==="kcal" || (key==="water" && !shown("kcal"))) nodes.push(
       <EnergyPanel key={key} showKcal={key==="kcal"} showWater={shown("water")} tdee={tdee} net={net} surplus={surplus} kcalIn={kcalIn} kcalOut={kcalOut}
         macros={macros} cups={num(day.water)} onWater={(v)=>updateDay(k,{water:v})} goBody={()=>goToTab("body")} />);

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { useDayChange, disp, TYPES, PARTS, partBreakdown, WEEKDAYS, STUDY_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, didWorkout, emptyDay, stepsToKcal, burnedKcal, planDate, QuickWorkoutBlock, CardioBlock, SleepBlock, FoodSection, LineChart, SheetLayer, ConfirmX, inp, primary, ghost, stepBtn, chip, sheet, grip, busyPeriodOn, PLAN_CATS, planCat, planTimeLabel, sortPlans, show1, isStudying } from "../shared.jsx";
+import { useDayChange, disp, TYPES, PARTS, partBreakdown, WEEKDAYS, STUDY_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, didWorkout, emptyDay, changeFoodAmount, stepsToKcal, burnedKcal, planDate, QuickWorkoutBlock, CardioBlock, SleepBlock, FoodSection, LineChart, SheetLayer, ConfirmX, inp, primary, ghost, stepBtn, chip, sheet, grip, busyPeriodOn, PLAN_CATS, planCat, planTimeLabel, sortPlans, show1, isStudying } from "../shared.jsx";
 import { Ico, Icon } from "../icons.jsx";
 import { ListRows, InfoSheet } from "./ListSheet.jsx";
+import { FoodAmount } from "./FoodAmount.jsx";
 import { CalHead, MonthSheet, MetricTabs, DayGrid, DayHead, Figs, WeekHead, WeekLog, PartLast, HalfYear, PlanRow, CELL, SOFT, RED_DAY, bigWhite, bigGray, comma, shortPart, workName, kcalOf, cardioName, partLast, halfYear, sundayOf, weekKeys, dayKeyAt, dateOf, agoLabel, dayTitle } from "./CalendarParts.jsx";
 
 const PRESET = { 1:"legs", 2:"push", 3:"pull", 4:"upper", 5:"legs", 6:"rest", 0:"rest" };
@@ -909,6 +910,7 @@ function DayEditor({ foodOnly, dateKey, day, schedule, onClose, updateDay, favPr
             addFoods={(items)=>setDraft((d)=>({ ...d, foods:[...d.foods, ...items], water:(d.water||0)+extraWater(items) }))}
             removeFood={(id)=>setDraft((d)=>({ ...d, foods:d.foods.filter(f=>f.id!==id) }))}
             updateFood={(id,patch)=>setDraft((d)=>({ ...d, foods:d.foods.map(f=>f.id===id?{...f,...patch}:f) }))}
+            amount={(f)=><FoodAmount food={f} customFoods={customFoods} onChange={(next)=>setDraft((d)=>({ ...d, ...changeFoodAmount(d, f.id, next) }))} />}
             compact apiKey={apiKey} customFoods={customFoods} {...favProps} />
 
           <SecLabel>물</SecLabel>

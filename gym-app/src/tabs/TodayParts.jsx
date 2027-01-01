@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo, useRef, Fragment } from "react";
 import { createPortal } from "react-dom";
 import { C, PLATE, disp, num, show1, uid, sheet, grip, SheetLayer, ConfirmX, FoodAI, FoodEditRow } from "../shared.jsx";
 import { Icon } from "../icons.jsx";
+import { FoodAmount } from "./FoodAmount.jsx";
 
 // ================= 원판 규칙 =================
 // 색은 음식 하나의 단백질 양으로 정한다 (실제 역도 원판처럼 빨강이 가장 무겁다)
@@ -108,10 +109,15 @@ export function Barbell({ foods, target, selected, onSelect, onAdd }) {
 }
 
 // ================= 먹은 음식 =================
-export function FoodPlateList({ foods, openId, setOpenId, updateFood, removeFood, favorites, addFavorite, removeFavorite }) {
+export function FoodPlateList({ foods, openId, setOpenId, updateFood, changeAmount, customFoods, kcalGoal, proteinGoal, removeFood, favorites, addFavorite, removeFavorite }) {
   const [all, setAll] = useState(false);
   const [editing, setEditing] = useState(false);
-  const rows = [...foods].sort((a, b)=> num(b.protein) - num(a.protein));
+  // 단백질 많은 순. 펼쳐 둔 동안엔 순서를 붙잡아 둔다 — 안 그러면 양을 바꿀 때 누르던 버튼이 다른 줄로 도망간다
+  const held = useRef(null), sorted = [...foods].sort((a, b)=> num(b.protein) - num(a.protein));
+  if (!openId) held.current = null; else if (!held.current) held.current = sorted.map(f=>f.id);
+  const place = (f)=>{ const i = held.current.indexOf(f.id); return i<0 ? 1e6 : i; };
+  const rows = held.current ? sorted.sort((a, b)=> place(a) - place(b)) : sorted;
+  const others = (f)=>{ const l = foods.filter(x=>x.id!==f.id); return { kcal:l.reduce((s,x)=>s+num(x.kcal),0), protein:Math.round(l.reduce((s,x)=>s+num(x.protein),0)*10)/10 }; };
   const LIMIT = 6;
   const hiddenOpen = openId && rows.findIndex(f=>f.id===openId) >= LIMIT;
   const shown = all || hiddenOpen || rows.length <= LIMIT + 1 ? rows : rows.slice(0, LIMIT);
@@ -143,14 +149,15 @@ export function FoodPlateList({ foods, openId, setOpenId, updateFood, removeFood
                   <div style={{ marginTop:12 }}>
                     <FoodEditRow food={f} onSave={(patch)=>{ updateFood(f.id, patch); setEditing(false); }} onCancel={()=>setEditing(false)} />
                   </div>
-                ) : (
-                  <div style={{ display:"flex", alignItems:"center", gap:8, marginTop:12 }}>
+                ) : (<>
+                  <FoodAmount food={f} customFoods={customFoods} onChange={(next)=>changeAmount(f.id, next)} eaten={others(f)} kcalGoal={kcalGoal} proteinGoal={proteinGoal} />
+                  <div style={{ display:"flex", alignItems:"center", gap:8, marginTop:8 }}>
                     <button onClick={()=>setEditing(true)} style={smallBtn}>수치 수정</button>
                     <button onClick={()=>fav ? removeFavorite(fav.id) : addFavorite(f)} style={{ ...smallBtn, color: fav?C.accent:C.text }}>
                       <Icon name="star" size={15} fill={fav?"currentColor":undefined} /> {fav?"즐겨찾기 됨":"즐겨찾기"}</button>
                     <span style={{ marginLeft:"auto" }}><ConfirmX onConfirm={()=>{ removeFood(f.id); setOpenId(null); }} label="삭제" /></span>
                   </div>
-                )}
+                </>)}
               </div>
             )}
           </div>

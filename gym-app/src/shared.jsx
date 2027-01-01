@@ -418,6 +418,13 @@ export const extraWater = (items) => {
   return Math.round((ml/250)*10)/10;
 };
 
+// 기록한 음식의 양을 바꾼다. 마실 것이면 물도 늘거나 준 만큼 같이 맞춘다. → { foods, water }
+export const changeFoodAmount = (day, id, next) => {
+  const old = (day.foods||[]).find((f)=>f.id===id), water = num(day.water);
+  const diff = old ? extraWater([next]) - extraWater([old]) : 0;
+  return { foods:(day.foods||[]).map((f)=> f.id===id ? { ...f, ...next } : f), water: Math.max(0, Math.round((water + diff)*100)/100) };
+};
+
 export const tint = (hex,a) => { const n=parseInt(hex.slice(1),16); return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`; };
 
 export const num = (v) => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
@@ -1176,7 +1183,8 @@ export function SleepBlock({ value, onChange }) {
 
 // ================= 음식 (검색 · 내 음식 · 외식추천) =================
 
-export function FoodSection({ foods, addFoods, removeFood, updateFood, favorites, addFavorite, removeFavorite, compact, apiKey, customFoods }) {
+// amount: 음식 하나를 받아 양 조절 칸을 그려 주는 함수 (이 파일이 그 화면을 직접 불러오면 서로 물려서 받아서 쓴다)
+export function FoodSection({ amount, foods, addFoods, removeFood, updateFood, favorites, addFavorite, removeFavorite, compact, apiKey, customFoods }) {
   const [editId, setEditId] = useState(null);
   return (
     <div>
@@ -1201,8 +1209,9 @@ export function FoodSection({ foods, addFoods, removeFood, updateFood, favorites
             <button onClick={()=>addFavorite(f)} title="즐겨찾기" style={{ ...xBtn, color:C.amber, marginRight:6 }}>★</button>
             <ConfirmX onConfirm={()=>removeFood(f.id)} label="삭제" />
           </div>
+          {amount && editId===f.id && <div style={{ marginTop:-6, marginBottom:10 }}>{amount(f)}</div>}
           {updateFood && editId===f.id && (
-            <FoodEditRow food={f} onSave={(patch)=>{ updateFood(f.id, patch); setEditId(null); }} onCancel={()=>setEditId(null)} />
+            <FoodEditRow key={`${f.name}|${f.kcal}`} food={f} onSave={(patch)=>{ updateFood(f.id, patch); setEditId(null); }} onCancel={()=>setEditId(null)} />
           )}
         </div>
       ))}

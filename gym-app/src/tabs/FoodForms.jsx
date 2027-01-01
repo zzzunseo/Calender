@@ -141,7 +141,7 @@ export function DBFoodEdit({ entry, onSave, onCancel }) {
           <div style={{ flex:1, minWidth:0 }}>
             <div style={{ fontSize:15, fontWeight:700, color: num(v.gramsPerServing)>0?C.good:C.text }}>1인분 무게</div>
             <div style={{ fontSize:13, color:C.muted, marginTop:2, lineHeight:1.45 }}>
-              {num(v.gramsPerServing)>0
+              {entry.unit==="gram" ? `"1인분"이라고 적으면 ${num(v.gramsPerServing) || entry.baseQty}g으로 계산해요` : num(v.gramsPerServing)>0
                 ? `위 영양성분이 ${num(v.gramsPerServing)}g 기준이에요`
                 : `미지정 — 지금은 ≈${gramsPerServing(entry)}g로 어림잡는 중`}
             </div>

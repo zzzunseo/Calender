@@ -37,13 +37,13 @@ const Opt = ({ on, children, ...r }) => (
     fontSize:15, fontWeight:on?700:600, background:on?C.accent:C.surface2, color:on?C.ink:C.text }}>{children}</button>
 );
 
-function Stepper({ name, value, unit, onType, onStep }) {
+export function Stepper({ name, value, unit, onType, onStep, onDone }) {
   const btn = { width:46, height:52, border:"none", background:"none", color:C.text, fontSize:24, fontWeight:700, cursor:"pointer", flexShrink:0, padding:0 };
   return (
     <div style={{ flex:1, minWidth:0, display:"flex", alignItems:"center", background:C.surface2, borderRadius:8 }}>
       <button aria-label={`${name} 줄이기`} onClick={()=>onStep(-1)} style={btn}>−</button>
       <label style={{ flex:1, minWidth:0, display:"flex", alignItems:"baseline", justifyContent:"center", cursor:"text" }}>
-        <input aria-label={name} value={value} inputMode="decimal" onFocus={(e)=>e.target.select()} onChange={(e)=>onType(e.target.value.replace(/[^0-9.]/g,""))}
+        <input aria-label={name} value={value} inputMode="decimal" onFocus={(e)=>e.target.select()} onChange={(e)=>onType(e.target.value.replace(/[^0-9.]/g,""))} onBlur={onDone} onKeyDown={(e)=>{ if (e.key==="Enter") e.target.blur(); }}
           size={Math.max(1, String(value).length)} style={{ ...disp, width:`${Math.max(1, String(value).length) * 0.64 + 0.2}em`, minWidth:0, padding:0, border:"none", outline:"none", background:"none", color:C.text, fontSize:22, textAlign:"right" }} />
         <span style={{ fontSize:14, color:C.muted, marginLeft:3, whiteSpace:"nowrap" }}>{unit}</span>
       </label>
@@ -52,12 +52,13 @@ function Stepper({ name, value, unit, onType, onStep }) {
   );
 }
 
-export function PickSheet({ start, last, eaten, kcalGoal, proteinGoal, dayLabel, isFav, onStar, onAdd, onEdit, onDelete, onBase, onGuide, onClose }) {
+// replace: 이미 기록한 음식의 양을 바꾸는 중 (오늘 탭·캘린더). 양과 상관없는 별표·영양성분 고치기는 뺀다
+export function PickSheet({ replace, start, last, eaten, kcalGoal, proteinGoal, dayLabel, isFav, onStar, onAdd, onEdit, onDelete, onBase, onGuide, onClose }) {
   const [e, setE] = useState(start.e);
   const [p, setP] = useState(start.p);
   const [edit, setEdit] = useState(false);
   const set = (patch) => setP((x)=>({ ...x, ...patch }));
-  const r = pickResult(e, p), word = countWord(e), u = e.plain ? "g" : unitOf(e), gramFood = isGram(e);
+  const r = pickResult(e, p), word = countWord(e), u = e.plain ? e.plainUnit || "g" : unitOf(e), gramFood = isGram(e);
   const cfg = canSplit(e) && !e.plain ? splitCfg(e) : null;
   const all = e.plain ? [] : modGroups(e), groups = all.filter(g=>g.id!=="ate"), ate = !gramFood && all.find(g=>g.id==="ate");   // 무게로 넣는 음식은 먹은 만큼 g을 적으면 된다
   const round2 = (v)=> Math.round(v*100)/100;
@@ -85,9 +86,9 @@ export function PickSheet({ start, last, eaten, kcalGoal, proteinGoal, dayLabel,
               <div style={{ ...disp, fontSize:24, lineHeight:1.25, wordBreak:"keep-all", overflowWrap:"anywhere" }}>{e.key}</div>
               <div style={{ fontSize:14, color:C.muted, marginTop:3 }}>{servingText(e)}</div>
             </div>
-            <button onClick={()=>onStar(e)} aria-label={isFav(e.key)?"별표 빼기":"별표 달기"} aria-pressed={isFav(e.key)} style={{ width:44, height:44, border:"none", background:"none", cursor:"pointer", padding:0, display:"grid", placeItems:"center" }}>
+            {!replace && <button onClick={()=>onStar(e)} aria-label={isFav(e.key)?"별표 빼기":"별표 달기"} aria-pressed={isFav(e.key)} style={{ width:44, height:44, border:"none", background:"none", cursor:"pointer", padding:0, display:"grid", placeItems:"center" }}>
               <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill={isFav(e.key)?C.accent:"none"} stroke={C.accent} strokeWidth="1.800"><path d="M12 4l2.400 5 5.500.7-4 3.800 1 5.500-4.900-2.700L7.100 19l1-5.500-4-3.800 5.500-.7z" /></svg>
-            </button>
+            </button>}
             <button onClick={onClose} aria-label="닫기" style={{ width:44, height:44, marginRight:-10, border:"none", background:"none", color:C.muted, fontSize:22, cursor:"pointer" }}>×</button>
           </div>
           {!edit && (
@@ -134,11 +135,11 @@ export function PickSheet({ start, last, eaten, kcalGoal, proteinGoal, dayLabel,
               {r.per>0 && <Stepper name="무게" value={shownG} unit={u} onType={typeG} onStep={stepG} />}
             </div>
             {ate && <Opts label="다 먹었나요">{ate.opts.map(o=><Opt key={o.k} on={p.mods.ate===o.k} onClick={()=>set({ mods:{ ...p.mods, ate:o.k } })}>{o.label}</Opt>)}</Opts>}
-            {!e.plain && <button onClick={onGuide} style={{ minHeight:44, padding:"0 2px", border:"none", background:"none", color:C.accent, fontSize:14, fontWeight:600, cursor:"pointer" }}>얼마나인지 모르겠어요</button>}
+            {!e.plain && !replace && <button onClick={onGuide} style={{ minHeight:44, padding:"0 2px", border:"none", background:"none", color:C.accent, fontSize:14, fontWeight:600, cursor:"pointer" }}>얼마나인지 모르겠어요</button>}
 
             {onBase && <button onClick={onBase} style={rowBtn}><span style={{ flex:1 }}>{start.base.key} 양을 새로 고르기</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.steel} strokeWidth="2.200"><path d="M9 5l7 7-7 7" /></svg></button>}
-            {!e.plain && <button onClick={()=>setEdit(true)} style={rowBtn}><span style={{ flex:1 }}>영양성분 고치기</span><Icon name="note" size={17} /></button>}
-            {e.custom && <div style={{ ...rowBtn, cursor:"default" }}><span style={{ flex:1 }}>내 음식에서 지우기</span><ConfirmX onConfirm={()=>onDelete(e)} label="지우기" /></div>}
+            {!e.plain && !replace && <button onClick={()=>setEdit(true)} style={rowBtn}><span style={{ flex:1 }}>영양성분 고치기</span><Icon name="note" size={17} /></button>}
+            {e.custom && !replace && <div style={{ ...rowBtn, cursor:"default" }}><span style={{ flex:1 }}>내 음식에서 지우기</span><ConfirmX onConfirm={()=>onDelete(e)} label="지우기" /></div>}
           </>)}
         </div>
 
@@ -148,11 +149,11 @@ export function PickSheet({ start, last, eaten, kcalGoal, proteinGoal, dayLabel,
             {proteinGoal>0 && <DayBar label="단백질" had={eaten.protein} add={r.protein} goal={proteinGoal} met />}
             {left!=null && (
               <div aria-live="polite" style={{ fontSize:15, lineHeight:1.45, marginTop:9, wordBreak:"keep-all" }}>
-                {left>=0 ? <>먹고 나면 <b>{comma(left)}kcal</b> 남아요.</> : <>먹으면 <b style={{ color:RED }}>{comma(-left)}kcal</b> 넘어요.</>}
+                {left>=0 ? <>{replace?"바꾸면":"먹고 나면"} <b>{comma(left)}kcal</b> 남아요.</> : <>{replace?"바꾸면":"먹으면"} <b style={{ color:RED }}>{comma(-left)}kcal</b> 넘어요.</>}
                 {needP!=null && (needP>0 ? ` 단백질은 ${needP}g 더 필요해요.` : " 단백질은 다 채워요.")}
               </div>
             )}
-            <button disabled={empty} onClick={()=>onAdd(toFood(e, p, uid()), e, p)} style={{ width:"100%", height:54, marginTop:11, border:"none", borderRadius:8, background:"#FFFFFF", color:C.ink, fontSize:17, fontWeight:700, cursor:"pointer", opacity:empty?0.45:1 }}>{dayLabel}에 넣기</button>
+            <button disabled={empty} onClick={()=>onAdd(toFood(e, p, uid()), e, p)} style={{ width:"100%", height:54, marginTop:11, border:"none", borderRadius:8, background:"#FFFFFF", color:C.ink, fontSize:17, fontWeight:700, cursor:"pointer", opacity:empty?0.45:1 }}>{replace ? "이 양으로 바꾸기" : `${dayLabel}에 넣기`}</button>
           </div>
         )}
       </div>
