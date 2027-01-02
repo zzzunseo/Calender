@@ -1,6 +1,6 @@
 // 캘린더 탭 화면 부품 — 머리줄, 항목 고르기, 날짜 칸, 고른 날 숫자, 목록에서 여는 창 안쪽
 import { useState, useEffect, useRef } from "react";
-import { C, disp, tint, num, show1, WEEKDAYS, PART_GROUPS, PARTS, partBreakdown, cardioInfo, burnedKcal, didWorkout, keyOf, todayKey, sheet, grip, SheetLayer, primary } from "../shared.jsx";
+import { C, disp, tint, num, show1, WEEKDAYS, PART_GROUPS, PARTS, partBreakdown, cardioInfo, cardioItems, burnedKcal, didWorkout, keyOf, todayKey, sheet, grip, SheetLayer, primary } from "../shared.jsx";
 
 export const comma = (n) => Math.round(num(n)).toLocaleString("en-US");
 export const RED_DAY = "#FF9C95", BLUE_DAY = "#A5C6FF", SOFT = "#D5D9E0";
@@ -17,7 +17,9 @@ export const agoLabel = (k) => { const d = dayDiff(k, todayKey()); return d===0?
 export const dayTitle = (k, withMonth) => `${withMonth?`${+k.slice(5,7)}월 `:""}${+k.slice(8)}일 ${WEEKDAYS[dateOf(k).getDay()]}요일`;
 
 // 종류를 모르는 옛 기록은 "기타" 대신 "유산소"라고 부른다
-export const cardioName = (c) => { const i = cardioInfo(c.type); return i.label==="기타" ? "유산소" : i.label; };
+const cardioName = (c) => { const i = cardioInfo(c.type); return i.label==="기타" ? "유산소" : i.label; };
+// 두 가지를 한 날은 각각 몇 분인지까지: "천국의 계단 10분, 트레드밀 15분"
+export const cardioNames = (c) => { const l = cardioItems(c).filter(x=>num(x.min)>0); return l.length===1 ? cardioName(l[0]) : l.map(x=>`${cardioInfo(x.type).label} ${num(x.min)}분`).join(", "); };
 
 const TYPE_SHORT = { push:"밀기", pull:"당기기", legs:"하체", upper:"상체", lower:"하체", rest:"휴식" };
 // 그날 운동을 한 단어로 (칸이 좁아 세 글자까지)
@@ -187,7 +189,7 @@ export function WeekLog({ schedule, studyMin, weight, onOpen }) {
       {keys.map((k,i)=>{
         const e = schedule[k], bd = partBreakdown(e?.partSets), eat = kcalOf(e), burn = burnedKcal(e, weight), m = e?.mainLift;
         const head = bd.total ? bd.entries.map(x=>`${shortPart(x.part)} ${x.sets}`).join(", ") : didWorkout(e) ? workName(e) : e?.type==="rest" ? "휴식" : "";
-        const sub = [m?.name && `${m.name}${m.w?` ${m.w}kg`:""}${m.r?` ${m.r}회`:""}`, eat>0 && `${comma(eat)}kcal`, num(e?.water)>0 && `물 ${show1(e.water)}잔`, e?.cardio && num(e.cardio.min)>0 && `${cardioName(e.cardio)} ${e.cardio.min}분`, burn>0 && `태움 ${comma(burn)}kcal`, studyMin(k)>0 && `공부 ${studyMin(k)}분`].filter(Boolean);
+        const sub = [m?.name && `${m.name}${m.w?` ${m.w}kg`:""}${m.r?` ${m.r}회`:""}`, eat>0 && `${comma(eat)}kcal`, num(e?.water)>0 && `물 ${show1(e.water)}잔`, ...cardioItems(e?.cardio).map(c=>num(c.min)>0 && `${cardioName(c)} ${num(c.min)}분`), burn>0 && `태움 ${comma(burn)}kcal`, studyMin(k)>0 && `공부 ${studyMin(k)}분`].filter(Boolean);
         return (
           <button key={k} onClick={()=>onOpen(k)} style={{ display:"flex", gap:14, width:"100%", minHeight:62, padding:"12px 0", border:"none", borderTop:`1px solid ${C.line}`, background:"none", color:C.text, textAlign:"left", cursor:"pointer", alignItems:"center" }}>
             <span style={{ width:34, flexShrink:0, textAlign:"center" }}>

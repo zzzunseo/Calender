@@ -58,38 +58,42 @@ export const CARDIO = {
 export const cardioInfo = (k)=> CARDIO[k] || CARDIO.etc;
 const cardioKey = (k)=> CARDIO[k] ? k : "etc";
 
-// 유산소를 한 날인지 / 일주일 목표 횟수(기본 3번, 통계 탭 유산소에서 바꾼다)
-export const didCardio = (e)=> !!(e && e.cardio && (num(e.cardio.min)>0 || num(e.cardio.kcal)>0));
+// 하루에 여러 종류를 할 수 있다. 첫 번째는 예전처럼 { type, min, kcal }로 두고 나머지를 more에 담는다.
+// 그래서 예전 기록·백업을 고칠 필요가 없고, 아직 업데이트 안 된 기기에서 열어도 첫 번째는 그대로 보인다.
+export const cardioItems = (c)=> !c ? [] : [c, ...(Array.isArray(c.more) ? c.more : [])].map(({ more:_, ...one })=>one);
+const packCardio = (list)=> !list.length ? null : list.length===1 ? { ...list[0] } : { ...list[0], more:list.slice(1) };
+export const cardioMin = (c)=> cardioItems(c).reduce((s,x)=>s+num(x.min), 0);
+
+// 유산소를 한 날인지 / 일주일 목표 횟수(기본 3번, 통계 탭 유산소에서 바꾼다). 두 종류를 해도 하루면 한 번으로 센다.
+export const didCardio = (e)=> !!e && cardioItems(e.cardio).some((c)=> num(c.min)>0 || num(c.kcal)>0);
 export const CARDIO_GOAL = 3;
 export const cardioGoalOf = (data)=> num(data.weekGoals && data.weekGoals.cardio) || CARDIO_GOAL;
 
 // 칼로리를 안 적은 유산소 — 몸무게와 시간으로 계산한다. 쉬고 있어도 쓰는 1 MET는 유지 칼로리에 이미 들어 있어서 뺀다.
 export const estCardioKcal = (c, weight)=> c ? Math.round((cardioInfo(c.type).met - 1) * (num(weight) || 70) * num(c.min) / 60) : 0;
-// 유산소로 태운 칼로리 — 적은 값이 있으면 그대로, 비었으면 계산값
-export const cardioKcal = (c, weight)=> !c ? 0 : num(c.kcal)>0 ? num(c.kcal) : estCardioKcal(c, weight);
+// 유산소로 태운 칼로리 — 적은 값이 있으면 그대로, 비었으면 계산값. cardioKcal은 그날 한 걸 모두 더한다.
+export const cardioOneKcal = (c, weight)=> num(c.kcal)>0 ? num(c.kcal) : estCardioKcal(c, weight);
+export const cardioKcal = (c, weight)=> cardioItems(c).reduce((s,x)=>s+cardioOneKcal(x, weight), 0);
 
 // 같은 종류의 지난번 기록. 그날보다 앞선 것 중 가장 최근, 없으면(지난날을 채우는 중) 그 뒤에서 가장 가까운 날
 export const lastCardio = (schedule, type, dateKey)=>{
-  const keys = Object.keys(schedule || {}).filter((k)=>{ const c = schedule[k] && schedule[k].cardio; return k!==dateKey && k<=todayKey() && c && num(c.min)>0 && cardioKey(c.type)===cardioKey(type); }).sort();
-  const k = keys.filter((x)=>x<dateKey).pop() || keys[0];
-  return k ? { date:k, min:num(schedule[k].cardio.min), kcal:num(schedule[k].cardio.kcal) } : null;
+  const of = (k)=> cardioItems(schedule[k] && schedule[k].cardio).find((c)=> num(c.min)>0 && cardioKey(c.type)===cardioKey(type));
+  const keys = Object.keys(schedule || {}).filter((k)=> k!==dateKey && k<=todayKey() && of(k)).sort();
+  const k = keys.filter((x)=>x<dateKey).pop() || keys[0], c = k && of(k);
+  return c ? { date:k, min:num(c.min), kcal:num(c.kcal) } : null;
 };
 const cardioAt = (last, min)=> last && last.kcal>0 ? Math.min(5000, Math.round(last.kcal / last.min * num(min))) : 0;
 // 지금 칼로리가 지난번 기록에서 나온 값인지. 직접 적은 숫자면 시간을 바꿔도 건드리지 않는다.
 const fromLast = (v, last)=> !!last && last.kcal>0 && num(v.kcal)===cardioAt(last, v.min);
 
-// 종류를 눌렀을 때: 지난번 시간·칼로리로 채운다. 다시 누르면 지운다.
-// 이미 숫자를 고친 뒤 종류만 바꾸는 거면 고친 숫자는 남긴다.
-export const pickCardio = (v, type, schedule, dateKey)=>{
-  const last = lastCardio(schedule, type, dateKey), start = { type, min: last ? last.min : 20, kcal: last ? last.kcal : 0 };
-  if (!v) return start;
-  const cur = cardioKey(v.type);
-  if (cur===type) return null;
-  const was = lastCardio(schedule, cur, dateKey);
-  const typed = num(v.kcal)>0 && !fromLast(v, was);
-  const min = num(v.min)>0 && (typed || num(v.min)!==(was ? was.min : 20)) ? num(v.min) : start.min;
-  return { ...v, type, min, kcal: typed ? num(v.kcal) : cardioAt(last, min) };
+// 종류를 눌렀을 때: 지난번 시간·칼로리로 채워서 더한다. 다시 누르면 그 종류만 뺀다.
+export const toggleCardio = (cardio, type, schedule, dateKey)=>{
+  const list = cardioItems(cardio);
+  if (list.some((c)=>cardioKey(c.type)===type)) return packCardio(list.filter((c)=>cardioKey(c.type)!==type));
+  const last = lastCardio(schedule, type, dateKey);
+  return packCardio([...list, { type, min: last ? last.min : 20, kcal: last ? last.kcal : 0 }]);
 };
+export const putCardio = (cardio, i, item)=> packCardio(cardioItems(cardio).map((c, n)=> n===i ? item : c));
 // 시간을 바꿨을 때: 지난번 기록으로 채운 칼로리면 시간에 맞춰 같이 바꾼다.
 export const setCardioMin = (v, raw, schedule, dateKey)=>{
   const min = Math.max(0, Math.min(600, Math.round(num(raw)))), last = lastCardio(schedule, v.type, dateKey);
@@ -1106,44 +1110,51 @@ export function QuickWorkoutBlock({ partSets, mainLift, onChangePartSets, onChan
   );
 }
 
-// 유산소 고르기 — 오늘 탭 운동 기록과 캘린더 하루 창이 같이 쓴다. 고른 걸 다시 누르면 지워진다
+// 유산소 고르기 — 오늘 탭 운동 기록과 캘린더 하루 창이 같이 쓴다. 여러 개 고를 수 있고, 고른 걸 다시 누르면 빠진다
 export function CardioBlock({ value, onChange, schedule, dateKey, weight }) {
-  const v = value || null;
-  const cur = v ? cardioKey(v.type) : null;   // 예전 데이터의 모르는 종류는 기타로 본다
+  const list = cardioItems(value), keys = list.map((c)=>cardioKey(c.type));   // 예전 데이터의 모르는 종류는 기타로 본다
+  return (
+    <div>
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(2, minmax(0, 1fr))", gap:6 }}>
+        {Object.entries(CARDIO).map(([k,c])=>{ const on = keys.includes(k); return (
+          <button key={k} onClick={()=>onChange(toggleCardio(value, k, schedule, dateKey))} aria-pressed={on}
+            style={{ height:44, padding:0, border:"none", borderRadius:6, cursor:"pointer", fontSize:14, fontWeight:600, background:on?C.accent:C.surface2, color:on?C.ink:C.text }}>{c.label}</button>
+        ); })}
+      </div>
+      {list.map((c, i)=><CardioRow key={keys[i]} v={c} named={list.length>1} onChange={(n)=>onChange(putCardio(value, i, n))} schedule={schedule} dateKey={dateKey} weight={weight} />)}
+      {list.length>1 && <div aria-live="polite" style={{ marginTop:14, fontSize:15, fontWeight:600 }}>모두 {fmtMin(cardioMin(value))}, {list.some((c)=>!num(c.kcal))?"약 ":""}{cardioKcal(value, weight).toLocaleString("ko-KR")}kcal</div>}
+    </div>
+  );
+}
+// 고른 유산소 하나의 시간·칼로리
+function CardioRow({ v, named, onChange, schedule, dateKey, weight }) {
+  const info = cardioInfo(v.type), last = lastCardio(schedule, v.type, dateKey), est = estCardioKcal(v, weight), who = named ? `${info.label} ` : "";
   const setMin = (m)=> onChange(setCardioMin(v, m, schedule, dateKey));
-  const last = v ? lastCardio(schedule, cur, dateKey) : null, est = v ? estCardioKcal(v, weight) : 0;
-  const hint = !v || !num(v.min) ? "" : !num(v.kcal) ? `비워 두면 약 ${est}kcal로 넣어요 (${cardioInfo(cur).pace} 기준)`
+  const hint = !num(v.min) ? "" : !num(v.kcal) ? `비워 두면 약 ${est}kcal로 넣어요 (${info.pace} 기준)`
     : !fromLast(v, last) ? "" : num(v.min)===last.min ? "지난번과 똑같이 넣었어요. 다르면 숫자만 고치세요" : "칼로리도 지난번 기준으로 같이 바꿨어요";
   const side = { width:44, height:48, padding:0, border:"none", background:"none", color:C.text, fontSize:20, fontWeight:700, cursor:"pointer", flexShrink:0 };
   const field = { width:"100%", minWidth:0, border:"none", outline:"none", background:"none", color:C.text, fontSize:17, fontWeight:700, textAlign:"center", padding:0, fontFamily:"inherit" };
   return (
-    <div>
+    <div style={{ marginTop: named?16:12 }}>
+      {named && <div style={{ fontSize:15, fontWeight:700, color:info.color, marginBottom:6 }}>{info.label}</div>}
       <div style={{ display:"grid", gridTemplateColumns:"repeat(2, minmax(0, 1fr))", gap:6 }}>
-        {Object.entries(CARDIO).map(([k,c])=>(
-          <button key={k} onClick={()=>onChange(pickCardio(v, k, schedule, dateKey))} aria-pressed={cur===k}
-            style={{ height:44, padding:0, border:"none", borderRadius:6, cursor:"pointer", fontSize:14, fontWeight:600, background:cur===k?C.accent:C.surface2, color:cur===k?C.ink:C.text }}>{c.label}</button>
-        ))}
-      </div>
-      {v && (
-        <div style={{ display:"grid", gridTemplateColumns:"repeat(2, minmax(0, 1fr))", gap:6, marginTop:12 }}>
-          <div>
-            <div style={{ fontSize:13, color:C.muted, marginBottom:6 }}>시간</div>
-            <div style={{ display:"flex", alignItems:"center", height:48, background:C.surface2, borderRadius:6 }}>
-              <button onClick={()=>setMin(num(v.min)-5)} aria-label="5분 줄이기" style={side}>−</button>
-              <input value={v.min||""} onChange={(e)=>setMin(e.target.value.replace(/[^0-9]/g,""))} onFocus={(e)=>e.target.select()} inputMode="numeric" aria-label="유산소 시간(분)" placeholder="0" style={field} />
-              <span style={{ fontSize:14, color:C.muted, flexShrink:0 }}>분</span>
-              <button onClick={()=>setMin(num(v.min)+5)} aria-label="5분 늘리기" style={side}>+</button>
-            </div>
-          </div>
-          <div>
-            <div style={{ fontSize:13, color:C.muted, marginBottom:6 }}>태운 칼로리, 몰라도 돼요</div>
-            <div style={{ display:"flex", alignItems:"center", height:48, background:C.surface2, borderRadius:6, padding:"0 12px" }}>
-              <input value={v.kcal||""} onChange={(e)=>onChange({ ...v, kcal:Math.min(5000, num(e.target.value.replace(/[^0-9]/g,""))) })} inputMode="numeric" aria-label="태운 칼로리" placeholder={est>0 ? `약 ${est}` : "비워 두기"} style={{ ...field, textAlign:"left" }} />
-              <span style={{ fontSize:14, color:C.muted, flexShrink:0 }}>kcal</span>
-            </div>
+        <div>
+          <div style={{ fontSize:13, color:C.muted, marginBottom:6 }}>시간</div>
+          <div style={{ display:"flex", alignItems:"center", height:48, background:C.surface2, borderRadius:6 }}>
+            <button onClick={()=>setMin(num(v.min)-5)} aria-label={`${who}5분 줄이기`} style={side}>−</button>
+            <input value={v.min||""} onChange={(e)=>setMin(e.target.value.replace(/[^0-9]/g,""))} onFocus={(e)=>e.target.select()} inputMode="numeric" aria-label={`${who||"유산소 "}시간(분)`} placeholder="0" style={field} />
+            <span style={{ fontSize:14, color:C.muted, flexShrink:0 }}>분</span>
+            <button onClick={()=>setMin(num(v.min)+5)} aria-label={`${who}5분 늘리기`} style={side}>+</button>
           </div>
         </div>
-      )}
+        <div>
+          <div style={{ fontSize:13, color:C.muted, marginBottom:6 }}>태운 칼로리, 몰라도 돼요</div>
+          <div style={{ display:"flex", alignItems:"center", height:48, background:C.surface2, borderRadius:6, padding:"0 12px" }}>
+            <input value={v.kcal||""} onChange={(e)=>onChange({ ...v, kcal:Math.min(5000, num(e.target.value.replace(/[^0-9]/g,""))) })} inputMode="numeric" aria-label={`${who}태운 칼로리`} placeholder={est>0 ? `약 ${est}` : "비워 두기"} style={{ ...field, textAlign:"left" }} />
+            <span style={{ fontSize:14, color:C.muted, flexShrink:0 }}>kcal</span>
+          </div>
+        </div>
+      </div>
       {hint && <div aria-live="polite" style={{ marginTop:8, fontSize:13, lineHeight:1.5, color:C.muted, wordBreak:"keep-all" }}>{hint}</div>}
     </div>
   );

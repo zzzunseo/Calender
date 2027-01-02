@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { C, disp, TYPES, PARTS, PART_GROUPS, partBreakdown, CARDIO, cardioInfo, WEEKDAYS, dowOf, MOODS, STUDY_ACCENT, isMastered, isOftenWrong, isStudying, keyOf, todayKey, num, show1, rd1, fmtMin,
-  lastNDays, didWorkout, burnedKcal, cardioKcal, didCardio, cardioGoalOf, macroTargets, proteinRangeKg, weekStreak, weekGoalFor, mondayOf, addDaysKey, busyUsage, busyStatus, LineChart, lbl, chip, inp, ghost, primary, ConfirmX } from "../shared.jsx";
+  lastNDays, didWorkout, burnedKcal, cardioItems, cardioMin, cardioKcal, cardioOneKcal, didCardio, cardioGoalOf, macroTargets, proteinRangeKg, weekStreak, weekGoalFor, mondayOf, addDaysKey, busyUsage, busyStatus, LineChart, lbl, chip, inp, ghost, primary, ConfirmX } from "../shared.jsx";
 import { Ico } from "../icons.jsx";
 import { ListRows, InfoSheet } from "./ListSheet.jsx";
 import { MetricPicker, MetricPanel, BodyMap } from "./StatsParts.jsx";
@@ -403,7 +403,7 @@ export default function Stats({ data, target, tdee, weight, mutate, goToTab }) {
       protein: foods.reduce((s,f)=>s+num(f.protein),0), sugar: foods.reduce((s,f)=>s+num(f.sugar),0),
       studyMin: (data.study||[]).filter((s)=>s.date===dk).reduce((a,s)=>a+s.minutes,0),
       sleep: num(e.sleep?.hours), water: num(e.water), hasFood: foods.length>0, worked: didWorkout(e), type:e.type, partSets: e.partSets || {},
-      mood: num(e.mood), cardio: didCardio(e), cardioMin: e.cardio ? num(e.cardio.min) : 0, cardioKcal: cardioKcal(e.cardio, weight), cardioEst: didCardio(e) && !num(e.cardio.kcal), cardioType: e.cardio ? e.cardio.type : null,
+      mood: num(e.mood), cardio: didCardio(e), cardioMin: cardioMin(e.cardio), cardioKcal: cardioKcal(e.cardio, weight), cardioList: cardioItems(e.cardio), cardioEst: cardioItems(e.cardio).reduce((s,c)=>s+(num(c.kcal)>0 ? 0 : cardioOneKcal(c, weight)), 0),
       habits: data.habits.filter(h=>(e.habitLog||{})[h.id]).length,
     };
   };
@@ -470,8 +470,8 @@ export default function Stats({ data, target, tdee, weight, mutate, goToTab }) {
   const perWeek = (v)=> range==="month" ? Math.round(v/weeks) : v;   // 월간은 일주일 평균으로 보여준다
   const cardioDays = perDay.filter(d=>d.cardio), cardioSessions = cardioDays.length;
   const cardioBurn = perWeek(cardioDays.reduce((s,d)=>s+d.cardioKcal,0));
-  const cardioEst = perWeek(cardioDays.filter(d=>d.cardioEst).reduce((s,d)=>s+d.cardioKcal,0));
-  const cardioTypes = Object.keys(CARDIO).map(k=>[cardioInfo(k).label, perWeek(cardioDays.filter(d=>cardioInfo(d.cardioType)===CARDIO[k]).reduce((s,d)=>s+d.cardioMin,0))]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+  const cardioEst = perWeek(cardioDays.reduce((s,d)=>s+d.cardioEst,0));
+  const cardioTypes = Object.keys(CARDIO).map(k=>[cardioInfo(k).label, perWeek(cardioDays.flatMap(d=>d.cardioList).filter(c=>cardioInfo(c.type)===CARDIO[k]).reduce((s,c)=>s+num(c.min),0))]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
   const burned = perWeek(perDay.reduce((s,d)=>s+d.kcalOut,0));
 
   // ---------- 항목 ----------

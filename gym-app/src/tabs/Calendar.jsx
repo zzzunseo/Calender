@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from "react";
-import { useDayChange, disp, TYPES, PARTS, partBreakdown, WEEKDAYS, STUDY_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, didWorkout, emptyDay, changeFoodAmount, stepsToKcal, burnedKcal, planDate, QuickWorkoutBlock, CardioBlock, SleepBlock, FoodSection, LineChart, SheetLayer, ConfirmX, inp, primary, ghost, stepBtn, chip, sheet, grip, busyPeriodOn, PLAN_CATS, planCat, planTimeLabel, sortPlans, show1, isStudying } from "../shared.jsx";
+import { useDayChange, disp, TYPES, PARTS, partBreakdown, WEEKDAYS, STUDY_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, didWorkout, emptyDay, changeFoodAmount, stepsToKcal, burnedKcal, planDate, QuickWorkoutBlock, CardioBlock, cardioMin, SleepBlock, FoodSection, LineChart, SheetLayer, ConfirmX, inp, primary, ghost, stepBtn, chip, sheet, grip, busyPeriodOn, PLAN_CATS, planCat, planTimeLabel, sortPlans, show1, isStudying } from "../shared.jsx";
 import { Ico, Icon } from "../icons.jsx";
 import { ListRows, InfoSheet } from "./ListSheet.jsx";
 import { FoodAmount } from "./FoodAmount.jsx";
-import { CalHead, MonthSheet, MetricTabs, DayGrid, DayHead, Figs, WeekHead, WeekLog, PartLast, HalfYear, PlanRow, CELL, SOFT, RED_DAY, bigWhite, bigGray, comma, shortPart, workName, kcalOf, cardioName, partLast, halfYear, sundayOf, weekKeys, dayKeyAt, dateOf, agoLabel, dayTitle } from "./CalendarParts.jsx";
+import { CalHead, MonthSheet, MetricTabs, DayGrid, DayHead, Figs, WeekHead, WeekLog, PartLast, HalfYear, PlanRow, CELL, SOFT, RED_DAY, bigWhite, bigGray, comma, shortPart, workName, kcalOf, cardioNames, partLast, halfYear, sundayOf, weekKeys, dayKeyAt, dateOf, agoLabel, dayTitle } from "./CalendarParts.jsx";
 
 const PRESET = { 1:"legs", 2:"push", 3:"pull", 4:"upper", 5:"legs", 6:"rest", 0:"rest" };
 
@@ -674,7 +674,7 @@ function LogCalendar({ data, persist, updateDay, favProps, apiKey, customFoods, 
     const c = { k, n:d, ink: fut?"#A9AFBA":SOFT, t:"", bg:null };
     if (m==="lift") {
       if (didWorkout(e)) { c.t = workName(e); c.bg = fut ? tint(C.accent, 0.22) : C.accent; c.ink = fut ? "#FFFFFF" : C.ink; }
-      else if (e?.cardio && num(e.cardio.min)>0) c.t = "유산소";
+      else if (cardioMin(e?.cardio)>0) c.t = "유산소";
       else if (e?.type==="rest") c.t = "휴식";
     } else if (m==="kcal") {
       const v = kcalOf(e);
@@ -702,7 +702,7 @@ function LogCalendar({ data, persist, updateDay, favProps, apiKey, customFoods, 
     const v = kcalOf(e), g = gap(e), j = judge(e, sel);
     if (v>0) figs.push({ key:"kcal", v:comma(v), u:"kcal", l: j==null ? "먹은 칼로리" : j==="over" ? `${comma(g)} 넘쳤어요` : j==="met" ? "목표에 맞았어요" : j==="short" ? `${comma(-g)} 모자랐어요` : `${comma(-g)} 더 먹을 수 있어요`, c: j==="over" ? RED_DAY : j==="met" ? "#6FD49A" : j==="short" ? C.accent : null });
     if (num(e?.water)>0) figs.push({ key:"water", v:show1(e.water), u:"잔", l:"물" });
-    if (e?.cardio && num(e.cardio.min)>0) figs.push({ key:"cardio", v:num(e.cardio.min), u:"분", l:cardioName(e.cardio) });
+    if (cardioMin(e?.cardio)>0) figs.push({ key:"cardio", v:cardioMin(e.cardio), u:"분", l:cardioNames(e.cardio) });
     if (num(e?.steps)>0) figs.push({ key:"steps", v:comma(e.steps), u:"보", l:"걸음" });
     const burn = burnedKcal(e, weight);
     if (burn>0) figs.push({ key:"burn", v:comma(burn), u:"kcal", l:"태운 칼로리" });

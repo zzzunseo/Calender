@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, Fragment } from "react";
 import { searchAll, searchFmtDate } from "../search.js";
-import { disp, TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, changeFoodAmount, stepsToKcal, burnedKcal, MACRO_GOALS, MEASURE_INTERVAL, isStudying, rd1, macroTargets, planDate, QuickWorkoutBlock, CardioBlock, cardioKcal, didCardio, cardioGoalOf, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, Row, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList, busyStatus, weekStreak, normalSessions, busyKcalCut, sessionKcal, busyUsage, mondayOf, addDaysKey, BUSY_MAX_WEEKS, proteinRangeKg, busyPeriodOn, sortPlans, upcomingExams, activeDues, dDayLabel, planCat, planTimeLabel } from "../shared.jsx";
+import { disp, TYPES, partBreakdown, CARDIO, WEEKDAYS, vocabTypeInfo, posInfo, REVIEW_GAP, dueList, speakWord, speechReady, primeSpeech, ListenPlayer, stripMarkup, splitTermList, STUDY_ACCENT, SLEEP_ACCENT, MOODS, C, keyOf, todayKey, uid, extraWater, tint, num, show1, fmtMin, last7, lastNDays, didWorkout, emptyDay, changeFoodAmount, stepsToKcal, burnedKcal, MACRO_GOALS, MEASURE_INTERVAL, isStudying, rd1, macroTargets, planDate, QuickWorkoutBlock, CardioBlock, cardioItems, cardioMin, cardioOneKcal, didCardio, cardioGoalOf, CONDITION_LABELS, SleepBlock, FoodSection, LineChart, Bars7, SheetLayer, sheet, grip, Card, Row, ConfirmX, lbl, inp, primary, ghost, stepBtn, chip, cardioInfo, posList, busyStatus, weekStreak, normalSessions, busyKcalCut, sessionKcal, busyUsage, mondayOf, addDaysKey, BUSY_MAX_WEEKS, proteinRangeKg, busyPeriodOn, sortPlans, upcomingExams, activeDues, dDayLabel, planCat, planTimeLabel } from "../shared.jsx";
 import { Icon, Ico } from "../icons.jsx";
 import { Barbell, FoodPlateList, EnergyPanel, TodoRow, Tiles, Composer, COMPOSER_H, FoodSheet } from "./TodayParts.jsx";
 
@@ -447,15 +447,15 @@ export default function Today({ synced, data, updateDay, addFoodsToday, target, 
       <span>{left}</span>{right && <span>하루 평균 <b style={{ color:col }}>{right}</b></span>}</div>
   );
   const tileDefs = {
-    quick: { title:"운동 기록", summary: hasWorkout ? [t ? t.label : null, partText || day.mainLift?.name, day.cardio ? `유산소 ${day.cardio.min}분` : null].filter(Boolean).join(", ") : "아직 없음",
+    quick: { title:"운동 기록", summary: hasWorkout ? [t ? t.label : null, partText || day.mainLift?.name, day.cardio ? `유산소 ${cardioMin(day.cardio)}분` : null].filter(Boolean).join(", ") : "아직 없음",
       body: (<>
         {hasWorkout && (
           <Card>
             <Row><span style={lbl}>오늘 한 운동</span>
               <span style={{ fontSize:14, fontWeight:700, color:t?t.color:C.text }}>{t ? (day.type==="custom"&&day.parts.length?day.parts.join(", "):t.label) : ""}</span></Row>
             <div style={{ marginTop:4 }}>
-            {day.cardio && <div style={{ fontSize:14, color:cardioInfo(day.cardio.type).color, fontWeight:600 }}>
-              유산소 · {cardioInfo(day.cardio.type).label} {day.cardio.min}분 {cardioKcal(day.cardio, weight)>0 ? `· ${num(day.cardio.kcal)>0?"":"약 "}${cardioKcal(day.cardio, weight)}kcal` : ""}</div>}
+            {cardioItems(day.cardio).map((c)=>{ const burn = cardioOneKcal(c, weight); return <div key={c.type} style={{ fontSize:14, lineHeight:1.5, color:cardioInfo(c.type).color, fontWeight:600 }}>
+              유산소 · {cardioInfo(c.type).label} {num(c.min)}분 {burn>0 ? `· ${num(c.kcal)>0?"":"약 "}${burn}kcal` : ""}</div>; })}
             {Object.keys(day.partSets||{}).length>0 && (
               <div style={{ fontSize:14, marginTop:day.cardio?6:0 }}>
                 <b style={{ color:C.accent }}>부위</b>{" "}
